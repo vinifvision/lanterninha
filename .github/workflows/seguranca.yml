@@ -26,5 +26,16 @@ jobs:
 
       # O npm audit só lê o package-lock.json, então não precisa instalar nada antes.
       # --audit-level=high: falha só com aviso alto ou crítico. Moderado e baixo aparecem no log, mas não travam.
-      - name: Procurar vulnerabilidades (npm audit)
-        run: npm audit --audit-level=high
+
+      # 1) Bibliotecas que vão para o app e o site (dependencies): falha alta ou crítica TRAVA o PR.
+      - name: Procurar vulnerabilidades no app (npm audit, sem as de desenvolvimento)
+        run: npm audit --omit=dev --audit-level=high
+
+      # 2) Todas, inclusive as só de desenvolvimento (devDependencies, ex.: @capacitor/cli, vitest).
+      # Elas não chegam aos usuários e às vezes ainda não têm correção (ex.: o tar exigido pelo Capacitor),
+      # então aqui só AVISAM: o aviso aparece no resumo do check, mas não trava o PR.
+      - name: Procurar vulnerabilidades nas de desenvolvimento (só avisa)
+        run: |
+          if ! npm audit --audit-level=high; then
+            echo "::warning title=Vulnerabilidade em biblioteca de desenvolvimento::Veja o log deste passo. Não trava o PR: rode npm audit fix quando houver correção."
+          fi
