@@ -5,6 +5,7 @@ import { API_BASE, isNativeApp, SITE_URL, SUPABASE_KEY, SUPABASE_URL } from './c
 import { cleanFilm, fhash, films, fkey, isRated } from './films';
 import { pname, POSTER_PATH, UUID } from './format';
 import type { CineTag, Film, FilmInfo, FriendRating, Friends, Profile, RatedFilm, Rec, TagStatus, TopItem } from './types';
+import { queryClient } from './query';
 
 export type SyncState = 'off' | 'busy' | 'ok' | 'err';
 export interface CloudUser { id: string; email: string }
@@ -291,6 +292,7 @@ async function onAuth(sessionUser: { id: string; email?: string; user_metadata?:
   if ((u?.id || null) === (user?.id || null)) { if (first) emit(); return; }
   accountMeta = sessionUser?.user_metadata || {};
   user = u; profile = null; friends = emptyFriends(); recs = []; social = false;
+  queryClient.clear(); // trocou de conta ou saiu: nada da conta anterior pode aparecer na tela (LGPD)
   tags = []; sent = {}; withMe = {}; tagsOk = false;
   if (!u || !sb) { sync = 'off'; emit(); return; }
   emit();
