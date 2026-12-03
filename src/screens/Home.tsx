@@ -14,6 +14,7 @@ import type { Film, FriendRating, Profile } from '../lib/types';
 import { nav, useKept } from '../nav';
 import { StarIcon } from '../components/icons';
 import { DiscoverRow } from '../components/DiscoverRow';
+import { Shelf } from '../components/Shelf';
 import { useSeen } from '../components/Spoiler';
 import { DiscoverGrid } from './FullList';
 import { fd } from '../lib/format';
@@ -101,17 +102,14 @@ export function Home() {
           )}
 
           {queue.length > 0 && (
-            <section className="hsec">
-              <div className="v2h"><h2>Na sua fila</h2><button onClick={() => nav.tab('lib', 'home')}>Ver tudo</button></div>
-              <div className="hrow">
-                {queue.map((h) => (
-                  <button className="hp" key={fkey(h)} onClick={() => nav.openFilm(h)}>
-                    <span className="ph"><Poster img={h.img} title={h.t} /></span>
-                    {h.by && <small>de {h.by}</small>}
-                  </button>
-                ))}
-              </div>
-            </section>
+            <Shelf title="Na sua fila" onAll={() => nav.tab('lib', 'home')}>
+              {queue.map((h) => (
+                <button className="hp" key={fkey(h)} onClick={() => nav.openFilm(h)}>
+                  <span className="ph"><Poster img={h.img} title={h.t} /></span>
+                  {h.by && <small>de {h.by}</small>}
+                </button>
+              ))}
+            </Shelf>
           )}
 
           <DiscoverRow title="Em alta na semana" list="trending" mine={mine} />
@@ -348,7 +346,6 @@ function GuessCard({ r }: { r: FriendRating }) {
   );
 }
 
-/** Uma fileira de pôsteres que rola para o lado, com "Ver todos" no fim. Some se a lista vier vazia ou falhar. */
 /** "Bia disse que vocês viram X juntos": confirmar põe o ingresso na sua gaveta também. */
 function TagCard({ tag }: { tag: CineTag }) {
   const [out, setOut] = useState<'' | 'ok' | 'no'>('');
