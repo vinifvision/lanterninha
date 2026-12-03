@@ -43,11 +43,16 @@
   height: 168px;
   object-fit: cover;
   border-radius: 14px;
-  box-shadow: 0 24px 50px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.12);
+  box-shadow:
+    0 24px 50px rgba(0, 0, 0, 0.5),
+    0 0 0 1px rgba(255, 255, 255, 0.12);
   animation: fp2in 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 @keyframes fp2in {
-  from { opacity: 0; transform: translateY(14px) scale(0.96); }
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.96);
+  }
 }
 /* Notas de fora (IMDb e Rotten Tomatoes): pílulas discretas, número na fonte normal (Inter) */
 .fp2 .scores {
@@ -61,7 +66,9 @@
   border-radius: 22px;
   background: var(--card);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
-  transition: transform 0.15s, background 0.2s;
+  transition:
+    transform 0.15s,
+    background 0.2s;
 }
 .fp2 a.sc:active {
   opacity: 1;
@@ -69,7 +76,9 @@
   background: var(--card2);
 }
 .fp2 .sc b {
-  font: 600 17px/1 Inter, sans-serif;
+  font:
+    600 17px/1 Inter,
+    sans-serif;
   letter-spacing: -0.2px;
 }
 .fp2 .sc .brand-imdb {
@@ -94,9 +103,13 @@
   align-items: center;
   justify-content: center;
   gap: 10px;
-  font: 600 17px Inter, sans-serif;
+  font:
+    600 17px Inter,
+    sans-serif;
   box-shadow: 0 10px 30px rgba(242, 201, 127, 0.22);
-  transition: transform 0.15s, box-shadow 0.2s;
+  transition:
+    transform 0.15s,
+    box-shadow 0.2s;
 }
 .fact2 .avaliar:active {
   transform: scale(0.97);
@@ -127,9 +140,14 @@
   align-items: center;
   justify-content: center;
   gap: 5px;
-  font: 500 13px Inter, sans-serif;
+  font:
+    500 13px Inter,
+    sans-serif;
   text-decoration: none;
-  transition: transform 0.15s, background 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.15s,
+    background 0.2s,
+    box-shadow 0.2s;
 }
 .tri > *:active {
   transform: scale(0.95);
@@ -192,7 +210,9 @@
   border: 0;
   background: none;
   color: var(--text);
-  font: 500 15px Inter, sans-serif;
+  font:
+    500 15px Inter,
+    sans-serif;
 }
 
 /* --- Aviso de streaming --- */
@@ -294,7 +314,10 @@
   color: var(--muted);
 }
 @keyframes gface {
-  from { opacity: 0; transform: translateY(8px) scale(0.7); }
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.7);
+  }
 }
 .gbar {
   display: block;
@@ -308,7 +331,9 @@
   background: var(--gold);
 }
 @keyframes gbar {
-  from { transform: scaleY(0); }
+  from {
+    transform: scaleY(0);
+  }
 }
 .gaxis {
   display: flex;
@@ -337,7 +362,9 @@
   border: 0;
   background: none;
   color: var(--gold);
-  font: 500 13px Inter, sans-serif;
+  font:
+    500 13px Inter,
+    sans-serif;
 }
 .dsays {
   margin-top: 12px;
@@ -430,7 +457,9 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font: 600 13px Inter, sans-serif;
+  font:
+    600 13px Inter,
+    sans-serif;
 }
 .ecard .tx {
   flex: 1;
@@ -497,7 +526,10 @@
   animation: rv2in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 @keyframes rv2in {
-  from { opacity: 0; transform: translateY(10px); }
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
 }
 .rv2.me {
   margin-top: 20px;
@@ -552,7 +584,9 @@
   border-radius: 18px;
   background: var(--card2);
   color: var(--text);
-  font: 600 13px Inter, sans-serif;
+  font:
+    600 13px Inter,
+    sans-serif;
 }
 .rv2 .pill.gold {
   background: var(--gold);
@@ -585,7 +619,9 @@
   border: 0;
   background: none;
   color: var(--muted);
-  font: 500 13px Inter, sans-serif;
+  font:
+    500 13px Inter,
+    sans-serif;
 }
 .rv2sec {
   margin-top: 22px;
@@ -627,7 +663,9 @@
   border: 0;
   background: none;
   color: var(--gold);
-  font: 600 13px Inter, sans-serif;
+  font:
+    600 13px Inter,
+    sans-serif;
   -webkit-tap-highlight-color: transparent;
 }
 .rvmore:active {
@@ -731,7 +769,9 @@
   margin-bottom: 4px;
   border: 0;
   border-radius: 16px;
-  transition: background 0.25s ease, transform 0.15s ease;
+  transition:
+    background 0.25s ease,
+    transform 0.15s ease;
 }
 .frs.pick .fr.sel {
   padding: 10px 12px;
@@ -742,7 +782,10 @@
 }
 .frs.pick .fr .ck {
   position: relative;
-  transition: border-color 0.2s, background 0.2s, transform 0.35s cubic-bezier(0.3, 1.6, 0.5, 1);
+  transition:
+    border-color 0.2s,
+    background 0.2s,
+    transform 0.35s cubic-bezier(0.3, 1.6, 0.5, 1);
 }
 .frs.pick .fr.sel .ck {
   transform: scale(1.1);
@@ -761,4 +804,20 @@
 }
 .frs.pick .fr.sel .ck::after {
   transform: rotate(45deg) scale(1);
+}
+
+/* --- Parecidos com (fileira de recomendados, igual à da Início) --- */
+.fpsim {
+  margin-top: 32px;
+}
+.fpsim .hsec {
+  margin-bottom: 6px;
+}
+/* Nota da JustWatch, no fim da página */
+.fpsrc {
+  display: block;
+  margin-top: 40px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--muted);
 }

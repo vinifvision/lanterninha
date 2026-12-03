@@ -3,6 +3,7 @@
 // Serve para qualquer filme, esteja ou não na lista de quem está olhando.
 import { useEffect, useState } from "react";
 import { Avatar } from "../components/Avatar";
+import { DiscoverRow } from "../components/DiscoverRow";
 import { useArmed, useAsync } from "../components/hooks";
 import { BookmarkIcon, PlayIcon, SendIcon, ShareIcon, StarIcon } from "../components/icons";
 import { Poster } from "../components/Poster";
@@ -326,11 +327,15 @@ export function FilmPage({ info: raw }: { info: FilmInfo }) {
                   </div>
                 </div>
               ))}
-            <small style={{ marginTop: 12 }}>
-              Disponibilidade no Brasil (dados da JustWatch)
-            </small>
           </div>
         </div>
+      )}
+
+      {info.id ? <Parecidos id={info.id} title={info.t} all={all} /> : null}
+
+      {/* Créditos de onde vêm os dados de streaming: ficam no fim, depois dos Parecidos */}
+      {details && anyProvider && (
+        <small className="fpsrc">Disponibilidade no Brasil (dados da JustWatch)</small>
       )}
 
       {film && !rated && (
@@ -509,6 +514,16 @@ function CastCard({ info }: { info: FilmInfo }) {
       </span>
       <span className="go" aria-hidden="true">›</span>
     </button>
+  );
+}
+
+/** "Parecidos": fileira de filmes recomendados pelo TMDB a partir deste. Última seção da página; some se não houver nenhum. No "Ver todos", o título leva o nome do filme. */
+function Parecidos({ id, title, all }: { id: number; title: string; all: Film[] }) {
+  const mine = new Map(all.map((h) => [fkey(h), h] as const));
+  return (
+    <div className="fpsim">
+      <DiscoverRow title="Parecidos" list="similar" id={id} mine={mine} full={{ title: "Parecidos com", em: title }} />
+    </div>
   );
 }
 
