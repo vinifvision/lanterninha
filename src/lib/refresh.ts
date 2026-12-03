@@ -1,8 +1,10 @@
 // Recarregar a página: "puxar para baixo" e o "Tentar de novo" usam isto.
 // Cada recarga aumenta um contador; as telas põem o contador nas dependências do que carregam,
 // então tudo o que vem da internet é buscado de novo (amigos, notas, listas, detalhes do filme).
+// As telas que já usam a central (lib/query.ts) são atualizadas por ela; o contador fica até todas mudarem.
 import { useSyncExternalStore } from 'react';
 import { cloud } from './cloud';
+import { queryClient } from './query';
 
 let tick = 0;
 let busy: Promise<void> | null = null;
@@ -18,9 +20,12 @@ export const refresh = {
     tick++;
     emit();
     const wait = new Promise<void>((r) => setTimeout(r, 700));
-    const sync = cloud.state.user
+    // Primeiro sincroniza os seus filmes e amigos; depois a central busca de novo o que está na tela.
+    const sync = (cloud.state.user
       ? Promise.allSettled([cloud.syncNow(), cloud.loadFriends()]).then(() => undefined)
-      : Promise.resolve();
+      : Promise.resolve())
+      .then(() => queryClient.invalidateQueries())
+      .catch(() => { /* a tela mostra o erro dela */ });
     busy = Promise.all([wait, sync]).then(() => undefined).finally(() => { busy = null; });
     return busy;
   },
