@@ -2,6 +2,7 @@
 // "Ver hoje" abre o filme e "Já vi esse" tira da fila. Arrastar o pôster para o lado também passa.
 // O botão de grade mostra a fila inteira, com busca. As indicações dos amigos ficam embaixo.
 import { useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Avatar } from '../components/Avatar';
 import { FilmCard } from '../components/FilmCard';
 import { Poster } from '../components/Poster';
@@ -10,7 +11,7 @@ import { movieDetails } from '../lib/api';
 import { cloud, useCloud } from '../lib/cloud';
 import { films, fkey, useFilms } from '../lib/films';
 import { pad, pname } from '../lib/format';
-import { useRefresh } from '../lib/refresh';
+import { keys } from '../lib/keys';
 import { sfx } from '../lib/sfx';
 import type { Film } from '../lib/types';
 import { nav } from '../nav';
@@ -40,7 +41,6 @@ export const hm = (min: number) => (min >= 60 ? `${Math.floor(min / 60)}h${pad(m
 export function Library() {
   const all = useFilms();
   const account = useCloud();
-  const tick = useRefresh();
   const [q, setQ] = useState(view.q);
   const [grid, setGrid] = useState(view.grid);
   const [skipped, setSkipped] = useState(view.skipped);
@@ -66,7 +66,7 @@ export function Library() {
 
   // Match: um amigo também quer ver um filme da sua fila
   const ids = account.friends.list.map((p) => p.id).join(',');
-  const theirs = useAsync(() => cloud.friendsWant(), [ids, tick], true);
+  const { data: theirs } = useQuery({ queryKey: keys.friendsWant(ids), queryFn: () => cloud.friendsWant() });
   const mine = new Set(queue.map(fkey));
   const match = (theirs || []).find((x) => mine.has(fkey(x.f)));
 

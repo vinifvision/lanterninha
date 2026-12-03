@@ -1,8 +1,11 @@
-// Aba Início (v2): "Pra você" diz o porquê de cada sugestão; "Amigos" é o diário da turma, com o Palpite.
-import { useEffect, useState } from 'react';
+// Aba Início (v2): "Pra você" diz o porquê de cada sugestão; "Amigos" é o diário dos amigos, com o Palpite.
+// Os dados dos amigos vêm da central (lib/query.ts): voltar ao Início mostra na hora e atualiza por trás.
+import { useState } from 'react';
+import { keepPreviousData, useQueries, useQuery } from '@tanstack/react-query';
 import { Avatar } from '../components/Avatar';
-import { useAsync } from '../components/hooks';
-import { useRefresh } from '../lib/refresh';
+import { keys } from '../lib/keys';
+import { pickGuess } from '../lib/palpite';
+import { queryClient } from '../lib/query';
 import { Poster } from '../components/Poster';
 import { Stars } from '../components/Stars';
 import { StarPicker } from '../components/StarPicker';
@@ -49,16 +52,15 @@ export function Home() {
   const all = useFilms();
   const account = useCloud();
   const hasFriends = !!account.user && account.friends.list.length > 0;
-  const [activity, setActivity] = useState<FriendRating[] | null>(null);
   const [chip, setChip] = useKept<Chip>('chip', 'pra');
-  const tick = useRefresh();
-
-  useEffect(() => {
-    if (!hasFriends) { setActivity([]); return; }
-    let alive = true;
-    void cloud.friendsActivity(40).then((a) => { if (alive) setActivity(a); });
-    return () => { alive = false; };
-  }, [hasFriends, account.friends.list.length, tick]);
+  const ids = account.friends.list.map((p) => p.id).join(',');
+  const act = useQuery({
+    queryKey: keys.activity(ids),
+    queryFn: () => cloud.friendsActivity(40),
+    enabled: hasFriends,
+    placeholderData: keepPreviousData, // mudou a lista de amigos: o diário antigo fica até chegar o novo
+  });
+  const activity: FriendRating[] | null = hasFriends ? (act.data ?? null) : [];
 
   const byTs = (a: Film, b: Film) => (b.ts || 0) - (a.ts || 0);
   const queue = all.filter((h) => h.st === 'want').sort(byTs).slice(0, 12);
@@ -186,9 +188,11 @@ function Hero({ activity, mine }: { activity: FriendRating[] | null; mine: Map<s
 /** Gêmeo de gosto: o amigo que mais dá notas parecidas com as suas (até meia estrela de diferença, com 3 filmes em comum ou mais). */
 function Twin({ mine }: { mine: Film[] }) {
   const { friends } = useCloud();
-  const tick = useRefresh();
-  const ids = friends.list.map((p) => p.id).join(',');
-  const lists = useAsync(() => Promise.all(friends.list.map((p) => cloud.friendFilms(p.id!))), [ids, tick], true);
+  // Os mesmos dados da página de cada amigo: quem abrir um depois do outro já encontra carregado
+  const lists = useQueries({
+    queries: friends.list.map((p) => ({ queryKey: keys.friendWatched(p.id!), queryFn: () => cloud.friendWatched(p.id!) })),
+    combine: (rs) => (rs.every((r) => r.data !== undefined) ? rs.map((r) => (r.data || []).filter(isRated)) : undefined),
+  });
   if (!lists) return null;
 
   const myS = new Map(mine.filter(isRated).map((h) => [fkey(h), h.s] as const));
@@ -223,20 +227,15 @@ function Twin({ mine }: { mine: Film[] }) {
 
 /** Aba Amigos: rostos de quem avaliou algo novo, o diário da turma e o Palpite. */
 function FriendsPane({ activity, friends, loggedIn }: { activity: FriendRating[] | null; friends: Profile[]; loggedIn: boolean }) {
-  // O filme do Palpite: o mais recente de um amigo em que você ainda não chutou.
-  // Ele some do diário para não entregar a nota antes do chute.
-  const pick = useAsync(async () => {
-    if (!activity?.length) return null;
-    const done = new Map<string, Set<string> | null>();
-    for (const r of activity.slice(0, 12)) {
-      const id = r.p.id!;
-      if (!done.has(id)) done.set(id, await cloud.guessedKeys(id));
-      const keys = done.get(id);
-      if (!keys) return null; // o palpite ainda não está ligado no banco
-      if (!keys.has(fkey(r.f))) return r;
-    }
-    return null;
-  }, [activity], true);
+  // O filme do Palpite (regra em lib/palpite.ts). Ele some do diário para não entregar a nota antes do chute.
+  const actKey = activity?.map((r) => r.p.id + ':' + fkey(r.f)).join(',') ?? '';
+  const { data: pick } = useQuery({
+    queryKey: keys.guessPick(actKey),
+    queryFn: () => pickGuess(activity!, (id) =>
+      queryClient.fetchQuery({ queryKey: keys.guessed(id), queryFn: () => cloud.guessedKeys(id) })),
+    enabled: !!activity?.length,
+    placeholderData: keepPreviousData,
+  });
 
   if (!loggedIn) {
     return (
@@ -320,6 +319,8 @@ function GuessCard({ r }: { r: FriendRating }) {
     sfx.tap();
     const saved = await cloud.sendGuess(r.p.id!, fkey(r.f), pick);
     setRes({ pts: pointsFor(pick, r.f.s), saved });
+    // Os palpites desse amigo mudaram: na próxima vez que precisar, a central busca de novo
+    if (saved) void queryClient.invalidateQueries({ queryKey: keys.guessed(r.p.id!), refetchType: 'none' });
   };
   return (
     <article className="v2guess">

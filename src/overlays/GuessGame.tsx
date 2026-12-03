@@ -6,6 +6,8 @@ import { StarPicker } from '../components/StarPicker';
 import { Stars } from '../components/Stars';
 import { cloud } from '../lib/cloud';
 import { fkey } from '../lib/films';
+import { keys } from '../lib/keys';
+import { queryClient } from '../lib/query';
 import { clamp, fmt, pname } from '../lib/format';
 import type { Profile, RatedFilm } from '../lib/types';
 import { nav } from '../nav';
@@ -43,7 +45,11 @@ export function GuessGame({ friend, films: pool }: { friend: Profile; films: Rat
     const saved = await cloud.sendGuess(friend.id!, fkey(h), val);
     setBusy(false);
     const pts = pointsFor(val, h.s);
-    if (saved) setTotal((t) => t + pts);
+    if (saved) {
+      setTotal((t) => t + pts);
+      // A página do amigo tira esse filme do jogo: avisa a central que os palpites mudaram
+      void queryClient.invalidateQueries({ queryKey: keys.guessed(friend.id!) });
+    }
     setAnswer({ pts, saved });
   };
 

@@ -1,11 +1,11 @@
 // Fileira de filmes do TMDB (Início: "Porque você amou", "Em alta na semana"; página do filme: "Parecidos").
 // O visual (título, rolagem e os dois "Ver todos") vem da Shelf.
+import { useQuery } from '@tanstack/react-query';
 import { discover, type DiscoverList } from '../lib/api';
-import { useRefresh } from '../lib/refresh';
+import { keys } from '../lib/keys';
 import { cleanRow } from '../lib/related';
 import type { Film, FilmInfo, SearchResult } from '../lib/types';
 import { nav } from '../nav';
-import { useAsync } from './hooks';
 import { MineBadge } from './MineBadge';
 import { Poster } from './Poster';
 import { Shelf } from './Shelf';
@@ -14,13 +14,12 @@ const toFilm = (m: SearchResult): FilmInfo => ({ id: m.id, t: m.title, y: m.year
 
 /** full: título da tela "Ver todos", quando ela precisa de mais contexto que a fileira (ex.: "Parecidos com X"). */
 export function DiscoverRow({ title, em, list, id, mine, full }: { title: string; em?: string; list: DiscoverList; id?: number; mine: Map<string, Film>; full?: { title: string; em?: string } }) {
-  const tick = useRefresh();
   // Em "parecidos", o id é o filme de origem: ele não entra na própria lista
-  const items = useAsync(
-    () => discover(list, id).then((r) => cleanRow(r, list === 'similar' ? id : undefined)),
-    [list, id, tick],
-    true,
-  );
+  const { data: items } = useQuery({
+    queryKey: keys.discover(list, id),
+    queryFn: () => discover(list, id).then((r) => cleanRow(r, list === 'similar' ? id : undefined)),
+    staleTime: 60 * 60_000, // listas do TMDB mudam pouco: valem por 1 hora
+  });
   if (items && items.length === 0) return null;
   const page = full || { title, em };
   const all = () => nav.push({ k: 'list', title: page.title, em: page.em, list, id });
