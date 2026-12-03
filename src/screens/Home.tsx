@@ -7,22 +7,19 @@ import { Poster } from '../components/Poster';
 import { Stars } from '../components/Stars';
 import { StarPicker } from '../components/StarPicker';
 import { Button } from '../components/Button';
-import { discover, type DiscoverList } from '../lib/api';
 import { cloud, useCloud } from '../lib/cloud';
 import { fkey, isRated, useFilms } from '../lib/films';
 import { fmt, pname } from '../lib/format';
-import type { Film, FilmInfo, FriendRating, Profile, SearchResult } from '../lib/types';
+import type { Film, FriendRating, Profile } from '../lib/types';
 import { nav, useKept } from '../nav';
 import { StarIcon } from '../components/icons';
-import { MineBadge } from '../components/MineBadge';
+import { DiscoverRow } from '../components/DiscoverRow';
 import { useSeen } from '../components/Spoiler';
-import { DiscoverGrid, ListTitle } from './FullList';
+import { DiscoverGrid } from './FullList';
 import { fd } from '../lib/format';
 import { sfx } from '../lib/sfx';
 import type { CineTag } from '../lib/types';
 import { pointsFor, VERDICT } from '../overlays/GuessGame';
-
-const toFilm = (m: SearchResult): FilmInfo => ({ id: m.id, t: m.title, y: m.year, o: m.original, img: m.poster });
 
 /** "há 2 dias", "ontem", "hoje" a partir da data de quando o filme foi visto ou avaliado. */
 function ago(f: Film): string {
@@ -352,31 +349,6 @@ function GuessCard({ r }: { r: FriendRating }) {
 }
 
 /** Uma fileira de pôsteres que rola para o lado, com "Ver todos" no fim. Some se a lista vier vazia ou falhar. */
-function DiscoverRow({ title, em, list, id, mine }: { title: string; em?: string; list: DiscoverList; id?: number; mine: Map<string, Film> }) {
-  const tick = useRefresh();
-  const items = useAsync(() => discover(list, id), [list, id, tick], true);
-  if (items && items.length === 0) return null;
-  const all = () => { sfx.tap(); nav.push({ k: 'list', title, em, list, id }); };
-  return (
-    <section className="hsec">
-      <div className="v2h"><ListTitle title={title} em={em} /></div>
-      <div className="hrow">
-        {!items && [0, 1, 2, 3].map((i) => <span className="hp sk" key={i}><span className="ph" /></span>)}
-        {items?.map((m) => (
-          <button className="hp" key={m.id} onClick={() => nav.openFilm(toFilm(m))}>
-            <span className="ph"><Poster img={m.poster} title={m.title} /><MineBadge film={mine.get('m' + m.id)} /></span>
-          </button>
-        ))}
-        {items && (
-          <button className="hp more" onClick={all} aria-label={`Ver todos: ${em ? title + ' ' + em : title}`}>
-            <span className="ph"><i aria-hidden="true">›</i><b>Ver todos</b></span>
-          </button>
-        )}
-      </div>
-    </section>
-  );
-}
-
 /** "Bia disse que vocês viram X juntos": confirmar põe o ingresso na sua gaveta também. */
 function TagCard({ tag }: { tag: CineTag }) {
   const [out, setOut] = useState<'' | 'ok' | 'no'>('');
