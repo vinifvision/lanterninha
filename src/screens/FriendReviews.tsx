@@ -1,12 +1,12 @@
 // Reviews de um amigo: os filmes em que ele escreveu alguma coisa, do mais recente para o mais antigo.
 // O perfil dele mostra as 2 mais recentes (ReviewCard) e o "Ver todas" abre esta tela.
 // Review com spoiler de filme que você não viu fica escondida até abrir.
-import { useAsync } from '../components/hooks';
+import { useQuery } from '@tanstack/react-query';
 import { Poster } from '../components/Poster';
 import { cloud, useCloud } from '../lib/cloud';
 import { fkey, isRated, useFilms } from '../lib/films';
 import { fmt, MONTHS, pname } from '../lib/format';
-import { useRefresh } from '../lib/refresh';
+import { keys } from '../lib/keys';
 import type { Film } from '../lib/types';
 import { openFriendFilm } from './FriendFilms';
 import { byDiary } from './Diary';
@@ -36,8 +36,8 @@ export function FriendReviews({ id }: { id: string }) {
   const { friends } = useCloud();
   const p = friends.list.find((x) => x.id === id);
   const mine = useFilms();
-  const tick = useRefresh();
-  const films = useAsync<Film[] | null>(() => cloud.friendWatched(id), [id, tick], true);
+  // Mesmo dado da página do amigo e do Início (já costuma chegar carregado)
+  const { data: films } = useQuery<Film[] | null>({ queryKey: keys.friendWatched(id), queryFn: () => cloud.friendWatched(id) });
   if (!p) return <div className="screen"><p className="empty">Essa pessoa não está mais na sua lista de amigos.</p></div>;
   const seen = new Set(mine.filter((h) => h.st !== 'want').map(fkey));
   const list = films ? withReview(films).sort(byDiary) : [];

@@ -12,6 +12,16 @@ export const keys = {
   guessed: (id: string) => ['amigo', id, 'palpites'] as const,
   /** O filme do Palpite escolhido para o Início, a partir do diário. */
   guessPick: (activityKey: string) => ['inicio', 'palpite', activityKey] as const,
+  /** Detalhes do filme no TMDB (sinopse, duração, onde assistir...). */
+  details: (id: number | null | undefined) => ['tmdb', 'filme', id ?? null] as const,
+  /** Os 4 primeiros do elenco, para o cartão da página do filme. */
+  cast: (id: number | null | undefined) => ['tmdb', 'elenco', id ?? null] as const,
+  /** Notas de fora (IMDb e Rotten Tomatoes). */
+  extRatings: (id: number | null | undefined) => ['tmdb', 'notas', id ?? null] as const,
+  /** As notas dos seus amigos para um filme. */
+  filmRatings: (filmKey: string, friendIds: string) => ['filme', filmKey, 'amigos', friendIds] as const,
+  /** A média do Lanterninha para um filme. Muda quando a sua nota muda. */
+  filmStats: (filmKey: string, mine: number | undefined) => ['filme', filmKey, 'media', mine ?? null] as const,
   /** Uma fileira do TMDB ("Em alta", "Parecidos"...). */
   discover: (list: DiscoverList, id?: number) => ['tmdb', 'lista', list, id ?? null] as const,
 };

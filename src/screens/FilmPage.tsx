@@ -2,16 +2,18 @@
 // a nota da galera em gráfico (com o rosto de cada amigo), trechos das reviews e o cartão de Elenco e equipe.
 // Serve para qualquer filme, esteja ou não na lista de quem está olhando.
 import { useEffect, useState } from "react";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Avatar } from "../components/Avatar";
 import { DiscoverRow } from "../components/DiscoverRow";
-import { useArmed, useAsync } from "../components/hooks";
+import { useArmed } from "../components/hooks";
 import { BookmarkIcon, PlayIcon, SendIcon, ShareIcon, StarIcon } from "../components/icons";
 import { Poster } from "../components/Poster";
 import { useSeen } from "../components/Spoiler";
 import { Stars } from "../components/Stars";
 import { WhenRow } from "../components/WhenRow";
 import { movieCredits, movieDetails, movieRatings, posterUrl } from "../lib/api";
-import { refresh, useRefresh } from "../lib/refresh";
+import { keys } from "../lib/keys";
+import { refresh } from "../lib/refresh";
 import { preloadCard } from "../lib/share";
 import { sfx } from "../lib/sfx";
 import { cloud, useCloud } from "../lib/cloud";
@@ -44,25 +46,21 @@ export function FilmPage({ info: raw }: { info: FilmInfo }) {
   const film = all.find((h) => fkey(h) === key) || null;
   const rated = isRated(film) ? film : null;
   // Sem conexão: a página mostra o que já tem e avisa. "Tentar de novo" e puxar para baixo recarregam tudo.
-  const tick = useRefresh();
-  const [detailsFailed, setDetailsFailed] = useState(false);
-  const details = useAsync<MovieDetails | null>(
-    () =>
-      info.id
-        ? movieDetails(info.id).then(
-            (d) => { setDetailsFailed(false); return d; },
-            (e) => { setDetailsFailed(true); throw e; },
-          )
-        : Promise.resolve(null),
-    [info.id, tick],
-    true,
-  );
+  const det = useQuery<MovieDetails | null>({
+    queryKey: keys.details(info.id),
+    queryFn: () => (info.id ? movieDetails(info.id) : Promise.resolve(null)),
+    staleTime: 60 * 60_000, // detalhes do filme mudam pouco
+  });
+  const details = det.data;
+  const detailsFailed = det.isError;
   const hasFriends = !!account.user && account.friends.list.length > 0;
-  const crowd = useAsync(
-    () => (hasFriends ? cloud.filmRatings(key) : Promise.resolve([] as FriendRating[])),
-    [key, hasFriends, tick],
-    true,
-  );
+  const friendIds = account.friends.list.map((p) => p.id).join(',');
+  const crowdQ = useQuery({
+    queryKey: keys.filmRatings(key, friendIds),
+    queryFn: () => cloud.filmRatings(key),
+    enabled: hasFriends,
+  });
+  const crowd: FriendRating[] | undefined = hasFriends ? crowdQ.data : [];
   const [backdropReady, setBackdropReady] = useState(false);
   const [moreText, setMoreText] = useState(false);
   const [armed, press] = useArmed();
@@ -388,8 +386,11 @@ function seenText(friends: number, others: number): string {
 /** Nota no Lanterninha: média e gráfico de todo mundo (sem dizer quem é);
  *  os amigos aparecem com o rosto em cima da nota que deram. */
 function Galera({ crowd, info, filmKey, mine }: { crowd: FriendRating[]; info: FilmInfo; filmKey: string; mine?: number }) {
-  const tick = useRefresh();
-  const st = useAsync(() => cloud.filmStats(filmKey), [filmKey, mine, tick], true);
+  const { data: st } = useQuery({
+    queryKey: keys.filmStats(filmKey, mine),
+    queryFn: () => cloud.filmStats(filmKey),
+    placeholderData: keepPreviousData, // mudou a sua nota: a média antiga fica até chegar a nova
+  });
   const cols: FriendRating[][] = Array.from({ length: 10 }, () => []);
   crowd.forEach((r) => {
     const i = Math.min(9, Math.max(0, Math.round(r.f.s * 2) - 1));
@@ -490,11 +491,11 @@ const initials = (name: string) =>
 
 /** Cartão de Elenco e equipe: rostos sobrepostos de quem está no filme, levando para os créditos. */
 function CastCard({ info }: { info: FilmInfo }) {
-  const cast = useAsync(
-    () => (info.id ? movieCredits(info.id).then((c) => c.cast.slice(0, 4)).catch(() => []) : Promise.resolve([])),
-    [info.id],
-    true,
-  );
+  const { data: cast } = useQuery({
+    queryKey: keys.cast(info.id),
+    queryFn: () => (info.id ? movieCredits(info.id).then((c) => c.cast.slice(0, 4)).catch(() => []) : Promise.resolve([])),
+    staleTime: 60 * 60_000,
+  });
   return (
     <button className="ecard" id="crd" onClick={() => nav.push({ k: "credits", info })}>
       {cast && cast.length > 0 && (
@@ -529,12 +530,11 @@ function Parecidos({ id, title, all }: { id: number; title: string; all: Film[] 
 
 /** Notas de fora numa linha só: IMDb e Rotten Tomatoes. Só aparece o que existir. */
 function Scores({ id }: { id?: number }) {
-  const tick = useRefresh();
-  const ext = useAsync(
-    () => (id ? movieRatings(id).catch(() => null) : Promise.resolve(null)),
-    [id, tick],
-    true,
-  );
+  const { data: ext } = useQuery({
+    queryKey: keys.extRatings(id),
+    queryFn: () => (id ? movieRatings(id).catch(() => null) : Promise.resolve(null)),
+    staleTime: 60 * 60_000,
+  });
   const one = (n: number) => fmt(Math.round(n * 10) / 10);
   const items: JSX.Element[] = [];
   if (ext?.imdb != null) {

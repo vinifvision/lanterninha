@@ -1,17 +1,18 @@
 // Perfil de um amigo (redesign v2): compatibilidade, Top 4 com a sua nota, atalho para os Filmes dele,
 // o que ele viu e você não, as reviews mais recentes e o Palpite.
 import { useEffect, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Avatar } from '../components/Avatar';
 import { Banner } from '../components/Banner';
-import { useArmed, useAsync } from '../components/hooks';
+import { useArmed } from '../components/hooks';
 import { Poster } from '../components/Poster';
 import { Since } from '../components/Since';
-import { useRefresh } from '../lib/refresh';
+import { keys } from '../lib/keys';
 import { cloud, useCloud } from '../lib/cloud';
 import { fkey, isRated, useFilms } from '../lib/films';
 import { fmt, pname } from '../lib/format';
 import type { Film, RatedFilm } from '../lib/types';
-import { nav, useNav } from '../nav';
+import { nav } from '../nav';
 import { byDiary } from './Diary';
 import { openFriendFilm } from './FriendFilms';
 import { ReviewCard } from './FriendReviews';
@@ -27,12 +28,11 @@ export function FriendPage({ id }: { id: string }) {
   const { friends } = useCloud();
   const p = friends.list.find((x) => x.id === id);
   const mine = useFilms();
-  const tick = useRefresh();
-  // Recarrega os palpites quando o jogo (tela sobreposta) fecha
-  const shut = useNav().overlays.length;
-  // Tudo o que ele viu (com nota e "Já vi"); as partes de nota usam só os avaliados
-  const watched = useAsync<Film[] | null>(() => cloud.friendWatched(id), [id, tick], true);
-  const guessed = useAsync(() => cloud.guessedKeys(id), [id, tick, shut], true);
+  // Tudo o que ele viu (com nota e "Já vi"); as partes de nota usam só os avaliados.
+  // É o mesmo dado do Início e das listas do amigo: quem já abriu um encontra o outro carregado.
+  const { data: watched } = useQuery<Film[] | null>({ queryKey: keys.friendWatched(id), queryFn: () => cloud.friendWatched(id) });
+  // O jogo do Palpite avisa a central quando você chuta, e aqui atualiza sozinho
+  const { data: guessed } = useQuery({ queryKey: keys.guessed(id), queryFn: () => cloud.guessedKeys(id) });
   const [err, setErr] = useState('');
 
   if (!p) return <div className="screen"><p className="empty">Essa pessoa não está mais na sua lista de amigos.</p></div>;

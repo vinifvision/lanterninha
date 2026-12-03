@@ -4,12 +4,12 @@
 // Para não pesar com muitos filmes: desenha 60 pôsteres por vez e carrega mais ao chegar perto do fim.
 import { useEffect, useRef } from 'react';
 import { ChipMenu } from '../components/ChipMenu';
-import { useAsync } from '../components/hooks';
+import { useQuery } from '@tanstack/react-query';
 import { Poster } from '../components/Poster';
 import { cloud, useCloud } from '../lib/cloud';
 import { fkey, isRated, useFilms } from '../lib/films';
 import { fmt, pname } from '../lib/format';
-import { useRefresh } from '../lib/refresh';
+import { keys } from '../lib/keys';
 import type { Film } from '../lib/types';
 import { nav, scroller, useKept } from '../nav';
 import { byDiary } from './Diary';
@@ -39,8 +39,8 @@ export function FriendFilms({ id, only }: { id: string; only?: 'unseen' }) {
   const { friends } = useCloud();
   const p = friends.list.find((x) => x.id === id);
   const mine = useFilms();
-  const tick = useRefresh();
-  const films = useAsync<Film[] | null>(() => cloud.friendWatched(id), [id, tick], true);
+  // Mesmo dado da página do amigo e do Início (já costuma chegar carregado)
+  const { data: films } = useQuery<Film[] | null>({ queryKey: keys.friendWatched(id), queryFn: () => cloud.friendWatched(id) });
   const [show, setShow] = useKept<Show>('show', only || 'all');
   const [nota, setNota] = useKept('nota', ''); // '' = todas, '4.5' = só ★ 4,5
   const [dec, setDec] = useKept('dec', ''); // '' = todas, '1990' = anos 90
