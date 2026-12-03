@@ -55,10 +55,12 @@
   color: var(--muted);
 }
 
-/* Título das seções: "Porque você amou Bacurau" */
+/* Título das seções: "Porque você amou Bacurau". O "Ver todos" acompanha a última linha do título
+   (quando o nome do filme quebra em duas linhas, ele fica ao lado do nome, não lá em cima) */
 .v2h {
   display: flex;
-  align-items: baseline;
+  align-items: flex-end; /* navegador antigo que não entende a linha de baixo */
+  align-items: last baseline;
   justify-content: space-between;
   gap: 12px;
   margin-bottom: 12px;
