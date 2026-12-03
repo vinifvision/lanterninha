@@ -20,12 +20,12 @@ describe('recarregar', () => {
   });
 
   it('não começa outra recarga enquanto uma está rodando', async () => {
-    const antes = refresh.tick;
+    const spy = vi.spyOn(queryClient, 'invalidateQueries');
     const a = refresh.run();
     const b = refresh.run();
     expect(b).toBe(a);
-    expect(refresh.tick).toBe(antes + 1);
     await vi.advanceTimersByTimeAsync(700);
     await a;
+    expect(spy).toHaveBeenCalledTimes(1);
   });
 });

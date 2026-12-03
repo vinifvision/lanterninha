@@ -6,7 +6,6 @@ import { ListEnd, usePages } from '../components/Paged';
 import { Poster } from '../components/Poster';
 import { discoverPage, type DiscoverList } from '../lib/api';
 import { fkey, useFilms } from '../lib/films';
-import { useRefresh } from '../lib/refresh';
 import type { Film, FilmInfo, SearchResult } from '../lib/types';
 import { nav } from '../nav';
 
@@ -19,8 +18,8 @@ export function ListTitle({ title, em }: { title: string; em?: string }) {
 
 /** Grade de uma lista do TMDB com rolagem infinita. */
 export function DiscoverGrid({ title, em, list, id, mine }: { title: string; em?: string; list: DiscoverList; id?: number; mine: Map<string, Film> }) {
-  const tick = useRefresh();
-  const p = usePages((page) => discoverPage(list, page, id), [list, id, tick]);
+  // As páginas do TMDB ficam guardadas em lib/api.ts; se falhar, o "Tentar de novo" da própria lista busca de novo
+  const p = usePages((page) => discoverPage(list, page, id), [list, id]);
   return (
     <section className="hsec">
       <div className="v2h"><ListTitle title={title} em={em} /></div>

@@ -16,8 +16,10 @@ export function useArmed(ms = 3000): [boolean, () => boolean] {
 }
 
 /**
- * Guarda o resultado de uma busca assíncrona; ignora a resposta se o componente sumir ou a chave mudar.
- * Com `keep`, o valor antigo continua na tela enquanto busca de novo (bom para "puxar para recarregar").
+ * Guarda o resultado de uma conta assíncrona; ignora a resposta se o componente sumir ou a chave mudar.
+ * Use para contas feitas no aparelho. Dados da internet (Supabase, TMDB) vão pela central:
+ * useQuery com um nome de lib/keys.ts, para ficarem guardados e o "puxar para recarregar" atualizar.
+ * Com `keep`, o valor antigo continua na tela enquanto calcula de novo.
  */
 export function useAsync<T>(load: () => Promise<T>, deps: unknown[], keep = false): T | undefined {
   const [value, setValue] = useState<T>();

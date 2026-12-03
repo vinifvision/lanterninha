@@ -2,8 +2,8 @@
 // todos os filmes dela, com os que você já viu marcados, quanto da obra você já viu,
 // a sua média para ela e quais amigos também viram cada filme.
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Avatar } from '../components/Avatar';
-import { useAsync } from '../components/hooks';
 import { MineBadge } from '../components/MineBadge';
 import { Poster } from '../components/Poster';
 import { StarIcon } from '../components/icons';
@@ -12,7 +12,8 @@ import { cloud, useCloud } from '../lib/cloud';
 import { posterColor, setTint } from '../lib/color';
 import { fkey, isRated, useFilms } from '../lib/films';
 import { fmt } from '../lib/format';
-import { refresh, useRefresh } from '../lib/refresh';
+import { keys as dataKeys } from '../lib/keys';
+import { refresh } from '../lib/refresh';
 import type { Film, Profile } from '../lib/types';
 import { nav, scroller, useKept } from '../nav';
 import { Face } from './Credits';
@@ -27,8 +28,11 @@ const upcoming = (f: PersonFilm, now: string) => !f.date || f.date > now;
 const seen = (h?: Film) => !!h && h.st !== 'want';
 
 export function PersonPage({ kind, id, name, photo }: { kind: PersonKind; id: number; name: string; photo?: string }) {
-  const tick = useRefresh();
-  const data = useAsync(() => personPage(kind, id).catch(() => null), [kind, id, tick], true);
+  const { data } = useQuery({
+    queryKey: dataKeys.person(kind, id),
+    queryFn: () => personPage(kind, id).catch(() => null), // null: mostra o "Tentar de novo"
+    staleTime: 60 * 60_000,
+  });
   const all = useFilms();
   const account = useCloud();
   const mine = useMemo(() => new Map(all.map((h) => [fkey(h), h] as const)), [all]);
@@ -83,11 +87,12 @@ export function PersonPage({ kind, id, name, photo }: { kind: PersonKind; id: nu
   // A galera: quais amigos avaliaram cada filme
   const hasFriends = !!account.user && account.friends.list.length > 0;
   const keys = useMemo(() => films.map((f) => 'm' + f.id), [films]);
-  const crowd = useAsync(
-    () => (hasFriends && keys.length ? cloud.friendsSeen(keys) : Promise.resolve(new Map<string, Profile[]>())),
-    [keys, hasFriends, tick],
-    true,
-  );
+  const friendIds = account.friends.list.map((p) => p.id).join(',');
+  const { data: crowd } = useQuery({
+    queryKey: dataKeys.friendsSeen(hasFriends ? friendIds : '', keys.join(',')),
+    queryFn: () => (hasFriends && keys.length ? cloud.friendsSeen(keys) : Promise.resolve(new Map<string, Profile[]>())),
+    placeholderData: keepPreviousData,
+  });
   const crowdHere = crowd ? out.filter((f) => crowd.get('m' + f.id)?.length).length : 0;
 
   // Fundo na cor da foto da pessoa (o logo das produtoras é transparente, então fica sem)

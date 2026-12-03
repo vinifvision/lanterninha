@@ -1,7 +1,7 @@
 // O nome (chave) de cada dado guardado na central (lib/query.ts).
 // Duas telas que usam o mesmo nome dividem o mesmo dado: o que uma carregou, a outra mostra na hora.
 // Toda tela pega o nome daqui, para ninguém inventar um nome diferente para o mesmo dado.
-import type { DiscoverList } from './api';
+import type { DiscoverList, PersonKind } from './api';
 
 export const keys = {
   /** O diário dos amigos no Início. Muda quando a lista de amigos muda. */
@@ -22,6 +22,12 @@ export const keys = {
   filmRatings: (filmKey: string, friendIds: string) => ['filme', filmKey, 'amigos', friendIds] as const,
   /** A média do Lanterninha para um filme. Muda quando a sua nota muda. */
   filmStats: (filmKey: string, mine: number | undefined) => ['filme', filmKey, 'media', mine ?? null] as const,
+  /** Página de uma pessoa (diretor, ator) ou produtora no TMDB. */
+  person: (kind: PersonKind, id: number) => ['tmdb', 'pessoa', kind, id] as const,
+  /** Quais amigos viram cada filme de uma lista (página de pessoa). */
+  friendsSeen: (friendIds: string, filmKeys: string) => ['amigos', 'viram', friendIds, filmKeys] as const,
+  /** O que os amigos querem ver (o "match" da sua fila). */
+  friendsWant: (friendIds: string) => ['amigos', 'querem', friendIds] as const,
   /** Uma fileira do TMDB ("Em alta", "Parecidos"...). */
   discover: (list: DiscoverList, id?: number) => ['tmdb', 'lista', list, id ?? null] as const,
 };
