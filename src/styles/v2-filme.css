@@ -756,9 +756,6 @@
 }
 
 /* Espaço entre "Nota da galera" vazia e a "Nota no Lanterninha" */
-.fp2 .galera + .lstats {
-  margin-top: 28px;
-}
 .galera .gh > div {
   min-width: 0;
 }

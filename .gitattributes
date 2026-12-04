@@ -1,0 +1,3 @@
+# Todos os arquivos de texto ficam com quebra de linha LF, no Git e no seu PC.
+# Evita que o Git mostre arquivos como alterados só por causa da quebra de linha do Windows.
+* text=auto eol=lf
