@@ -6,6 +6,7 @@ import { cleanFilm, fhash, films, fkey, isRated } from './films';
 import { pname, POSTER_PATH, UUID } from './format';
 import type { CineTag, Film, FilmInfo, FriendRating, Friends, Profile, RatedFilm, Rec, TagStatus, TopItem } from './types';
 import { queryClient } from './query';
+import type { SeenMap } from './avisos';
 
 export type SyncState = 'off' | 'busy' | 'ok' | 'err';
 export interface CloudUser { id: string; email: string }
@@ -695,6 +696,30 @@ export const cloud = {
         ? await sb.from('review_likes').insert({ author_id: author, film_key: key })
         : await sb.from('review_likes').delete().eq('author_id', author).eq('film_key', key).eq('user_id', user.id);
       return !error || (on && error.code === '23505');
+    } catch { return false; }
+  },
+
+  /** Até quando você já viu as reviews de cada amigo (tabela friend_seen, script supabase-avisos.sql).
+   *  Sem conta, sem a tabela ou com erro: {} (o anel usa só a regra da última semana). */
+  async friendSeen(): Promise<SeenMap> {
+    if (!sb || !user) return {};
+    try {
+      const { data, error } = await sb.from('friend_seen').select('friend_id,seen_until').eq('user_id', user.id);
+      if (error || !data) return {};
+      const out: SeenMap = {};
+      (data as { friend_id?: unknown; seen_until?: unknown }[]).forEach((r) => {
+        const t = typeof r.seen_until === 'string' ? Date.parse(r.seen_until) : NaN;
+        if (typeof r.friend_id === 'string' && Number.isFinite(t)) out[r.friend_id] = t;
+      });
+      return out;
+    } catch { return {}; }
+  },
+  /** Marca que você viu as reviews do amigo até a review com esta data (em ms). Devolve se deu certo. */
+  async markFriendSeen(friendId: string, ts: number): Promise<boolean> {
+    if (!sb || !user || !UUID.test(friendId) || !Number.isFinite(ts) || ts <= 0) return false;
+    try {
+      const { error } = await sb.from('friend_seen').upsert({ user_id: user.id, friend_id: friendId, seen_until: new Date(ts).toISOString() });
+      return !error;
     } catch { return false; }
   },
 };
