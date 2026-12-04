@@ -5,7 +5,7 @@
 <h1 align="center">Lanterninha</h1>
 
 <p align="center">
-  Um app social de cinema para dar nota a filmes pela experiência, não pela técnica.
+  Um app de cinema para você e seus amigos darem nota a filmes pela experiência, não pela técnica.
   <br>
   <a href="https://lanterninha.vercel.app"><b>lanterninha.vercel.app</b></a>
 </p>
@@ -49,7 +49,7 @@ Em volta disso, o app virou um espaço para um grupo de amigos acompanhar o que 
 - Reviews com editor próprio
 - Imagem para compartilhar nos formatos post e story, gerada em canvas
 
-**Social**
+**Amigos**
 - Contas, perfil com foto, bio e filmes favoritos
 - Amizades por pedido e aceite
 - **Nota da galera**: as notas dos amigos para o mesmo filme
