@@ -37,25 +37,20 @@ export const NOVIDADES: {
   botao: string;
   itens: Novidade[];
 } = {
-  id: "2.2.0", // só um nome para saber quem já viu; não aparece na tela
-  titulo: "Novidades da 2.2",
-  subtitulo: "Mais filmes com os seus amigos",
+  id: "2.3.0", // só um nome para saber quem já viu; não aparece na tela
+  titulo: "Novidades da 2.3",
+  subtitulo: "Tudo mais arrumado",
   botao: "Bora",
   itens: [
     {
       icone: "pessoas",
-      titulo: "Filmes dos amigos",
-      texto: "No perfil de um amigo, toque em Filmes e veja tudo o que ele viu e avaliou.",
+      titulo: "Avisos mais claros",
+      texto: "O anel dos amigos acende quando tem review nova e apaga assim que você vê.",
     },
     {
-      icone: "grafico",
-      titulo: "Seu 2026",
-      texto: "No seu perfil: crie uma meta de filmes e veja seu ano em números.",
-    },
-    {
-      icone: "sofa",
-      titulo: "Com quem você viu?",
-      texto: "Ao dar a nota, marque os amigos que assistiram com você, até em casa.",
+      icone: "tempo",
+      titulo: "Data de estreia",
+      texto: "Filme que ainda vai lançar mostra quando estreia. Depois de assistir, é só voltar e dar sua nota.",
     },
   ],
 };
