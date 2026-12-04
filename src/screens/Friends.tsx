@@ -63,7 +63,7 @@ export function Friends() {
 
       <section className="v2month">
         <div className="v2mh">
-          <h2>Sua turma</h2>
+          <h2>Seus amigos</h2>
           <span>
             {friends.list.length} {friends.list.length === 1 ? "amigo" : "amigos"}
           </span>

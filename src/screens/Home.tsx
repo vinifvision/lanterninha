@@ -5,6 +5,7 @@ import { keepPreviousData, useQueries, useQuery } from '@tanstack/react-query';
 import { Avatar } from '../components/Avatar';
 import { keys } from '../lib/keys';
 import { pickGuess } from '../lib/palpite';
+import { newestByFriend, unseenFriends, type SeenMap } from '../lib/avisos';
 import { queryClient } from '../lib/query';
 import { Poster } from '../components/Poster';
 import { Stars } from '../components/Stars';
@@ -44,9 +45,18 @@ const CHIPS: { k: Chip; t: string }[] = [
   { k: 'now', t: 'No cinema' },
   { k: 'classics', t: 'Clássicos' },
 ];
-const DAY = 86400000;
-/** Avaliou nos últimos 2 dias: acende o anel do rosto e a bolinha do chip Amigos. */
-const isNew = (f: Film) => Date.now() - (f.ts || 0) < 2 * DAY;
+/** Marca a review do amigo como vista: o anel dele apaga na hora e a nuvem guarda (tabela friend_seen).
+ *  Só avança: abrir uma review mais antiga não apaga o anel de uma mais nova. */
+function markSeen(uid: string, r: FriendRating) {
+  const id = r.p.id;
+  const ts = r.f.ts || 0;
+  if (!uid || !id || !ts) return;
+  const k = keys.friendSeen(uid);
+  const cur = queryClient.getQueryData<SeenMap>(k) || {};
+  if ((cur[id] ?? 0) >= ts) return;
+  queryClient.setQueryData<SeenMap>(k, { ...cur, [id]: ts });
+  void cloud.markFriendSeen(id, ts);
+}
 
 export function Home() {
   const all = useFilms();
@@ -68,7 +78,11 @@ export function Home() {
   const liked = all.filter(isRated).filter((h) => h.s >= 4 && h.id).sort(byTs)[0];
   // Meus filmes por chave, para o selo dos pôsteres: nota, "Já vi" ou "Quero ver"
   const mine = new Map(all.map((h) => [fkey(h), h] as const));
-  const fresh = !!activity?.some((r) => isNew(r.f));
+  // Anel dos rostos e bolinha do chip Amigos: alguém avaliou um filme e você ainda não abriu (regra em lib/avisos.ts)
+  const uid = account.user?.id ?? '';
+  const seen = useQuery({ queryKey: keys.friendSeen(uid), queryFn: () => cloud.friendSeen(), enabled: hasFriends });
+  const unseen = activity && seen.data ? unseenFriends(activity, seen.data) : new Set<string>();
+  const fresh = unseen.size > 0;
   const pick = (k: Chip) => { if (k !== chip) { sfx.tap(); setChip(k); } };
 
   return (
@@ -126,7 +140,7 @@ export function Home() {
         </div>
       )}
 
-      {chip === 'amigos' && <FriendsPane activity={activity} friends={account.friends.list} loggedIn={!!account.user} />}
+      {chip === 'amigos' && <FriendsPane activity={activity} friends={account.friends.list} loggedIn={!!account.user} unseen={unseen} />}
       {chip === 'now' && <div className="v2pane" key="now"><DiscoverGrid title="Em cartaz agora" list="now" mine={mine} /></div>}
       {chip === 'classics' && <div className="v2pane" key="classics"><DiscoverGrid title="Clássicos para conhecer" list="classics" mine={mine} /></div>}
 
@@ -135,7 +149,7 @@ export function Home() {
   );
 }
 
-/** "Seus amigos amaram": filmes que a turma deu 4 ou mais e você ainda não avaliou. Um cartão por filme, passando de lado. */
+/** "Seus amigos amaram": filmes que seus amigos deram 4 ou mais e você ainda não avaliou. Um cartão por filme, passando de lado. */
 function Hero({ activity, mine }: { activity: FriendRating[] | null; mine: Map<string, Film> }) {
   const [at, setAt] = useState(0);
   const by = new Map<string, FriendRating[]>();
@@ -225,8 +239,9 @@ function Twin({ mine }: { mine: Film[] }) {
   );
 }
 
-/** Aba Amigos: rostos de quem avaliou algo novo, o diário da turma e o Palpite. */
-function FriendsPane({ activity, friends, loggedIn }: { activity: FriendRating[] | null; friends: Profile[]; loggedIn: boolean }) {
+/** Aba Amigos: rostos de quem avaliou algo novo, o diário dos amigos e o Palpite. */
+function FriendsPane({ activity, friends, loggedIn, unseen }: { activity: FriendRating[] | null; friends: Profile[]; loggedIn: boolean; unseen: Set<string> }) {
+  const { user } = useCloud();
   // O filme do Palpite (regra em lib/palpite.ts). Ele some do diário para não entregar a nota antes do chute.
   const actKey = activity?.map((r) => r.p.id + ':' + fkey(r.f)).join(',') ?? '';
   const { data: pick } = useQuery({
@@ -248,19 +263,28 @@ function FriendsPane({ activity, friends, loggedIn }: { activity: FriendRating[]
       </div>
     );
   }
-  const recent = new Set((activity || []).filter((r) => isNew(r.f)).map((r) => r.p.id));
-  const faces = [...friends].sort((a, b) => Number(recent.has(b.id)) - Number(recent.has(a.id)));
+  const has = (id?: string) => !!id && unseen.has(id);
+  const faces = [...friends].sort((a, b) => Number(has(b.id)) - Number(has(a.id)));
   const pkey = pick ? pick.p.id + fkey(pick.f) : '';
   const diary = (activity || []).filter((r) => r.p.id + fkey(r.f) !== pkey).slice(0, 16);
   const [first, ...rest] = diary;
   const loading = activity === null || (activity.length > 0 && pick === undefined);
 
+  // Toque no rosto, como no Stories: com anel, abre a review mais nova e o anel apaga; sem anel, a página do amigo.
+  const openFace = (p: Profile) => {
+    const r = has(p.id) ? newestByFriend(activity || []).get(p.id!) : undefined;
+    if (r) markSeen(user?.id ?? '', r);
+    // Sem review nova, ou a review nova é o filme do Palpite (não entregar a nota antes do chute)
+    if (!r || r.p.id + fkey(r.f) === pkey) nav.push({ k: 'friend', id: p.id! });
+    else nav.open({ k: 'reviews', info: r.f, focusId: r.p.id, known: r });
+  };
+
   return (
     <div className="v2pane" key="amigos">
       <section className="v2faces" aria-label="Seus amigos">
         {faces.map((p) => (
-          <button key={p.id} className={recent.has(p.id) ? 'new' : ''} onClick={() => nav.push({ k: 'friend', id: p.id! })}>
-            <Avatar p={p} ring={recent.has(p.id)} />
+          <button key={p.id} className={has(p.id) ? 'new' : ''} onClick={() => openFace(p)}>
+            <Avatar p={p} ring={has(p.id)} />
             <small>{pname(p)}</small>
           </button>
         ))}
@@ -270,7 +294,7 @@ function FriendsPane({ activity, friends, loggedIn }: { activity: FriendRating[]
         </button>
       </section>
 
-      {!friends.length && <p className="hnote">Adicione amigos para ver o que a turma anda vendo.</p>}
+      {!friends.length && <p className="hnote">Adicione amigos para ver o que eles andam vendo.</p>}
       {friends.length > 0 && loading && <div className="v2post sk" />}
       {friends.length > 0 && activity?.length === 0 && <p className="hnote">Quando seus amigos avaliarem filmes, eles aparecem aqui.</p>}
       {!loading && (
@@ -284,8 +308,9 @@ function FriendsPane({ activity, friends, loggedIn }: { activity: FriendRating[]
   );
 }
 
-/** Uma entrada do diário da turma: quem viu, a nota e o começo da review. */
+/** Uma entrada do diário dos amigos: quem viu, a nota e o começo da review. */
 function DiaryCard({ r }: { r: FriendRating }) {
+  const { user } = useCloud();
   const when = ago(r.f);
   const seen = useSeen(fkey(r.f));
   return (
@@ -295,7 +320,7 @@ function DiaryCard({ r }: { r: FriendRating }) {
         <span><b>{pname(r.p)}</b> {r.f.w === 'cine' ? 'viu no cinema' : 'avaliou'}</span>
         {when && <small>{when}</small>}
       </div>
-      <button className="v2postb" onClick={() => nav.open({ k: 'reviews', info: r.f, focusId: r.p.id, known: r })}>
+      <button className="v2postb" onClick={() => { markSeen(user?.id ?? '', r); nav.open({ k: 'reviews', info: r.f, focusId: r.p.id, known: r }); }}>
         <span className="v2postp"><Poster img={r.f.img} title={r.f.t} /></span>
         <span className="v2postt">
           <b>{r.f.t}</b>
