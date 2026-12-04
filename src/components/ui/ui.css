@@ -85,3 +85,109 @@
   border-radius: var(--r-circle);
   background: var(--red);
 }
+
+/* Pôster: sempre 2:3, nunca esticado */
+.ui-poster {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  border-radius: var(--r-s);
+  background: var(--card);
+  overflow: hidden;
+}
+.ui-poster.sm {
+  flex: none;
+  width: 40px;
+  border-radius: 6px;
+}
+.ui-poster img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Nota pequena: ★ 4,5 */
+.ui-note {
+  font: 500 var(--fs-s) var(--sans);
+  font-style: normal;
+  color: var(--gold);
+}
+.ui-note.off {
+  color: var(--muted);
+}
+
+/* Grade de pôsteres */
+.ui-pgrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-4) 10px;
+}
+.ui-pgrid.c4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px var(--sp-2);
+}
+.ui-pcell {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  transition: transform 0.15s;
+}
+.ui-pcell.in {
+  animation: in 0.4s both;
+}
+.ui-pcell:active {
+  transform: scale(0.95);
+}
+.ui-pcell .ui-note {
+  display: block;
+  margin-top: 6px;
+}
+
+/* Linha de filme */
+.ui-frow {
+  width: 100%;
+  min-height: 60px;
+  padding: 10px 0;
+  border: 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  transition: opacity 0.15s;
+}
+.ui-frow:active {
+  opacity: 0.7;
+}
+.ui-frtxt {
+  flex: 1;
+  min-width: 0;
+}
+.ui-frtxt b {
+  display: block;
+  font: 400 var(--fs-xl) / 1.1 var(--serif);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ui-frtxt > span {
+  display: flex;
+  gap: var(--sp-2);
+  margin-top: var(--sp-1);
+  align-items: baseline;
+}
+.ui-frtxt small {
+  color: var(--muted);
+  font-size: var(--fs-s);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
