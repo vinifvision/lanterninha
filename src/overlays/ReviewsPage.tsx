@@ -1,16 +1,19 @@
 // Reviews de um filme (redesign v2): primeiro a minha, depois as dos amigos, numa tela só.
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Avatar } from '../components/Avatar';
 import { Overlay, OverlayHeader } from '../components/Overlay';
 import { Poster } from '../components/Poster';
 import { SpoilerText } from '../components/Spoiler';
 import { LikeButton, likedBy } from '../components/LikeButton';
+import { movieDetails } from '../lib/api';
 import { cloud, useCloud } from '../lib/cloud';
 import { films, fkey, isRated, toInfo, useFilms } from '../lib/films';
-import { fd, fmt, pname, STATE } from '../lib/format';
+import { fd, fmt, notOutYet, pname, STATE } from '../lib/format';
+import { keys } from '../lib/keys';
 import { looksClassic } from '../lib/quiz';
 import { sfx } from '../lib/sfx';
-import type { Film, FilmInfo, FriendRating } from '../lib/types';
+import type { Film, FilmInfo, FriendRating, MovieDetails } from '../lib/types';
 import { nav, useNav } from '../nav';
 
 interface Props { info: FilmInfo; focusId?: string; known?: FriendRating }
@@ -71,6 +74,13 @@ export function ReviewsPage({ info: raw, focusId, known }: Props) {
   const { stack } = useNav();
   const mine = useFilms().find((e) => fkey(e) === key) || null;
   const rated = isRated(mine) ? mine : null;
+  // Mesma consulta da página do filme (fica em cache): filme que ainda não estreou não pode ser avaliado nem marcado como visto
+  const det = useQuery<MovieDetails | null>({
+    queryKey: keys.details(info.id),
+    queryFn: () => (info.id ? movieDetails(info.id) : Promise.resolve(null)),
+    staleTime: 60 * 60_000,
+  });
+  const soon = det.data && notOutYet(det.data.release) ? det.data.release : '';
   /** Quem já viu o filme lê as reviews com spoiler direto; quem não viu, vê borrado. */
   const seen = !!mine && mine.st !== 'want';
   const [friends, setFriends] = useState<FriendRating[]>(known ? [known] : []);
@@ -140,10 +150,10 @@ export function ReviewsPage({ info: raw, focusId, known }: Props) {
             <div className="who">
               <Avatar p={account.profile} />
               <div><b>Você</b><small>{mine?.st ? STATE[mine.st] + ', sem nota' : 'ainda não avaliou'}</small></div>
-              <button className="pill gold" id="rvgo" onClick={() => nav.startQuiz(info, { classic: looksClassic(info.y) })}>Avaliar</button>
+              <button className="pill gold" id="rvgo" disabled={!!soon} onClick={() => nav.startQuiz(info, { classic: looksClassic(info.y) })}>{soon ? `Estreia em ${fd(soon)}` : 'Avaliar'}</button>
             </div>
             <div className="acts2">
-              <button className="pill" id="rvseen" aria-pressed={mine?.st === 'seen'} onClick={() => { films.setStatus(info, 'seen'); }}>Já vi</button>
+              <button className="pill" id="rvseen" aria-pressed={mine?.st === 'seen'} disabled={!!soon && mine?.st !== 'seen'} onClick={() => { films.setStatus(info, 'seen'); }}>Já vi</button>
               <button className="pill" id="rvwant" aria-pressed={mine?.st === 'want'} onClick={() => { films.setStatus(info, 'want', focused ? pname(focused.p) : ''); }}>Quero ver</button>
             </div>
           </>

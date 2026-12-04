@@ -11,6 +11,7 @@ import { films, fkey, isRated, useFilms } from '../lib/films';
 import { tasteCandidates } from '../lib/taste';
 import { sfx } from '../lib/sfx';
 import type { FilmInfo } from '../lib/types';
+import { notOutYet } from '../lib/format';
 import { nav } from '../nav';
 
 type Source = 'queue' | 'friends' | 'taste';
@@ -51,11 +52,10 @@ const hm = (m: number) => `${Math.floor(m / 60)}h${String(m % 60).padStart(2, '0
 /** Tira os filmes que ainda não lançaram. Ano depois do atual já sai direto; os do ano atual (ou sem ano) têm a data conferida. */
 async function dropUnreleased(pool: Pick[]): Promise<{ ok: Pick[]; out: number }> {
   const year = new Date().getFullYear();
-  const today = new Date().toISOString().slice(0, 10);
   const yr = (p: Pick) => Number(p.info.y) || 0;
   const check = pool.filter((p) => p.info.id && (yr(p) === year || !yr(p)));
   const dates = await Promise.all(check.map((p) => movieDetails(p.info.id as number).then((d) => d.release).catch(() => '')));
-  const future = new Set(check.filter((_, i) => dates[i] > today).map(pid));
+  const future = new Set(check.filter((_, i) => notOutYet(dates[i])).map(pid));
   const ok = pool.filter((p) => yr(p) <= year && !future.has(pid(p)));
   return { ok, out: pool.length - ok.length };
 }
