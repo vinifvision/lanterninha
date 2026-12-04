@@ -1,16 +1,3 @@
-:root {
-  /* Sistema visual v2 */
-  --bg: #0b0a0d; /* Sala */
-  --card: #151318; /* Poltrona */
-  --card2: #1e1b21; /* Corredor */
-  --text: #f4eee3; /* Texto */
-  --muted: #a8a094; /* Legenda */
-  --gold: #f2c97f; /* Facho */
-  --gold-soft: rgba(242, 201, 127, 0.14);
-  --red: #e8494f; /* Cortina */
-  --screen: #fbf3e2; /* Tela */
-  --serif: "Instrument Serif", Georgia, serif;
-}
 * {
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;
