@@ -9,7 +9,7 @@ import { lastCinema } from '../components/TicketEditor';
 import { movieDetails } from '../lib/api';
 import { cloud } from '../lib/cloud';
 import { films, fkey, isRated } from '../lib/films';
-import { clamp, fmt, LABELS, today } from '../lib/format';
+import { clamp, fd, fmt, LABELS, notOutYet, today } from '../lib/format';
 import { buildQuestions, computeStars } from '../lib/quiz';
 import type { FilmInfo, RatedFilm, Where } from '../lib/types';
 import { nav } from '../nav';
@@ -43,6 +43,9 @@ export function Quiz({ info, classic, rewatch, answers: initial, direct: editing
   const [note, setNote] = useState(() => (editing && prevRated ? prevRated.s : 0));
   const [fromHelp, setFromHelp] = useState(false);
   const [dir, setDir] = useState('');
+  // Data de estreia, quando o filme ainda não estreou: no lugar das estrelas aparece o aviso
+  const [soon, setSoon] = useState('');
+  const saving = useRef(false);
   const stars = useRef(3);
   const finalAnswers = useRef<number[]>(initial || []);
   const locked = useRef(false);
@@ -50,28 +53,29 @@ export function Quiz({ info, classic, rewatch, answers: initial, direct: editing
 
   // Enquanto a pessoa avalia, a sincronização não mexe nos dados
   useEffect(() => { cloud.setPaused(true); return () => cloud.setPaused(false); }, []);
-  useEffect(() => { nav.setProgress(direct ? null : rival ? 1 : step / questions.length); }, [direct, step, rival, questions.length]);
+  useEffect(() => { nav.setProgress(soon || direct ? null : rival ? 1 : step / questions.length); }, [soon, direct, step, rival, questions.length]);
   // A luz da sala acende junto com a nota
   useEffect(() => {
     const b = document.body.style;
     b.setProperty('--glow', `rgba(242, 201, 127, ${(0.08 + note * 0.05).toFixed(3)})`);
     return () => { b.removeProperty('--glow'); };
   }, [note]);
-  // Diretor (para o cabeçalho) e gêneros já carregando, para a comparação não demorar no fim
+  // Diretor (para o cabeçalho) e gêneros já carregando, para a comparação não demorar no fim.
+  // A mesma busca confere a estreia: filme que ainda não estreou não pode ser avaliado.
   useEffect(() => {
-    if (info.id) void movieDetails(info.id).then((d) => setDir(d.director)).catch(() => null);
+    if (info.id) void movieDetails(info.id).then((d) => { setDir(d.director); if (notOutYet(d.release)) setSoon(d.release); }).catch(() => null);
   }, [info.id]);
   // Voltar: da comparação para a última pergunta, de uma pergunta para a anterior, da primeira para as estrelas
   useEffect(() => {
     nav.setBackHandler(() => {
-      if (leaving.current || direct) return false;
+      if (leaving.current || direct || soon) return false;
       if (rival) { setRivals([]); setRi(0); return true; }
       if (step > 0) { setStep(step - 1); return true; }
       if (!help) { setDirect(true); return true; }
       return false;
     });
     return () => nav.setBackHandler(null);
-  }, [direct, rival, step, help]);
+  }, [direct, rival, step, help, soon]);
 
   /** O X cancela tudo de uma vez. */
   const cancel = () => { leaving.current = true; nav.back(); };
@@ -79,9 +83,17 @@ export function Quiz({ info, classic, rewatch, answers: initial, direct: editing
   /** A nota calculada pelas perguntas volta para as estrelas. */
   const land = (v: number) => { setNote(v); setFromHelp(true); setRivals([]); setRi(0); setDirect(true); };
 
-  /** Grava a avaliação e vai para Review e detalhes. */
-  const finish = () => {
-    if (!note) return;
+  /**
+   * Grava a avaliação e vai para Review e detalhes.
+   * Antes, confere a estreia de novo: a pessoa pode tocar em Continuar antes de os detalhes chegarem.
+   * Sem internet a conferência falha e a nota é salva (não dá para saber a data).
+   */
+  const finish = async () => {
+    if (!note || saving.current) return;
+    saving.current = true;
+    const release = info.id ? await movieDetails(info.id).then((d) => d.release).catch(() => '') : '';
+    saving.current = false;
+    if (notOutYet(release)) { setSoon(release); return; }
     const old = films.find(info);
     const keep = rw || old;
     const entry: RatedFilm = { t: info.t, s: note, c: classic, ts: Date.now(), d: (!rw && old?.d) || today() };
@@ -157,6 +169,29 @@ export function Quiz({ info, classic, rewatch, answers: initial, direct: editing
 
   const openHelp = () => { setDirect(false); setStep(0); setAnswers([]); };
 
+  if (soon) {
+    return (
+      <div key="soon" className="screen nota2 nsoon">
+        <div className="nhead">
+          <span className="nposter"><Poster img={info.img} title={info.t} size="w92" /></span>
+          <div className="ntit"><b>{info.t}</b>{info.y && <small>{info.y}</small>}</div>
+          <button type="button" className="x2" aria-label="Fechar" onClick={cancel}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+          </button>
+        </div>
+        <div className="nbig" role="status">
+          <span className="nsoonic" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="3" /><path d="M3.5 10h17M8 3v4M16 3v4" /></svg>
+          </span>
+          <div className="nword">Ainda não estreou</div>
+          <p className="nhint" id="soondate">Estreia em {fd(soon)}. Depois de assistir, é só voltar aqui para dar sua nota.</p>
+        </div>
+        <div className="grow" />
+        <Button block id="soonok" onClick={cancel}>Voltar</Button>
+      </div>
+    );
+  }
+
   if (direct) {
     const sub = [info.y, dir].filter(Boolean).join(', ');
     return (
@@ -185,7 +220,7 @@ export function Quiz({ info, classic, rewatch, answers: initial, direct: editing
           )}
         </div>
         <div className="grow" />
-        <Button block id="dok" disabled={!note} onClick={finish}>Continuar</Button>
+        <Button block id="dok" disabled={!note} onClick={() => void finish()}>Continuar</Button>
         <button type="button" className="nhelp" id="helpme" onClick={openHelp}>Na dúvida? <span>Me ajuda a decidir</span></button>
       </div>
     );

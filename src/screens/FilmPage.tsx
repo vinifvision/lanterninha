@@ -19,7 +19,7 @@ import { sfx } from "../lib/sfx";
 import { cloud, useCloud } from "../lib/cloud";
 import { posterColor, setTint } from "../lib/color";
 import { films, fkey, isRated, toInfo, useFilms } from "../lib/films";
-import { duration, fd, fmt, LABELS, nFriends } from "../lib/format";
+import { duration, fd, fmt, LABELS, nFriends, notOutYet } from "../lib/format";
 import { looksClassic } from "../lib/quiz";
 import type { Film, FilmInfo, FriendRating, MovieDetails } from "../lib/types";
 import { nav } from "../nav";
@@ -102,6 +102,8 @@ export function FilmPage({ info: raw }: { info: FilmInfo }) {
     .join(", ");
   const canRec = hasFriends && !!film && film.st !== "want";
   const classic = looksClassic(info.y);
+  // Filme que ainda não estreou não pode ser avaliado: o botão vira a data de estreia.
+  const soon = details && notOutYet(details.release) ? details.release : "";
   const startQuiz = () => nav.startQuiz(info, { classic });
   const rateAgain = () => rated && nav.startQuiz(info, { classic, rewatch: rated });
   const toggle = (st: "seen" | "want") => {
@@ -189,9 +191,8 @@ export function FilmPage({ info: raw }: { info: FilmInfo }) {
       <Scores id={info.id ?? undefined} />
 
       <div className="fact2">
-        <button className="avaliar" id="arate" onClick={rated ? rateAgain : startQuiz}>
-          <StarIcon />
-          {rated ? "Avaliar de novo" : "Avaliar"}
+        <button className="avaliar" id="arate" disabled={!!soon} onClick={rated ? rateAgain : startQuiz}>
+          {soon ? `Estreia em ${fd(soon)}` : <><StarIcon />{rated ? "Avaliar de novo" : "Avaliar"}</>}
         </button>
         <div className="tri">
           {rated ? (

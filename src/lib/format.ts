@@ -35,6 +35,9 @@ export const pastDate = (iso: unknown): string | undefined => {
   const t = today();
   return iso > t ? t : iso;
 };
+/** O filme ainda não estreou: a data de estreia (AAAA-MM-DD) é depois de hoje. Sem data, conta como lançado. */
+export const notOutYet = (release?: string): boolean =>
+  typeof release === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(release) && release > today();
 /** AAAA-MM-DD → DD/MM/AAAA */
 export const fd = (iso?: string) => (iso ? iso.split('-').reverse().join('/') : '');
 export const nFriends = (n: number) => `${n} ${n === 1 ? 'amigo' : 'amigos'}`;
