@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanFilm, films, isRated } from './films';
 import { today } from './format';
 import type { Film, RatedFilm } from './types';
@@ -210,5 +210,38 @@ describe('films.merge', () => {
   it('dá um momento ao filme que chega sem', () => {
     films.merge([{ t: 'A', s: 4, c: false }]);
     expect(films.all[0].ts).toBeGreaterThan(0);
+  });
+});
+
+describe('cleanFilm: datas e números', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it('data de quando viu no futuro vira hoje', () => {
+    vi.useFakeTimers({ now: new Date(2026, 11, 4, 12) });
+    expect(cleanFilm({ t: 'A', s: 4, d: '2027-01-10' })?.d).toBe('2026-12-04');
+    expect(cleanFilm({ t: 'A', s: 4, d: '2026-11-20' })?.d).toBe('2026-11-20');
+  });
+
+  it('recusa data que não existe', () => {
+    expect(cleanFilm({ t: 'A', s: 4, d: '2026-02-31' })?.d).toBeUndefined();
+  });
+
+  it('recusa id do TMDB zero ou negativo', () => {
+    expect(cleanFilm({ t: 'A', s: 4, id: 0 })?.id).toBeUndefined();
+    expect(cleanFilm({ t: 'A', s: 4, id: -5 })?.id).toBeUndefined();
+  });
+
+  it('arredonda a nota anterior para meia estrela e limita as vezes vistas', () => {
+    expect(cleanFilm({ t: 'A', s: 4, p: 3.7 })?.p).toBe(3.5);
+    expect(cleanFilm({ t: 'A', s: 4, n: 1_000_000 })?.n).toBe(999);
+  });
+});
+
+describe('films.fromTag', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it('data do amigo no futuro vira hoje', () => {
+    vi.useFakeTimers({ now: new Date(2026, 11, 4, 12) });
+    expect(films.fromTag({ t: 'Bacurau', id: 1 }, 'Cinema São Luiz', '2027-03-01').d).toBe('2026-12-04');
   });
 });

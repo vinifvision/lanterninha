@@ -1,10 +1,11 @@
 import { films } from '../lib/films';
-import { today } from '../lib/format';
+import { pastDate, today } from '../lib/format';
 import type { Film } from '../lib/types';
 
-/** Linha "Visto em", com a opção de dizer que não lembra a data. */
+/** Linha "Visto em", com a opção de dizer que não lembra a data.
+ *  O `max` só esconde os dias futuros no calendário; quem digita passa por `pastDate`. */
 export function WhenRow({ film }: { film: Film }) {
-  const set = (d: string | undefined) => { film.d = d || undefined; films.save(); };
+  const set = (d: string | undefined) => { film.d = pastDate(d); films.save(); };
   return (
     <>
       <div className="when">
