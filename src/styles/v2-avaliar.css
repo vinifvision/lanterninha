@@ -865,3 +865,45 @@
     transition: none;
   }
 }
+
+/* Filme que ainda não estreou: o aviso entra no lugar das estrelas */
+.nsoon .nbig {
+  animation: nsoon-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.nsoonic {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 84px;
+  height: 84px;
+  border-radius: 28px;
+  background: rgba(242, 201, 127, 0.08);
+  color: var(--gold);
+}
+.nsoonic svg {
+  width: 38px;
+  height: 38px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.nsoon .nword {
+  margin-top: 18px;
+  font-family: var(--serif);
+  font-size: 30px;
+  font-weight: 400;
+}
+.nsoon .nhint {
+  max-width: 280px;
+  margin: 10px auto 0;
+  line-height: 1.45;
+}
+@keyframes nsoon-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nsoon .nbig { animation: none; }
+}

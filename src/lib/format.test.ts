@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { clamp, duration, fd, fmt, nFriends, pastDate, pname, sinceText } from './format';
+import { clamp, duration, fd, fmt, nFriends, notOutYet, pastDate, pname, sinceText } from './format';
 
 describe('fmt', () => {
   it('mostra a nota com vírgula', () => {
@@ -84,6 +84,36 @@ describe('pastDate', () => {
     hoje();
     for (const x of ['2026-02-30', '2026-13-01', '04/12/2026', '2026-12-4', '', null, undefined, 20261204]) {
       expect(pastDate(x)).toBeUndefined();
+    }
+  });
+});
+
+describe('notOutYet', () => {
+  // Hoje é 4 de dezembro de 2026, ao meio-dia
+  afterEach(() => vi.useRealTimers());
+  const hoje = () => vi.useFakeTimers({ now: new Date(2026, 11, 4, 12) });
+
+  it('estreia depois de hoje: ainda não estreou', () => {
+    hoje();
+    expect(notOutYet('2026-12-05')).toBe(true);
+    expect(notOutYet('2027-03-12')).toBe(true);
+  });
+
+  it('estreou hoje ou antes: pode avaliar', () => {
+    hoje();
+    expect(notOutYet('2026-12-04')).toBe(false);
+    expect(notOutYet('1994-10-14')).toBe(false);
+  });
+
+  it('à noite ainda vale o dia de hoje', () => {
+    vi.useFakeTimers({ now: new Date(2026, 11, 4, 23, 30) });
+    expect(notOutYet('2026-12-05')).toBe(true);
+  });
+
+  it('sem data ou com data estranha: conta como lançado', () => {
+    hoje();
+    for (const x of [undefined, '', '2027', 'amanhã', '05/12/2027']) {
+      expect(notOutYet(x)).toBe(false);
     }
   });
 });

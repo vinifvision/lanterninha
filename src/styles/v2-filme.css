@@ -111,7 +111,13 @@
     transform 0.15s,
     box-shadow 0.2s;
 }
-.fact2 .avaliar:active {
+.fact2 .avaliar:disabled {
+  background: rgba(242, 201, 127, 0.1);
+  color: var(--gold);
+  box-shadow: none;
+  cursor: default;
+}
+.fact2 .avaliar:active:not(:disabled) {
   transform: scale(0.97);
   box-shadow: 0 4px 14px rgba(242, 201, 127, 0.18);
 }
