@@ -10,7 +10,7 @@ import { queryClient } from '../lib/query';
 import { Poster } from '../components/Poster';
 import { Stars } from '../components/Stars';
 import { StarPicker } from '../components/StarPicker';
-import { Button } from '../components/Button';
+import { Button } from '../components/ui/Button';
 import { cloud, useCloud } from '../lib/cloud';
 import { fkey, isRated, useFilms } from '../lib/films';
 import { fmt, pname } from '../lib/format';

@@ -3,7 +3,7 @@
 // Filtro de tempo com um toque, aviso de continuação, "Esse não" (veta da rodada) e Duelo (sorteia 2, você escolhe).
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Button } from '../components/Button';
+import { Button } from '../components/ui/Button';
 import { Overlay } from '../components/Overlay';
 import { Poster } from '../components/Poster';
 import { movieDetails, posterUrl } from '../lib/api';

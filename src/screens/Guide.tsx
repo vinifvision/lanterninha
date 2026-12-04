@@ -2,7 +2,7 @@
 // e acende uma coisa por vez (estrelas, meia estrela, salvar), com uma dica curta e letra grande.
 // Salvar grava a nota de verdade e segue o fluxo normal (Review e detalhes → Nota pronta).
 import { useEffect, useState } from 'react';
-import { Button } from '../components/Button';
+import { Button } from '../components/ui/Button';
 import { Poster } from '../components/Poster';
 import { StarPicker } from '../components/StarPicker';
 import { discover } from '../lib/api';

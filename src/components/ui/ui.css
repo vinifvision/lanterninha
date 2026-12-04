@@ -1,0 +1,87 @@
+/* Peças base do Lanterninha. Só tokens aqui: nada de valor solto. */
+
+/* Botão */
+.btn {
+  height: 52px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: var(--r-pill);
+  font: 600 var(--fs-l) var(--sans);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  transition: transform 0.15s, opacity 0.2s;
+}
+.btn:active {
+  transform: scale(0.97);
+  opacity: 0.9;
+}
+.btn:disabled {
+  opacity: 0.45;
+}
+.btn.block {
+  width: 100%;
+}
+.btn-primary {
+  background: var(--gold);
+  color: #1a1408;
+}
+.btn-sec {
+  background: var(--card2);
+  color: var(--text);
+}
+.btn-sm {
+  height: 40px;
+  padding: 0 var(--sp-4);
+  font-size: var(--fs-s);
+}
+
+/* Chips */
+.ui-chips {
+  display: flex;
+  gap: var(--sp-2);
+  margin: var(--sp-1) -22px 18px;
+  padding: 0 22px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent);
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent);
+}
+.ui-chips::-webkit-scrollbar {
+  display: none;
+}
+.ui-chip {
+  flex: none;
+  height: 36px;
+  padding: 0 var(--sp-4);
+  border: 0;
+  border-radius: var(--r-pill);
+  background: transparent;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+  color: #c9c0b2;
+  font: 500 var(--fs-m) var(--sans);
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: transform 0.15s, background 0.2s, color 0.2s;
+}
+.ui-chip.on {
+  background: var(--text);
+  color: var(--bg);
+  font-weight: 600;
+  box-shadow: none;
+}
+.ui-chip:active {
+  transform: scale(0.95);
+}
+.ui-chip:disabled {
+  opacity: 0.45;
+}
+.ui-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--r-circle);
+  background: var(--red);
+}

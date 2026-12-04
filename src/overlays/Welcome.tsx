@@ -1,7 +1,7 @@
 // Boas-vindas: aparece uma vez, para quem abre o app sem conta e sem filmes.
 // Ao fundo, uma parede de pôsteres de filmes em alta (TMDB); na frente, criar conta ou entrar.
 import { useEffect, useState } from 'react';
-import { Button } from '../components/Button';
+import { Button } from '../components/ui/Button';
 import { Overlay } from '../components/Overlay';
 import { Poster } from '../components/Poster';
 import { discover } from '../lib/api';

@@ -3861,37 +3861,6 @@ body.rolling .top{opacity:0;transition:opacity .6s}
 }
 
 /* Botões: pílula de 52px. Principal (facho) e secundário (corredor). */
-.btn {
-  height: 52px;
-  padding: 0 22px;
-  border: 0;
-  border-radius: 26px;
-  font: 600 16px Inter, sans-serif;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  transition: transform 0.15s, opacity 0.2s;
-}
-.btn:active {
-  transform: scale(0.97);
-  opacity: 0.9;
-}
-.btn:disabled {
-  opacity: 0.45;
-}
-.btn.block {
-  width: 100%;
-}
-.btn-primary {
-  background: var(--gold);
-  color: #1a1408;
-}
-.btn-sec {
-  background: var(--card2);
-  color: var(--text);
-}
-
 /* Pôster: sempre 2:3, nunca esticado */
 .poster {
   aspect-ratio: 2 / 3;
