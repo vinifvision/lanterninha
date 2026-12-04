@@ -1,6 +1,6 @@
 // Guarda os filmes no aparelho (localStorage) e avisa a interface quando algo muda.
 import { useSyncExternalStore } from 'react';
-import { POSTER_PATH, today, UUID } from './format';
+import { pastDate, POSTER_PATH, today, UUID } from './format';
 import type { Film, FilmInfo, FilmState, RatedFilm, Ticket } from './types';
 
 const KEY = 'notaFilmeV2';
@@ -16,13 +16,15 @@ export function cleanFilm(x: unknown): Film | null {
   if (!st && !(s >= 0.5 && s <= 5)) return null;
   const e: Film = st ? { t: r.t.trim().slice(0, 120), st, c: !!r.c } : { t: r.t.trim().slice(0, 120), s, c: !!r.c };
   if (st && typeof r.by === 'string' && r.by.trim()) e.by = r.by.trim().slice(0, 44);
-  if (Number.isInteger(r.id)) e.id = r.id as number;
+  if (Number.isInteger(r.id) && (r.id as number) > 0) e.id = r.id as number;
   if (typeof r.y === 'string' && /^\d{4}$/.test(r.y)) e.y = r.y;
   if (typeof r.o === 'string') e.o = r.o.slice(0, 160);
   if (typeof r.img === 'string' && POSTER_PATH.test(r.img)) e.img = r.img;
-  if (typeof r.p === 'number' && r.p >= 0.5 && r.p <= 5) e.p = r.p;
-  if (Number.isInteger(r.n) && (r.n as number) > 1) e.n = r.n as number;
-  if (typeof r.d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.d)) e.d = r.d;
+  if (typeof r.p === 'number' && r.p >= 0.5 && r.p <= 5) e.p = Math.round(r.p * 2) / 2;
+  if (Number.isInteger(r.n) && (r.n as number) > 1) e.n = Math.min(r.n as number, 999);
+  // Dia que existe e que já chegou (data no futuro vira hoje).
+  const d = pastDate(r.d);
+  if (d) e.d = d;
   if (typeof r.col === 'string' && /^#[0-9a-f]{6}$/.test(r.col)) e.col = r.col;
   // Momento real: nem infinito, nem mais de um dia no futuro (o que prenderia o filme no topo da lista).
   if (typeof r.ts === 'number' && Number.isFinite(r.ts) && r.ts > 0 && r.ts <= Date.now() + DAY) e.ts = Math.round(r.ts);
@@ -139,7 +141,8 @@ export const films = {
     }
     cur.w = 'cine';
     if (cine && !cur.tk?.cine) cur.tk = { ...cur.tk, cine };
-    if (seen && !cur.d) cur.d = seen;
+    const d = pastDate(seen);
+    if (d && !cur.d) cur.d = d;
     films.save();
     return cur;
   },
