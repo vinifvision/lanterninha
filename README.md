@@ -5,7 +5,7 @@
 <h1 align="center">Lanterninha</h1>
 
 <p align="center">
-  Um app social de cinema para dar nota a filmes pela experiência, não pela técnica.
+  Um app de cinema para você e seus amigos darem nota a filmes pela experiência, não pela técnica.
   <br>
   <a href="https://lanterninha.vercel.app"><b>lanterninha.vercel.app</b></a>
 </p>
@@ -49,7 +49,7 @@ Em volta disso, o app virou um espaço para um grupo de amigos acompanhar o que 
 - Reviews com editor próprio
 - Imagem para compartilhar nos formatos post e story, gerada em canvas
 
-**Social**
+**Amigos**
 - Contas, perfil com foto, bio e filmes favoritos
 - Amizades por pedido e aceite
 - **Nota da galera**: as notas dos amigos para o mesmo filme
@@ -78,7 +78,7 @@ Em volta disso, o app virou um espaço para um grupo de amigos acompanhar o que 
 - **Back-end:** Supabase (Auth, Postgres, RLS) e funções serverless na Vercel
 - **Mobile:** Capacitor (Android)
 - **Dados de filmes:** API do TMDB e disponibilidade em streaming via JustWatch
-- **Testes:** testes de ponta a ponta com Playwright e um cliente Supabase simulado
+- **Testes:** Vitest nas regras de negócio (`src/lib`), rodando no GitHub Actions
 
 ## Como rodar
 
@@ -92,8 +92,20 @@ A busca de filmes usa as funções do site publicado, então o projeto roda sem 
 | Comando | O que faz |
 | --- | --- |
 | `npm run dev` | Ambiente de desenvolvimento |
+| `npm run typecheck` | Confere os tipos do TypeScript |
+| `npm test` | Roda os testes (Vitest) |
 | `npm run build` | Checa os tipos e gera a versão final em `dist` |
 | `npm run android` | Gera o build e abre o projeto Android no Android Studio |
+
+### Variáveis de ambiente
+
+As chaves ficam só no servidor, configuradas na Vercel, e nunca no código. O front usa apenas a URL e a chave pública (anon) do Supabase, que são protegidas pelas regras de RLS do banco.
+
+| Variável | Onde é usada | Para quê |
+| --- | --- | --- |
+| `TMDB_KEY` | Funções em `api/` | Busca, detalhes, elenco e imagens dos filmes |
+| `OMDB_KEY` | `api/ratings.js` | Notas do IMDb e do Rotten Tomatoes |
+| `SUPABASE_SECRET_KEY` | `api/login.js` | Login pelo nome de usuário |
 
 ## Estrutura
 
@@ -108,14 +120,16 @@ src/
   overlays/   Telas que abrem por cima (reviews, configurações, palpite…)
   nav.ts      Navegação entre abas, telas e sobreposições
   styles/     Estilos
+tests/        Testes de ponta a ponta (em atualização para o visual novo)
+supabase-*.sql  Tabelas e regras do banco (RLS)
 ```
 
 ## Próximos passos
 
-- Tela inicial com a atividade recente dos amigos e recomendações
-- Importação do histórico do Letterboxd
-- Retrospectiva do ano, individual e do grupo
-- Notificações
+- Visual com peças padronizadas em todas as telas (design system)
+- Busca completa, com filtros de ano, gênero, país e duração
+- Dados das telas carregados de um jeito só (React Query)
+- Banco versionado em `supabase/migrations`, APK no GitHub Releases e teste de ponta a ponta no CI
 
 ## Autor
 

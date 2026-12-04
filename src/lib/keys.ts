@@ -30,4 +30,6 @@ export const keys = {
   friendsWant: (friendIds: string) => ['amigos', 'querem', friendIds] as const,
   /** Uma fileira do TMDB ("Em alta", "Parecidos"...). */
   discover: (list: DiscoverList, id?: number) => ['tmdb', 'lista', list, id ?? null] as const,
+  /** Até quando você já viu as reviews de cada amigo (o anel dos rostos no Início). */
+  friendSeen: (userId: string) => ['amigos', 'vistos', userId] as const,
 };

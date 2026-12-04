@@ -52,7 +52,7 @@ export function FriendPage({ id }: { id: string }) {
     <div className="screen v2fr">
       {p.banner ? <Banner path={p.banner} /> : <div className="pbanner v2nob" />}
       <div className="v2frhead">
-        <Avatar p={p} ring />
+        <Avatar p={p} />
         <div className="v2frname">
           <h1>{name}</h1>
           <p>

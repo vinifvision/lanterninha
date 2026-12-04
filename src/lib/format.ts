@@ -25,6 +25,19 @@ export const today = () => {
   const d = new Date();
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 };
+/** Data em que viu o filme: só um dia que existe e que já chegou. Data no futuro vira hoje; o resto, nada. */
+export const pastDate = (iso: unknown): string | undefined => {
+  if (typeof iso !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return undefined;
+  const [y, m, d] = iso.split('-').map(Number);
+  const dt = new Date(y, m - 1, d);
+  dt.setFullYear(y); // anos abaixo de 100 não viram 19xx
+  if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) return undefined;
+  const t = today();
+  return iso > t ? t : iso;
+};
+/** O filme ainda não estreou: a data de estreia (AAAA-MM-DD) é depois de hoje. Sem data, conta como lançado. */
+export const notOutYet = (release?: string): boolean =>
+  typeof release === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(release) && release > today();
 /** AAAA-MM-DD → DD/MM/AAAA */
 export const fd = (iso?: string) => (iso ? iso.split('-').reverse().join('/') : '');
 export const nFriends = (n: number) => `${n} ${n === 1 ? 'amigo' : 'amigos'}`;

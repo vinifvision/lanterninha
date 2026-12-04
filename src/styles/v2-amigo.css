@@ -265,8 +265,7 @@
 .v2frrow::-webkit-scrollbar {
   display: none;
 }
-.v2frrow button,
-.v2frgrid button {
+.v2frrow button {
   padding: 0;
   border: 0;
   background: none;
@@ -278,12 +277,10 @@
   flex: none;
   width: 80px;
 }
-.v2frrow button:active,
-.v2frgrid button:active {
+.v2frrow button:active {
   transform: scale(0.96);
 }
-.v2frrow small,
-.v2frgrid small {
+.v2frrow small {
   display: block;
   margin-top: 5px;
   font-size: 12px;
@@ -303,12 +300,6 @@
   font-size: 32px;
   line-height: 1;
   letter-spacing: 0;
-}
-.v2frgrid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px 8px;
-  margin-bottom: 24px;
 }
 
 /* Filmes de um amigo (2.2): grade com a nota dele embaixo e a sua num selinho em cima do pôster */

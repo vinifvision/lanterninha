@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { Button } from '../components/Button';
 import { Poster } from '../components/Poster';
 import { StarPicker } from '../components/StarPicker';
-import { childhoodFilms, discover } from '../lib/api';
+import { discover } from '../lib/api';
 import { cloud } from '../lib/cloud';
 import { films, fkey, isRated } from '../lib/films';
 import { LABELS, today } from '../lib/format';
@@ -29,15 +29,14 @@ export function Guide() {
 
   // Enquanto a pessoa avalia, a sincronização não mexe nos dados (como na tela de dar nota)
   useEffect(() => { cloud.setPaused(true); return () => cloud.setPaused(false); }, []);
-  // Sucessos de 1995 a 2015 que a pessoa ainda não avaliou; se falhar, os clássicos do Início
+  // Clássicos do Início que a pessoa ainda não avaliou
   useEffect(() => {
     let alive = true;
     const rated = new Set(films.all.filter(isRated).map(fkey));
     const fresh = (l: SearchResult[]) => l.filter((m) => m.poster && !rated.has(fkey(toInfo(m))));
-    childhoodFilms(1995, 2015)
+    discover('classics')
       .then(fresh)
       .catch(() => [] as SearchResult[])
-      .then((l) => (l.length ? l : discover('classics').then(fresh).catch(() => [] as SearchResult[])))
       .then((l) => { if (alive) setList(l); });
     return () => { alive = false; };
   }, []);
