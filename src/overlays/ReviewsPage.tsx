@@ -1,7 +1,7 @@
 // Reviews de um filme (redesign v2): primeiro a minha, depois as dos amigos, numa tela só.
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Avatar } from '../components/Avatar';
+import { Avatar } from '../components/ui/Avatar';
 import { Overlay, OverlayHeader } from '../components/Overlay';
 import { Poster } from '../components/Poster';
 import { SpoilerText } from '../components/Spoiler';

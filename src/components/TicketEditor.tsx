@@ -5,7 +5,7 @@ import { cloud, useCloud } from '../lib/cloud';
 import { films, fkey, useFilms } from '../lib/films';
 import { pname } from '../lib/format';
 import type { Film } from '../lib/types';
-import { Avatar } from './Avatar';
+import { Avatar } from './ui/Avatar';
 
 const LAST = 'lantCine';
 export const lastCinema = () => { try { return localStorage.getItem(LAST) || ''; } catch { return ''; } };

@@ -191,3 +191,75 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* Cartão */
+.ui-card {
+  display: block;
+  width: 100%;
+  border: 0;
+  border-radius: var(--r-l);
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+}
+.ui-card.pad-m {
+  padding: var(--sp-4);
+}
+.ui-card.pad-l {
+  padding: var(--sp-6);
+}
+.ui-card.tap {
+  transition: transform 0.15s;
+}
+.ui-card.tap:active {
+  transform: scale(0.98);
+}
+
+/* Avatar */
+.av {
+  width: 72px;
+  height: 72px;
+  border-radius: var(--r-circle);
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  font-size: 30px;
+  font-weight: 700;
+  color: #1a1408;
+  background: conic-gradient(from 210deg, var(--red), var(--gold), var(--screen), var(--gold), var(--red));
+}
+.av img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.av.av-s {
+  width: 28px;
+  height: 28px;
+  font-size: var(--fs-s);
+}
+.av.av-m {
+  width: 40px;
+  height: 40px;
+  font-size: var(--fs-l);
+}
+.av.av-l {
+  width: 72px;
+  height: 72px;
+  font-size: 30px;
+}
+/* Anel: só quando tem algo novo */
+.avr {
+  display: inline-flex;
+  flex: none;
+  padding: 2.5px;
+  border-radius: var(--r-circle);
+  background: conic-gradient(from 200deg, var(--red), var(--gold), var(--screen), var(--red));
+}
+.avr .av {
+  border: 2.5px solid var(--bg);
+}

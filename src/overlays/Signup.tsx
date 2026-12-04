@@ -2,7 +2,7 @@
 // e o facho do projetor ao fundo. A conta nasce no passo da senha; os passos depois dele
 // (nome, foto, favoritos, amigos) podem ser pulados, e dá para voltar em qualquer um.
 import { useEffect, useRef, useState } from "react";
-import { Avatar } from "../components/Avatar";
+import { Avatar } from "../components/ui/Avatar";
 import { FriendRow } from "../components/FriendRow";
 import { Overlay } from "../components/Overlay";
 import { TopFour } from "../components/TopFour";

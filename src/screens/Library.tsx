@@ -3,7 +3,7 @@
 // O botão de grade mostra a fila inteira, com busca. As indicações dos amigos ficam embaixo.
 import { useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Avatar } from '../components/Avatar';
+import { Avatar } from '../components/ui/Avatar';
 import { FilmCard } from '../components/FilmCard';
 import { Poster } from '../components/Poster';
 import { useAsync } from '../components/hooks';

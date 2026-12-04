@@ -2,7 +2,7 @@
 // o que ele viu e você não, as reviews mais recentes e o Palpite.
 import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Avatar } from '../components/Avatar';
+import { Avatar } from '../components/ui/Avatar';
 import { Banner } from '../components/Banner';
 import { useArmed } from '../components/hooks';
 import { Poster } from '../components/Poster';

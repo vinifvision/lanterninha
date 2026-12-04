@@ -1,6 +1,6 @@
 // Aba Você: entrar ou criar conta; depois, o perfil com Top 4, Seu ano, visto recentemente e os atalhos (Diário, Reviews, Só vi, Amigos).
 import { useEffect, useState } from "react";
-import { Avatar } from "../components/Avatar";
+import { Avatar } from "../components/ui/Avatar";
 import { Banner } from "../components/Banner";
 import { useAsync } from "../components/hooks";
 import { Poster } from "../components/Poster";

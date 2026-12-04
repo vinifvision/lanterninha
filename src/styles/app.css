@@ -1073,26 +1073,6 @@ body.tinted::after {
   gap: 16px;
   margin: 6px 0 26px;
 }
-.av {
-  width: 72px;
-  height: 72px;
-  border-radius: 50%;
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 30px;
-  font-weight: 700;
-  color: #1a1408;
-  background: conic-gradient(
-    from 210deg,
-    #e8494f,
-    #f2c97f,
-    #fbf3e2,
-    #f2c97f,
-    #e8494f
-  );
-}
 .pf b {
   display: block;
   font-size: 24px;
@@ -1245,15 +1225,6 @@ body.tinted::after {
   .shr .pv img {
     max-height: 62vh;
   }
-}
-.av {
-  overflow: hidden;
-}
-.av img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
 }
 .pf b {
   font-size: 23px;
@@ -3882,16 +3853,6 @@ body.rolling .top{opacity:0;transition:opacity .6s}
 }
 
 /* Avatar com anel aceso (avaliou algo novo) */
-.avr {
-  display: inline-flex;
-  flex: none;
-  padding: 2.5px;
-  border-radius: 50%;
-  background: conic-gradient(from 200deg, var(--red), var(--gold), var(--screen), var(--red));
-}
-.avr .av {
-  border: 2.5px solid var(--bg);
-}
 
 /* Barra de abas flutuante (vale para celular e computador) */
 .tabs {
