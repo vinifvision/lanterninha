@@ -1,6 +1,6 @@
 // Editar perfil: foto, nome, bio e os quatro favoritos.
 import { useRef, useState } from 'react';
-import { Avatar } from '../components/Avatar';
+import { Avatar } from '../components/ui/Avatar';
 import { Overlay, OverlayHeader } from '../components/Overlay';
 import { Poster } from '../components/Poster';
 import { TopFour } from '../components/TopFour';

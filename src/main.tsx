@@ -11,6 +11,8 @@ import "@fontsource/inter/600.css";
 import "@fontsource/inter/700.css";
 import "@fontsource/instrument-serif/400.css";
 import "@fontsource/instrument-serif/400-italic.css";
+import "./styles/tokens.css";
+import "./components/ui/ui.css";
 import "./styles/app.css";
 import './styles/v2-avaliar.css';
 import './styles/v2-voce.css';

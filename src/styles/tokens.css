@@ -1,0 +1,41 @@
+/* Tokens do Lanterninha: os valores de visual que o app inteiro usa.
+   Para mudar o visual, mude aqui. Nas telas, use sempre var(--nome). */
+:root {
+  /* Cores (sistema visual v2) */
+  --bg: #0b0a0d; /* Sala */
+  --card: #151318; /* Poltrona */
+  --card2: #1e1b21; /* Corredor */
+  --text: #f4eee3; /* Texto */
+  --muted: #a8a094; /* Legenda */
+  --gold: #f2c97f; /* Facho */
+  --gold-soft: rgba(242, 201, 127, 0.14);
+  --red: #e8494f; /* Cortina */
+  --screen: #fbf3e2; /* Tela */
+
+  /* Fontes */
+  --serif: "Instrument Serif", Georgia, serif;
+  --sans: Inter, -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", Roboto, sans-serif;
+
+  /* Tamanho de fonte */
+  --fs-xs: 12px;
+  --fs-s: 13px;
+  --fs-m: 14px;
+  --fs-l: 16px;
+  --fs-xl: 20px;
+  --fs-2xl: 28px;
+
+  /* Borda arredondada */
+  --r-s: 8px;
+  --r-m: 14px;
+  --r-l: 18px;
+  --r-pill: 999px;
+  --r-circle: 50%;
+
+  /* Espaço */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+}

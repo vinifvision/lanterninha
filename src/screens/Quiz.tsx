@@ -2,7 +2,7 @@
 // "Me ajuda a decidir" abre as perguntas e a comparação com um filme parecido; no fim a nota volta para as estrelas.
 // "Continuar" salva a nota e vai para Review e detalhes.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Button } from '../components/Button';
+import { Button } from '../components/ui/Button';
 import { Poster } from '../components/Poster';
 import { StarPicker } from '../components/StarPicker';
 import { lastCinema } from '../components/TicketEditor';

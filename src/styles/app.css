@@ -1,16 +1,3 @@
-:root {
-  /* Sistema visual v2 */
-  --bg: #0b0a0d; /* Sala */
-  --card: #151318; /* Poltrona */
-  --card2: #1e1b21; /* Corredor */
-  --text: #f4eee3; /* Texto */
-  --muted: #a8a094; /* Legenda */
-  --gold: #f2c97f; /* Facho */
-  --gold-soft: rgba(242, 201, 127, 0.14);
-  --red: #e8494f; /* Cortina */
-  --screen: #fbf3e2; /* Tela */
-  --serif: "Instrument Serif", Georgia, serif;
-}
 * {
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;
@@ -1086,26 +1073,6 @@ body.tinted::after {
   gap: 16px;
   margin: 6px 0 26px;
 }
-.av {
-  width: 72px;
-  height: 72px;
-  border-radius: 50%;
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 30px;
-  font-weight: 700;
-  color: #1a1408;
-  background: conic-gradient(
-    from 210deg,
-    #e8494f,
-    #f2c97f,
-    #fbf3e2,
-    #f2c97f,
-    #e8494f
-  );
-}
 .pf b {
   display: block;
   font-size: 24px;
@@ -1258,15 +1225,6 @@ body.tinted::after {
   .shr .pv img {
     max-height: 62vh;
   }
-}
-.av {
-  overflow: hidden;
-}
-.av img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
 }
 .pf b {
   font-size: 23px;
@@ -3874,37 +3832,6 @@ body.rolling .top{opacity:0;transition:opacity .6s}
 }
 
 /* Botões: pílula de 52px. Principal (facho) e secundário (corredor). */
-.btn {
-  height: 52px;
-  padding: 0 22px;
-  border: 0;
-  border-radius: 26px;
-  font: 600 16px Inter, sans-serif;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  transition: transform 0.15s, opacity 0.2s;
-}
-.btn:active {
-  transform: scale(0.97);
-  opacity: 0.9;
-}
-.btn:disabled {
-  opacity: 0.45;
-}
-.btn.block {
-  width: 100%;
-}
-.btn-primary {
-  background: var(--gold);
-  color: #1a1408;
-}
-.btn-sec {
-  background: var(--card2);
-  color: var(--text);
-}
-
 /* Pôster: sempre 2:3, nunca esticado */
 .poster {
   aspect-ratio: 2 / 3;
@@ -3926,16 +3853,6 @@ body.rolling .top{opacity:0;transition:opacity .6s}
 }
 
 /* Avatar com anel aceso (avaliou algo novo) */
-.avr {
-  display: inline-flex;
-  flex: none;
-  padding: 2.5px;
-  border-radius: 50%;
-  background: conic-gradient(from 200deg, var(--red), var(--gold), var(--screen), var(--red));
-}
-.avr .av {
-  border: 2.5px solid var(--bg);
-}
 
 /* Barra de abas flutuante (vale para celular e computador) */
 .tabs {

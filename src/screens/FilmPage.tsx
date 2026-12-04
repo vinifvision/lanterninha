@@ -3,7 +3,7 @@
 // Serve para qualquer filme, esteja ou não na lista de quem está olhando.
 import { useEffect, useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { Avatar } from "../components/Avatar";
+import { Avatar } from "../components/ui/Avatar";
 import { DiscoverRow } from "../components/DiscoverRow";
 import { useArmed } from "../components/hooks";
 import { BookmarkIcon, PlayIcon, SendIcon, ShareIcon, StarIcon } from "../components/icons";

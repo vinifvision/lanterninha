@@ -3,7 +3,7 @@
 // a sua média para ela e quais amigos também viram cada filme.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { Avatar } from '../components/Avatar';
+import { Avatar } from '../components/ui/Avatar';
 import { MineBadge } from '../components/MineBadge';
 import { Poster } from '../components/Poster';
 import { StarIcon } from '../components/icons';

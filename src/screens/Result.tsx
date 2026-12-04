@@ -1,7 +1,7 @@
 // Nota pronta: o filme entrou no diário. O ingresso mostra a sessão, quem foi junto e a nota grande.
 // Som só aqui (o rolo). "Pronto" vai para a página do filme (ou volta para ela, se a avaliação começou lá).
 import { useEffect } from 'react';
-import { Button } from '../components/Button';
+import { Button } from '../components/ui/Button';
 import { ShareIcon } from '../components/icons';
 import { Poster } from '../components/Poster';
 import { Stars } from '../components/Stars';

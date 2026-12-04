@@ -1,6 +1,6 @@
 // Review e detalhes: tudo opcional. A nota já está salva; aqui entram a review, onde viu, quem foi junto e a data.
 import { useEffect, useState } from 'react';
-import { Button } from '../components/Button';
+import { Button } from '../components/ui/Button';
 import { Poster } from '../components/Poster';
 import { RatingChip } from '../components/RatingChip';
 import { SpoilerSwitch } from '../components/Spoiler';

@@ -2,7 +2,7 @@
 // Os dados dos amigos vêm da central (lib/query.ts): voltar ao Início mostra na hora e atualiza por trás.
 import { useState } from 'react';
 import { keepPreviousData, useQueries, useQuery } from '@tanstack/react-query';
-import { Avatar } from '../components/Avatar';
+import { Avatar } from '../components/ui/Avatar';
 import { keys } from '../lib/keys';
 import { pickGuess } from '../lib/palpite';
 import { newestByFriend, unseenFriends, type SeenMap } from '../lib/avisos';
@@ -10,7 +10,7 @@ import { queryClient } from '../lib/query';
 import { Poster } from '../components/Poster';
 import { Stars } from '../components/Stars';
 import { StarPicker } from '../components/StarPicker';
-import { Button } from '../components/Button';
+import { Button } from '../components/ui/Button';
 import { cloud, useCloud } from '../lib/cloud';
 import { fkey, isRated, useFilms } from '../lib/films';
 import { fmt, pname } from '../lib/format';
