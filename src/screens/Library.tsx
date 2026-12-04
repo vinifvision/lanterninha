@@ -10,7 +10,7 @@ import { useAsync } from '../components/hooks';
 import { movieDetails } from '../lib/api';
 import { cloud, useCloud } from '../lib/cloud';
 import { films, fkey, useFilms } from '../lib/films';
-import { pad, pname } from '../lib/format';
+import { fd, notOutYet, pad, pname } from '../lib/format';
 import { keys } from '../lib/keys';
 import { sfx } from '../lib/sfx';
 import type { Film } from '../lib/types';
@@ -99,7 +99,9 @@ export function Library() {
   const list = queue.filter((h) => !needle || h.t.toLowerCase().includes(needle) || (h.o || '').toLowerCase().includes(needle));
   const card = (h: Film, i: number) => <FilmCard key={fkey(h)} film={h} delay={Math.min(i, 12) * 25} onClick={() => nav.openFilm(h)} />;
 
-  const info = det ? [det.runtime ? hm(det.runtime) : '', det.providers.stream.length ? 'no streaming' : det.providers.rent.length ? 'pra alugar' : ''].filter(Boolean).join(', ') : '';
+  // Filme da fila que ainda não estreou: mostra a data e não deixa marcar como visto
+  const soon = det && notOutYet(det.release) ? det.release : '';
+  const info = det ? [soon ? `estreia em ${fd(soon)}` : '', det.runtime ? hm(det.runtime) : '', det.providers.stream.length ? 'no streaming' : det.providers.rent.length ? 'pra alugar' : ''].filter(Boolean).join(', ') : '';
   const sub = [top?.y, det?.director].filter(Boolean).join(', ');
 
   return (
@@ -188,7 +190,7 @@ export function Library() {
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
             </button>
             <button className="btn btn-primary" onClick={() => top && nav.openFilm(top)}>Ver hoje</button>
-            <button className="v2act" aria-label="Já vi esse" onClick={() => next('seen')}>
+            <button className="v2act" aria-label={soon ? 'Ainda não estreou' : 'Já vi esse'} disabled={!!soon} onClick={() => next('seen')}>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
             </button>
           </div>

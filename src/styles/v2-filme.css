@@ -594,6 +594,10 @@
     600 13px Inter,
     sans-serif;
 }
+.rv2 .pill:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
 .rv2 .pill.gold {
   background: var(--gold);
   color: #1a1408;

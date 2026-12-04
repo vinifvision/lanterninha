@@ -217,7 +217,7 @@ export function FilmPage({ info: raw }: { info: FilmInfo }) {
                 <BookmarkIcon />
                 Quero ver
               </button>
-              <button id="aseen" aria-pressed={film?.st === "seen"} onClick={() => toggle("seen")}>
+              <button id="aseen" aria-pressed={film?.st === "seen"} disabled={!!soon && film?.st !== "seen"} onClick={() => toggle("seen")}>
                 <EyeIcon />
                 Já vi
               </button>
