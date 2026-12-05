@@ -1,6 +1,7 @@
 // Amigos: pedidos de amizade, a lista de amigos e o botão de adicionar. Abre pelo perfil.
 import { useState } from "react";
 import { FriendRow } from "../components/FriendRow";
+import { Button } from "../components/ui/Button";
 import { cloud, useCloud } from "../lib/cloud";
 import { nav } from "../nav";
 
@@ -37,22 +38,23 @@ export function Friends() {
                 p={p}
                 right={
                   <>
-                    <button
-                      className="mini"
+                    <Button
+                      size="sm"
                       data-ok={p.id}
                       disabled={busy === p.id}
                       onClick={() => void act(cloud.acceptFriend, p.id!)}
                     >
                       Aceitar
-                    </button>
-                    <button
-                      className="mini no"
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="secondary"
                       data-no={p.id}
                       disabled={busy === p.id}
                       onClick={() => void act(cloud.removeFriend, p.id!)}
                     >
                       Recusar
-                    </button>
+                    </Button>
                   </>
                 }
               />

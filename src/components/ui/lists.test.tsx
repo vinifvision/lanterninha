@@ -45,6 +45,11 @@ describe('PosterGrid', () => {
     expect(document.querySelector('.ui-poster .mk')).toBeTruthy();
   });
 
+  it('mostra o ícone ao lado da nota, mesmo sem nota nem texto', () => {
+    render(<PosterCell title="Bacurau" onClick={() => {}} extra={<svg aria-label="Cinema" />} />);
+    expect(document.querySelector('.ui-note svg')).toBeTruthy();
+  });
+
   it('mostra pôsteres vazios enquanto carrega, escondidos do leitor de tela', () => {
     const { container } = render(<PosterGrid><PosterSkeleton n={4} /></PosterGrid>);
     const cells = container.querySelectorAll('.ui-pcell.sk');

@@ -1,6 +1,7 @@
 // Aba Você: entrar ou criar conta; depois, o perfil com Top 4, Seu ano, visto recentemente e os atalhos (Diário, Reviews, Só vi, Amigos).
 import { useEffect, useState } from "react";
 import { Avatar } from "../components/ui/Avatar";
+import { Button } from "../components/ui/Button";
 import { Banner } from "../components/Banner";
 import { useAsync } from "../components/hooks";
 import { Poster } from "../components/Poster";
@@ -148,9 +149,9 @@ function AuthForm() {
               uma senha nova.
             </p>
             {emailInput}
-            <button className="cta" id="ago" type="submit" disabled={busy}>
+            <Button block id="ago" type="submit" disabled={busy}>
               Enviar link
-            </button>
+            </Button>
           </form>
         )}
         {message}
@@ -184,9 +185,9 @@ function AuthForm() {
           value={pw}
           onChange={(e) => setPw(e.target.value)}
         />
-        <button className="cta" id="ago" type="submit" disabled={busy}>
+        <Button block id="ago" type="submit" disabled={busy}>
           Entrar
-        </button>
+        </Button>
       </form>
       {message}
       <button className="lnk" id="forgot" onClick={() => go("reset")}>
@@ -226,9 +227,9 @@ function Account() {
         <div className="v2pfrow">
           <Avatar p={pr} />
           {account.extended && (
-            <button className="v2pill" id="ped" onClick={() => nav.open({ k: "editProfile" })}>
+            <Button variant="secondary" size="sm" id="ped" onClick={() => nav.open({ k: "editProfile" })}>
               Editar perfil
-            </button>
+            </Button>
           )}
         </div>
         <h1 className="v2pfname">{name}</h1>

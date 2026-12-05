@@ -132,6 +132,9 @@
 
 /* Grade de pôsteres */
 .ui-pgrid {
+  /* Grades fora da tela (ex.: meses do diário) só são desenhadas quando a pessoa chega perto */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 600px;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--sp-4) 10px;
@@ -157,8 +160,19 @@
   transform: scale(0.95);
 }
 .ui-pcell .ui-note {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
   margin-top: 6px;
+  white-space: nowrap;
+}
+.ui-pcell .ui-note svg {
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 2;
+  stroke-linejoin: round;
 }
 /* Pôster carregando: um brilho suave passa de um pôster para o outro, como uma onda */
 .ui-pcell.sk .ui-poster::after {

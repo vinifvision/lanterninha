@@ -314,10 +314,7 @@
 .v2fr .v2find {
   margin-top: 12px;
 }
-.v2ffgrid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px 10px;
+.v2fr .ui-pgrid {
   margin: 16px 0 24px;
 }
 .v2ffend {
@@ -353,9 +350,6 @@
 }
 .v2ffme.eq b {
   color: var(--gold);
-}
-.v2ffseen {
-  color: var(--muted);
 }
 .v2frlinks {
   margin-top: 26px;

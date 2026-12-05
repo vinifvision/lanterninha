@@ -1624,10 +1624,6 @@ body.tinted::after {
   margin: 4px 0 14px;
   line-height: 1.35;
 }
-.game .cta {
-  padding: 13px;
-  font-size: 15px;
-}
 .gs {
   text-align: center;
   padding-top: 6px;

@@ -3,7 +3,8 @@
 // ou "Maior nota" e ver em lista (padrão) ou em grade de pôsteres, que continua separada por mês.
 // A tela "Só vi" do perfil é este mesmo diário, só com os filmes sem nota (seenOnly).
 import { ChipMenu } from '../components/ChipMenu';
-import { Poster } from '../components/Poster';
+import { FilmRow } from '../components/ui/FilmRow';
+import { PosterCell, PosterGrid } from '../components/ui/PosterGrid';
 import { useCloud } from '../lib/cloud';
 import { fkey, isRated, useFilms } from '../lib/films';
 import { fmt, MONTHS, pname } from '../lib/format';
@@ -90,20 +91,16 @@ export function Diary({ seenOnly = false }: { seenOnly?: boolean } = {}) {
   const row = (h: Film) => {
     const x = extra(h);
     return (
-      <button key={fkey(h)} className="v2drow" onClick={() => nav.openFilm(h)}>
-        <span className={`v2day${byNote ? ' wide' : ''}`}>
-          <b>{h.d ? String(+h.d.slice(8, 10)) : '–'}</b>
-          <small>{h.d ? dayNote(h.d) : ''}</small>
-        </span>
-        <span className="v2dpos"><Poster img={h.img} title={h.t} size="w92" /></span>
-        <span className="v2dtxt">
-          <b>{h.t}</b>
-          <span>
-            <em>{isRated(h) ? '★ ' + fmt(h.s) : 'Já vi'}</em>
-            {x && <small>{x}</small>}
+      <FilmRow
+        key={fkey(h)} img={h.img} title={h.t} sub={x || undefined} onClick={() => nav.openFilm(h)}
+        note={isRated(h) ? h.s : null} label="Já vi"
+        lead={
+          <span className={`v2day${byNote ? ' wide' : ''}`}>
+            <b>{h.d ? String(+h.d.slice(8, 10)) : '–'}</b>
+            <small>{h.d ? dayNote(h.d) : ''}</small>
           </span>
-        </span>
-      </button>
+        }
+      />
     );
   };
   // Na grade, o dia fica num selinho em cima do pôster, para continuar com cara de diário.
@@ -112,21 +109,14 @@ export function Diary({ seenOnly = false }: { seenOnly?: boolean } = {}) {
   const cell = (h: Film) => {
     const i = shown++;
     return (
-    <button
-      key={fkey(h)} className={`v2dcell${i < 16 ? ' in' : ''}`}
-      style={i < 16 ? { animationDelay: `${i * 22}ms` } : undefined} onClick={() => nav.openFilm(h)}
-    >
-      <span className="v2dcpos">
-        <Poster img={h.img} title={h.t} />
-        {h.d && <i className="v2dcday"><b>{+h.d.slice(8, 10)}</b><small>{dayNote(h.d)}</small></i>}
-      </span>
-      <small className="v2dcnote">
-        {isRated(h) ? '★ ' + fmt(h.s) : 'Já vi'}
-        {h.w === 'cine' && (
-          <svg viewBox="0 0 24 24" aria-label="Cinema"><path d="M4 7h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4z" /></svg>
-        )}
-      </small>
-    </button>
+    <PosterCell
+      key={fkey(h)} img={h.img} title={h.t} index={i} onClick={() => nav.openFilm(h)}
+      note={isRated(h) ? h.s : null} label="Já vi"
+      badge={h.d && <i className="v2dcday"><b>{+h.d.slice(8, 10)}</b><small>{dayNote(h.d)}</small></i>}
+      extra={h.w === 'cine' && (
+        <svg viewBox="0 0 24 24" aria-label="Cinema"><path d="M4 7h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4z" /></svg>
+      )}
+    />
     );
   };
 
@@ -186,7 +176,7 @@ export function Diary({ seenOnly = false }: { seenOnly?: boolean } = {}) {
             <h2>{monthName(g.key)}</h2>
             <span>{g.items.length} {g.items.length === 1 ? 'filme' : 'filmes'}</span>
           </div>
-          {grid ? <div className="v2dgrid">{g.items.map(cell)}</div> : g.items.map(row)}
+          {grid ? <PosterGrid cols={4}>{g.items.map(cell)}</PosterGrid> : g.items.map(row)}
         </section>
       ))}
     </div>

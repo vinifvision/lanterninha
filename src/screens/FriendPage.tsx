@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Avatar } from '../components/ui/Avatar';
+import { Button } from '../components/ui/Button';
 import { Banner } from '../components/Banner';
 import { useArmed } from '../components/hooks';
 import { Poster } from '../components/Poster';
@@ -131,7 +132,7 @@ export function FriendPage({ id }: { id: string }) {
         <div className="game v2frgame">
           <b>Palpite</b>
           <small>Tente adivinhar a nota que {name} deu. Faltam {pool.length} {pool.length === 1 ? 'filme' : 'filmes'}.</small>
-          <button className="cta" id="gplay" onClick={play}>Jogar</button>
+          <Button block id="gplay" onClick={play}>Jogar</Button>
         </div>
       )}
 

@@ -2,6 +2,7 @@
 // Tudo é tocável: um mês, uma nota, um gênero ou uma década abrem os filmes; diretor e ator abrem a página da pessoa.
 import { useState } from 'react';
 import { Poster } from '../components/Poster';
+import { ChipRow, Chip } from '../components/ui/Chip';
 import { isRated, useFilms } from '../lib/films';
 import { fmt, MONTHS } from '../lib/format';
 import { diaryYears, filmsOfYear, goalPace, marks, NOTES, useFacts, useGoal, yearStats, type Rank, type Ranks } from '../lib/stats';
@@ -52,11 +53,11 @@ export function YearStats({ year }: { year: string }) {
       <h1 className="v2yrtitle">{y} <em>em filmes</em></h1>
 
       {years.length > 1 && (
-        <div className="v2chips" role="tablist" aria-label="Ano">
+        <ChipRow label="Ano">
           {years.map((a) => (
-            <button key={a} role="tab" aria-selected={a === y} className={a === y ? 'on' : ''} onClick={() => setY(a)}>{a}</button>
+            <Chip key={a} on={a === y} onClick={() => setY(a)}>{a}</Chip>
           ))}
-        </div>
+        </ChipRow>
       )}
 
       <div className="v2ynums">
