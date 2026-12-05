@@ -611,14 +611,8 @@
   font-size: 13px;
   color: var(--muted);
 }
-.v2tn .v2chips {
+.v2tn .ui-chips {
   margin-bottom: 16px;
-}
-.v2tn .v2chips button {
-  transition: background 0.2s, color 0.2s, transform 0.15s;
-}
-.v2tn .v2chips button:disabled {
-  opacity: 0.5;
 }
 .v2tn .reel {
   margin-top: 8px;

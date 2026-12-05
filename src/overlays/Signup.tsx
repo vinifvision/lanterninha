@@ -14,6 +14,7 @@ import type { Profile, TopItem } from "../lib/types";
 import { nav } from "../nav";
 import { guide } from "../lib/guide";
 import { photoToAvatar, PickTop } from "./EditProfile";
+import { Button } from '../components/ui/Button';
 
 type Step =
   | "user"
@@ -522,15 +523,14 @@ export function Signup() {
                         ) ? (
                         <i>Já é seu amigo</i>
                       ) : (
-                        <button
-                          type="button"
-                          className="mini"
+                        <Button
+                          size="sm"
                           id="suask"
                           disabled={busy}
                           onClick={() => void askFriend(found)}
                         >
                           Pedir amizade
-                        </button>
+                        </Button>
                       )
                     }
                   />
@@ -569,9 +569,9 @@ export function Signup() {
           </p>
           {!(step === "done" && leader) && (
             <div className="su-actions">
-              <button className="cta" id="sugo" type="submit" disabled={busy}>
+              <Button block id="sugo" type="submit" disabled={busy}>
                 {action}
-              </button>
+              </Button>
               {skippable && (
                 <button
                   type="button"

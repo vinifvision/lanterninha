@@ -227,24 +227,6 @@ input::placeholder {
 .sw.on i::after {
   transform: translateX(20px);
 }
-.cta {
-  width: 100%;
-  padding: 17px;
-  border-radius: 28px;
-  border: none;
-  background: var(--gold);
-  color: #1a1408;
-  font: inherit;
-  font-size: 17px;
-  font-weight: 600;
-  transition:
-    transform 0.15s,
-    opacity 0.2s;
-}
-.cta:active {
-  transform: scale(0.97);
-  opacity: 0.9;
-}
 .center {
   text-align: center;
 }
@@ -976,9 +958,6 @@ input[type="date"] {
   max-width: 436px;
   flex: none;
 }
-.shr .row .cta {
-  flex: 1;
-}
 .shr small {
   color: var(--muted);
   font-size: 13px;
@@ -1174,7 +1153,7 @@ body.tinted::after {
   .fc:hover {
     transform: translateY(-4px);
   }
-  .cta:hover {
+  .btn:hover {
     filter: brightness(1.06);
   }
   button {
@@ -1393,20 +1372,8 @@ body.tinted::after {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.fr .mini {
+.fr .btn {
   flex: none;
-  padding: 8px 13px;
-  border-radius: 30px;
-  border: none;
-  background: var(--gold);
-  color: #1a1408;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-}
-.fr .mini.no {
-  background: var(--card);
-  color: var(--muted);
 }
 .fr i {
   font-style: normal;
@@ -1526,20 +1493,6 @@ body.tinted::after {
   gap: 8px;
   margin-top: auto;
   padding-top: 10px;
-}
-.rcd .mini {
-  padding: 8px 13px;
-  border-radius: 30px;
-  border: none;
-  background: var(--gold);
-  color: #1a1408;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-}
-.rcd .mini.no {
-  background: var(--card2);
-  color: var(--muted);
 }
 .fr.sel {
   background: var(--gold-soft);
@@ -1713,9 +1666,6 @@ input.need {
 }
 .mybox .state {
   margin: 0 0 4px;
-}
-.mybox .cta {
-  margin-top: 16px;
 }
 .more {
   background: none;
@@ -3157,9 +3107,6 @@ body.rolling .top{opacity:0;transition:opacity .6s}
 }
 .adj button:disabled {
   opacity: 0.35;
-}
-.cta:disabled {
-  opacity: 0.4;
 }
 .helpme {
   display: block;

@@ -11,6 +11,7 @@ import { queryClient } from '../lib/query';
 import { clamp, fmt, pname } from '../lib/format';
 import type { Profile, RatedFilm } from '../lib/types';
 import { nav } from '../nav';
+import { Button } from '../components/ui/Button';
 
 /** Nota exata vale 3, meia estrela de diferença vale 2, uma estrela vale 1. */
 export const pointsFor = (guess: number, actual: number) => { const d = Math.abs(guess - actual); return d === 0 ? 3 : d <= 0.5 ? 2 : d <= 1 ? 1 : 0; };
@@ -31,7 +32,7 @@ export function GuessGame({ friend, films: pool }: { friend: Profile; films: Rat
           <div className="num" style={{ marginTop: 60 }}>{total}</div>
           <p className="q2">{total === 1 ? 'ponto' : 'pontos'} em {pool.length} {pool.length === 1 ? 'palpite' : 'palpites'}</p>
           <p className="pts">Nota exata vale 3, meia estrela de diferença vale 2, uma estrela vale 1.</p>
-          <button className="cta" id="gend" onClick={() => nav.close()}>Fechar</button>
+          <Button block id="gend" onClick={() => nav.close()}>Fechar</Button>
         </div>
       </Overlay>
     );
@@ -71,7 +72,7 @@ export function GuessGame({ friend, films: pool }: { friend: Profile; films: Rat
         <div className="pts" id="gpts">
           {answer ? `Seu palpite: ★ ${fmt(val)} (${answer.saved ? `+${answer.pts}${answer.pts === 1 ? ' ponto' : ' pontos'}` : 'não consegui salvar esse palpite'})` : ''}
         </div>
-        <button className="cta" id="gok" disabled={busy} onClick={() => void confirm()}>{!locked ? 'Confirmar palpite' : i + 1 < pool.length ? 'Próximo' : 'Ver resultado'}</button>
+        <Button block id="gok" disabled={busy} onClick={() => void confirm()}>{!locked ? 'Confirmar palpite' : i + 1 < pool.length ? 'Próximo' : 'Ver resultado'}</Button>
       </div>
     </Overlay>
   );

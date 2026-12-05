@@ -4,6 +4,7 @@ import { Ticket } from '../components/Ticket';
 import { TicketEditor } from '../components/TicketEditor';
 import { fkey, useFilms } from '../lib/films';
 import { nav } from '../nav';
+import { Button } from '../components/ui/Button';
 
 export function TicketSheet({ filmKey }: { filmKey: string }) {
   const film = useFilms().find((h) => fkey(h) === filmKey);
@@ -13,7 +14,7 @@ export function TicketSheet({ filmKey }: { filmKey: string }) {
       <OverlayHeader left={<button id="tsx" onClick={() => nav.close()}>Fechar</button>} title="Ingresso" />
       <div className="tkwrap"><Ticket film={film} torn /></div>
       <TicketEditor film={film} />
-      <button className="cta" id="tsfilm" style={{ marginTop: 22 }} onClick={() => nav.openFilm(film)}>Ver página do filme</button>
+      <Button block id="tsfilm" style={{ marginTop: 22 }} onClick={() => nav.openFilm(film)}>Ver página do filme</Button>
     </Overlay>
   );
 }
