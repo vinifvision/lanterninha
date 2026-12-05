@@ -638,16 +638,6 @@ body.tabs-on .app {
   margin: 0 0 22px;
   text-align: left;
 }
-.frow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 6px 8px 6px 20px;
-  border-radius: 18px;
-  background: var(--card);
-  font-size: 16px;
-  margin-bottom: 10px;
-}
 input[type="date"] {
   background: none;
   border: none;
@@ -2070,24 +2060,17 @@ input.need {
 }
 
 /* ---------- Aba Início */
-.hcard {
+/* Cartões de aviso do Início (indicações, criar conta): o visual vem do Cartão, aqui só a disposição */
+.ui-card.hcard {
   display: grid;
   grid-template-columns: 1fr auto;
   align-items: center;
   gap: 2px 12px;
-  width: 100%;
-  text-align: left;
-  font: inherit;
-  color: var(--text);
-  background: var(--card);
-  border: none;
-  border-radius: 18px;
   padding: 16px 18px;
   margin-bottom: 26px;
-  transition: transform 0.15s;
 }
-.hcard:active {
-  transform: scale(0.98);
+.ui-card.hcard-gap {
+  margin-top: 8px;
 }
 .hcard b {
   font-size: 16px;

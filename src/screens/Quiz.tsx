@@ -3,6 +3,7 @@
 // "Continuar" salva a nota e vai para Review e detalhes.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '../components/ui/Button';
+import { ChipRow, Chip } from '../components/ui/Chip';
 import { Poster } from '../components/Poster';
 import { StarPicker } from '../components/StarPicker';
 import { lastCinema } from '../components/TicketEditor';
@@ -209,16 +210,16 @@ export function Quiz({ info, classic, rewatch, answers: initial, direct: editing
         </div>
         <StarPicker value={note} onChange={(v) => { setNote(v); setFromHelp(false); }} />
         <p className="nhint">Toque na metade da estrela para meia nota</p>
-        <div className="nchips">
-          <button type="button" className={`nchip${where === 'cine' ? ' on' : ''}`} aria-pressed={where === 'cine'} onClick={() => setWhere(where === 'cine' ? undefined : 'cine')}>
+        <ChipRow label="Sobre esta sessão" kind="group" className="nchips">
+          <Chip kind="toggle" on={where === 'cine'} onClick={() => setWhere(where === 'cine' ? undefined : 'cine')}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9a2 2 0 0 0 0 6v3h18v-3a2 2 0 0 0 0-6V6H3z" /></svg>No cinema
-          </button>
+          </Chip>
           {prevRated && !editing && (
-            <button type="button" className={`nchip${rw ? ' on' : ''}`} aria-pressed={!!rw} onClick={() => { setRw(rw ? null : prevRated); setAnswers([]); setStep(0); }}>
+            <Chip kind="toggle" on={!!rw} onClick={() => { setRw(rw ? null : prevRated); setAnswers([]); setStep(0); }}>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7" /><path d="M20 4v7h-7" /></svg>Revi
-            </button>
+            </Chip>
           )}
-        </div>
+        </ChipRow>
         <div className="grow" />
         <Button block id="dok" disabled={!note} onClick={() => void finish()}>Continuar</Button>
         <button type="button" className="nhelp" id="helpme" onClick={openHelp}>Na dúvida? <span>Me ajuda a decidir</span></button>
@@ -244,8 +245,8 @@ export function Quiz({ info, classic, rewatch, answers: initial, direct: editing
         </div>
         <p className="duelhint">Toque no pôster. A nota sai sozinha no final.</p>
         <div className="duelb">
-          <button type="button" className={`btn btn-sec${picked === 1 ? ' on' : ''}`} id="cmptie" onClick={() => compare(1)}>Empate</button>
-          <button type="button" className={`btn btn-sec${picked === 3 ? ' on' : ''}`} id="cmpskip" onClick={() => compare(3)}>Não dá pra comparar</button>
+          <Button variant="secondary" className={picked === 1 ? 'on' : ''} id="cmptie" onClick={() => compare(1)}>Empate</Button>
+          <Button variant="secondary" className={picked === 3 ? 'on' : ''} id="cmpskip" onClick={() => compare(3)}>Não dá pra comparar</Button>
         </div>
         {rivals.length > 1 && <button type="button" className="nknow" id="cmpswap" onClick={() => setRi(ri + 1)}>Trocar filme</button>}
         <button type="button" className="nknow" onClick={() => { setRivals([]); setDirect(true); }}>Já sei minha nota</button>
