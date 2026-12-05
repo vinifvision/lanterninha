@@ -3,7 +3,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FilmRow } from './FilmRow';
-import { PosterCell, PosterGrid } from './PosterGrid';
+import { PosterCell, PosterGrid, PosterSkeleton } from './PosterGrid';
 
 vi.mock('../../lib/api', () => ({ posterUrl: () => 'poster.jpg' }));
 
@@ -39,6 +39,18 @@ describe('PosterGrid', () => {
     rerender(<PosterCell title="Bacurau" index={40} onClick={fn} />);
     expect(screen.getByRole('button').className).not.toContain('in');
   });
+
+  it('põe o selo dentro do pôster', () => {
+    render(<PosterCell title="Bacurau" onClick={() => {}} badge={<i className="mk">✓</i>} />);
+    expect(document.querySelector('.ui-poster .mk')).toBeTruthy();
+  });
+
+  it('mostra pôsteres vazios enquanto carrega, escondidos do leitor de tela', () => {
+    const { container } = render(<PosterGrid><PosterSkeleton n={4} /></PosterGrid>);
+    const cells = container.querySelectorAll('.ui-pcell.sk');
+    expect(cells.length).toBe(4);
+    expect(cells[0].getAttribute('aria-hidden')).toBe('true');
+  });
 });
 
 describe('FilmRow', () => {
@@ -56,5 +68,11 @@ describe('FilmRow', () => {
     expect(screen.getByText('›')).toBeTruthy();
     fireEvent.click(screen.getByRole('button'));
     expect(fn).toHaveBeenCalledOnce();
+  });
+
+  it('troca o pôster pela imagem dada (pessoa ou produtora)', () => {
+    render(<FilmRow title="Kleber Mendonça Filho" pic={<span className="v2sface">KF</span>} onClick={() => {}} />);
+    expect(document.querySelector('.v2sface')).toBeTruthy();
+    expect(document.querySelector('.ui-poster')).toBeNull();
   });
 });

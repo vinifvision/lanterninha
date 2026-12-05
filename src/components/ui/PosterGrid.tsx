@@ -20,10 +20,12 @@ interface CellProps {
   label?: string;
   /** Posição na grade, para a animação de entrada em cascata */
   index?: number;
+  /** Selo no canto do pôster, ex.: o MineBadge (★ nota, ✓ ou Quero ver) */
+  badge?: ReactNode;
 }
 
 /** Um pôster da grade: sempre 2:3, com a nota ou um texto curto embaixo. */
-export function PosterCell({ img, title, onClick, note, label, index = 0 }: CellProps) {
+export function PosterCell({ img, title, onClick, note, label, index = 0, badge }: CellProps) {
   const anim = index < ANIMATED;
   const under = note != null ? `★ ${fmt(note)}` : label;
   return (
@@ -34,8 +36,19 @@ export function PosterCell({ img, title, onClick, note, label, index = 0 }: Cell
       onClick={onClick}
       aria-label={under ? `${title}, ${under}` : title}
     >
-      <span className="ui-poster"><Poster img={img} title={title} /></span>
+      <span className="ui-poster"><Poster img={img} title={title} />{badge}</span>
       {under && <small className={note != null ? 'ui-note' : 'ui-note off'}>{under}</small>}
     </button>
+  );
+}
+
+/** Pôsteres vazios enquanto a lista carrega: um brilho passa de um para o outro. */
+export function PosterSkeleton({ n = 6 }: { n?: number }) {
+  return (
+    <>
+      {Array.from({ length: n }, (_, i) => (
+        <span className="ui-pcell sk" key={i} aria-hidden="true"><span className="ui-poster" /></span>
+      ))}
+    </>
   );
 }
