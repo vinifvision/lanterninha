@@ -4,6 +4,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Button } from '../components/ui/Button';
+import { ChipRow, Chip } from '../components/ui/Chip';
 import { Overlay } from '../components/Overlay';
 import { Poster } from '../components/Poster';
 import { movieDetails, posterUrl } from '../lib/api';
@@ -217,18 +218,18 @@ export function Tonight({ start }: { start?: 'queue' | 'taste' }) {
       <h1 className="v2tnt">O que vai ser hoje?</h1>
 
       <small className="v2tnl">De onde</small>
-      <div className="v2chips" role="radiogroup" aria-label="De onde sortear">
+      <ChipRow label="De onde sortear" kind="radiogroup">
         {sources.map(([k, label]) => (
-          <button key={k} data-m={k} role="radio" aria-checked={source === k} className={source === k ? 'on' : ''} disabled={busy} onClick={() => changeSource(k)}>{label}</button>
+          <Chip key={k} kind="radio" on={source === k} disabled={busy} onClick={() => changeSource(k)}>{label}</Chip>
         ))}
-      </div>
+      </ChipRow>
 
       <small className="v2tnl">Quanto tempo você tem?</small>
-      <div className="v2chips" role="radiogroup" aria-label="Tempo disponível">
+      <ChipRow label="Tempo disponível" kind="radiogroup">
         {TIMES.map(([k, label]) => (
-          <button key={k} data-t={k} role="radio" aria-checked={time === k} className={time === k ? 'on' : ''} disabled={busy} onClick={() => changeTime(k)}>{label}</button>
+          <Chip key={k} kind="radio" on={time === k} disabled={busy} onClick={() => changeTime(k)}>{label}</Chip>
         ))}
-      </div>
+      </ChipRow>
 
       <div className={`reel${landed ? ' landed' : ''}${phase === 'spinning' ? ' going' : ''}`} ref={box}>
         <div

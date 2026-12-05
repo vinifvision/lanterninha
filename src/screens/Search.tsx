@@ -1,13 +1,16 @@
 // Aba Buscar (v2): procurar filme, pessoa (ator, diretor...) ou produtora, ver os recentes, explorar por clima (listas do TMDB por gênero e duração)
 // e "Quem você mais assiste" (os diretores que mais aparecem nos filmes que você avaliou).
 import { useEffect, useState } from 'react';
-import { Poster } from '../components/Poster';
+import { Button } from '../components/ui/Button';
+import { ChipRow, Chip } from '../components/ui/Chip';
+import { FilmRow } from '../components/ui/FilmRow';
+import { PosterCell, PosterGrid } from '../components/ui/PosterGrid';
 import { useAsync } from '../components/hooks';
 import { moodPage, movieCredits, posterUrl, searchNames, searchPage, type Mood, type NameHit, type PersonKind } from '../lib/api';
 import { MineBadge } from '../components/MineBadge';
 import { ListEnd, usePages } from '../components/Paged';
 import { fkey, isRated, useFilms } from '../lib/films';
-import { fmt, POSTER_PATH } from '../lib/format';
+import { POSTER_PATH } from '../lib/format';
 import type { Film, FilmInfo, SearchResult } from '../lib/types';
 import { nav } from '../nav';
 
@@ -118,32 +121,31 @@ export function Search() {
     setRecent(next); saveRecent(next);
     nav.openFilm(f);
   };
-  /** O que aparece à direita: ★ nota, "Quero ver" ou "Já vi". */
-  const status = (f: FilmInfo) => {
+  /** Linha de filme com a sua situação: ★ nota, "Quero ver" ou "Já vi". */
+  const row = (f: FilmInfo, sub: string) => {
     const h = mine.get(fkey(f));
-    if (isRated(h)) return <span className="v2st on">★ {fmt(h.s)}</span>;
-    if (h?.st === 'want') return <span className="v2st">Quero ver</span>;
-    if (h?.st === 'seen') return <span className="v2st">Já vi</span>;
-    return null;
+    const label = h?.st === 'want' ? 'Quero ver' : h?.st === 'seen' ? 'Já vi' : undefined;
+    return (
+      <FilmRow
+        key={fkey(f)} img={f.img} title={f.t} sub={sub || undefined}
+        note={isRated(h) ? h.s : null} label={label} onClick={() => open(f)}
+      />
+    );
   };
-  const row = (f: FilmInfo, sub: string) => (
-    <button type="button" className="v2srow" key={fkey(f)} onClick={() => open(f)}>
-      <span className="v2srp"><Poster img={f.img} title={f.t} size="w92" /></span>
-      <span className="v2srt"><b>{f.t}</b>{sub && <small>{sub}</small>}</span>
-      {status(f)}
-    </button>
-  );
   /** Linha de uma pessoa (foto redonda) ou produtora (logo em cartão claro). */
   const nameRow = (kind: PersonKind, h: NameHit) => (
-    <button type="button" className="v2srow" key={kind + h.id} onClick={() => nav.openPerson(kind, h.id, h.name, h.photo || undefined)}>
-      <span className={kind === 'person' ? 'v2sface' : 'v2slogo'}>
-        {h.photo
-          ? <img src={posterUrl(h.photo, kind === 'person' ? 'w185' : 'w92')} alt="" loading="lazy" />
-          : <i>{kind === 'person' ? initials(h.name) : h.name.slice(0, 1).toUpperCase()}</i>}
-      </span>
-      <span className="v2srt"><b>{h.name}</b>{h.sub && <small>{h.sub}</small>}</span>
-      <span className="v2sgo" aria-hidden="true">›</span>
-    </button>
+    <FilmRow
+      key={kind + h.id} title={h.name} sub={h.sub || undefined}
+      onClick={() => nav.openPerson(kind, h.id, h.name, h.photo || undefined)}
+      pic={
+        <span className={kind === 'person' ? 'v2sface' : 'v2slogo'}>
+          {h.photo
+            ? <img src={posterUrl(h.photo, kind === 'person' ? 'w185' : 'w92')} alt="" loading="lazy" />
+            : <i>{kind === 'person' ? initials(h.name) : h.name.slice(0, 1).toUpperCase()}</i>}
+        </span>
+      }
+      trail={<span className="v2sgo" aria-hidden="true">›</span>}
+    />
   );
   const filmRows = () => results.map((m) => row(toInfo(m), [m.year, m.original !== m.title ? m.original : ''].filter(Boolean).join(', ')));
   const typing = q.trim().length >= 2;
@@ -172,11 +174,11 @@ export function Search() {
 
       {typing ? (
         <>
-        <div className="chipsf v2stabs" role="tablist">
+        <ChipRow label="Tipo de resultado">
           {TABS.map((t) => (
-            <button type="button" role="tab" key={t.k} aria-selected={tab === t.k} className={tab === t.k ? 'on' : ''} onClick={() => setTab(t.k)}>{t.t}</button>
+            <Chip key={t.k} on={tab === t.k} onClick={() => setTab(t.k)}>{t.t}</Chip>
           ))}
-        </div>
+        </ChipRow>
 
         {tab === 'all' && (
           <div className="v2stab" key="all">
@@ -242,16 +244,16 @@ export function Search() {
             <section className="v2pane" key={pane.title}>
               <div className="v2sh"><h2 className="serif big">{pane.title}</h2><button type="button" onClick={() => setPane(null)}>Fechar</button></div>
               {mood && !pane.films && moods.failed && !moods.items ? (
-                <div className="v2err">Não consegui carregar essa lista.<button className="btn btn-sec" onClick={moods.retry}>Tentar de novo</button></div>
+                <div className="v2err">Não consegui carregar essa lista.<Button variant="secondary" onClick={moods.retry}>Tentar de novo</Button></div>
               ) : !paneFilms ? <p className="rh2note">Carregando…</p> : paneFilms.length === 0 ? <p className="rh2note">Nada por aqui agora.</p> : (
-                <div className="v2sgrid">
-                  {paneFilms.map((f) => (
-                    <button type="button" key={fkey(f)} onClick={() => open(f)} aria-label={f.t}>
-                      <Poster img={f.img} title={f.t} size="w185" />
-                      <MineBadge film={mine.get(fkey(f))} />
-                    </button>
+                <PosterGrid>
+                  {paneFilms.map((f, i) => (
+                    <PosterCell
+                      key={fkey(f)} img={f.img} title={f.t} index={i} onClick={() => open(f)}
+                      badge={<MineBadge film={mine.get(fkey(f))} />}
+                    />
                   ))}
-                </div>
+                </PosterGrid>
               )}
               {mood && !pane.films && <ListEnd p={moods} />}
             </section>

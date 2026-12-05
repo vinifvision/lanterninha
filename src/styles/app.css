@@ -227,24 +227,6 @@ input::placeholder {
 .sw.on i::after {
   transform: translateX(20px);
 }
-.cta {
-  width: 100%;
-  padding: 17px;
-  border-radius: 28px;
-  border: none;
-  background: var(--gold);
-  color: #1a1408;
-  font: inherit;
-  font-size: 17px;
-  font-weight: 600;
-  transition:
-    transform 0.15s,
-    opacity 0.2s;
-}
-.cta:active {
-  transform: scale(0.97);
-  opacity: 0.9;
-}
 .center {
   text-align: center;
 }
@@ -638,16 +620,6 @@ body.tabs-on .app {
   margin: 0 0 22px;
   text-align: left;
 }
-.frow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 6px 8px 6px 20px;
-  border-radius: 18px;
-  background: var(--card);
-  font-size: 16px;
-  margin-bottom: 10px;
-}
 input[type="date"] {
   background: none;
   border: none;
@@ -986,9 +958,6 @@ input[type="date"] {
   max-width: 436px;
   flex: none;
 }
-.shr .row .cta {
-  flex: 1;
-}
 .shr small {
   color: var(--muted);
   font-size: 13px;
@@ -1038,34 +1007,6 @@ body.tinted::after {
 }
 .app {
   z-index: 2;
-}
-.chipsf {
-  display: flex;
-  gap: 8px;
-  overflow-x: auto;
-  margin: 0 -22px 18px;
-  padding: 0 22px;
-  scrollbar-width: none;
-}
-.chipsf::-webkit-scrollbar {
-  display: none;
-}
-.chipsf button {
-  flex: none;
-  padding: 8px 14px;
-  border-radius: 30px;
-  border: 1.5px solid transparent;
-  background: var(--card);
-  color: var(--muted);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 500;
-  white-space: nowrap;
-}
-.chipsf button.on {
-  border-color: var(--gold);
-  color: var(--gold);
-  background: var(--gold-soft);
 }
 .pf {
   display: flex;
@@ -1198,10 +1139,6 @@ body.tinted::after {
     grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
     gap: 22px 16px;
   }
-  .chipsf {
-    margin: 0 0 22px;
-    padding: 0;
-  }
   .hero {
     height: 360px;
     margin: -70px 0 0;
@@ -1216,7 +1153,7 @@ body.tinted::after {
   .fc:hover {
     transform: translateY(-4px);
   }
-  .cta:hover {
+  .btn:hover {
     filter: brightness(1.06);
   }
   button {
@@ -1435,20 +1372,8 @@ body.tinted::after {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.fr .mini {
+.fr .btn {
   flex: none;
-  padding: 8px 13px;
-  border-radius: 30px;
-  border: none;
-  background: var(--gold);
-  color: #1a1408;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-}
-.fr .mini.no {
-  background: var(--card);
-  color: var(--muted);
 }
 .fr i {
   font-style: normal;
@@ -1569,20 +1494,6 @@ body.tinted::after {
   margin-top: auto;
   padding-top: 10px;
 }
-.rcd .mini {
-  padding: 8px 13px;
-  border-radius: 30px;
-  border: none;
-  background: var(--gold);
-  color: #1a1408;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-}
-.rcd .mini.no {
-  background: var(--card2);
-  color: var(--muted);
-}
 .fr.sel {
   background: var(--gold-soft);
   border-radius: 14px;
@@ -1623,10 +1534,6 @@ body.tinted::after {
   font-size: 14px;
   margin: 4px 0 14px;
   line-height: 1.35;
-}
-.game .cta {
-  padding: 13px;
-  font-size: 15px;
 }
 .gs {
   text-align: center;
@@ -1759,9 +1666,6 @@ input.need {
 }
 .mybox .state {
   margin: 0 0 4px;
-}
-.mybox .cta {
-  margin-top: 16px;
 }
 .more {
   background: none;
@@ -2106,24 +2010,17 @@ input.need {
 }
 
 /* ---------- Aba Início */
-.hcard {
+/* Cartões de aviso do Início (indicações, criar conta): o visual vem do Cartão, aqui só a disposição */
+.ui-card.hcard {
   display: grid;
   grid-template-columns: 1fr auto;
   align-items: center;
   gap: 2px 12px;
-  width: 100%;
-  text-align: left;
-  font: inherit;
-  color: var(--text);
-  background: var(--card);
-  border: none;
-  border-radius: 18px;
   padding: 16px 18px;
   margin-bottom: 26px;
-  transition: transform 0.15s;
 }
-.hcard:active {
-  transform: scale(0.98);
+.ui-card.hcard-gap {
+  margin-top: 8px;
 }
 .hcard b {
   font-size: 16px;
@@ -2597,7 +2494,7 @@ html.native {
   text-overflow: ellipsis;
 }
 .hp .mk,
-.v2sgrid .mk {
+.ui-pcell .mk {
   position: absolute;
   right: 6px;
   top: 6px;
@@ -2618,19 +2515,19 @@ html.native {
 }
 /* Selos do pôster: ★ nota (avaliei), ✓ (vi sem nota) e marcador (Quero ver) */
 .hp .mk.rated,
-.v2sgrid .mk.rated {
+.ui-pcell .mk.rated {
   padding: 0 7px 0 6px;
   color: var(--gold);
   font-size: 12px;
 }
 .hp .mk svg,
-.v2sgrid .mk svg {
+.ui-pcell .mk svg {
   width: 11px;
   height: 11px;
   fill: currentColor;
 }
 .hp .mk.want svg,
-.v2sgrid .mk.want svg {
+.ui-pcell .mk.want svg {
   width: 12px;
   height: 12px;
 }
@@ -3210,9 +3107,6 @@ body.rolling .top{opacity:0;transition:opacity .6s}
 }
 .adj button:disabled {
   opacity: 0.35;
-}
-.cta:disabled {
-  opacity: 0.4;
 }
 .helpme {
   display: block;

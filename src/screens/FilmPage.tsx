@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Avatar } from "../components/ui/Avatar";
+import { Card } from "../components/ui/Card";
 import { DiscoverRow } from "../components/DiscoverRow";
 import { useArmed } from "../components/hooks";
 import { BookmarkIcon, PlayIcon, SendIcon, ShareIcon, StarIcon } from "../components/icons";
@@ -498,7 +499,7 @@ function CastCard({ info }: { info: FilmInfo }) {
     staleTime: 60 * 60_000,
   });
   return (
-    <button className="ecard" id="crd" onClick={() => nav.push({ k: "credits", info })}>
+    <Card className="ecard" onClick={() => nav.push({ k: "credits", info })}>
       {cast && cast.length > 0 && (
         <span className="faces" aria-hidden="true">
           {cast.map((p) =>
@@ -515,7 +516,7 @@ function CastCard({ info }: { info: FilmInfo }) {
         <small>Quem fez esse filme acontecer</small>
       </span>
       <span className="go" aria-hidden="true">›</span>
-    </button>
+    </Card>
   );
 }
 

@@ -11,6 +11,8 @@ import { Poster } from '../components/Poster';
 import { Stars } from '../components/Stars';
 import { StarPicker } from '../components/StarPicker';
 import { Button } from '../components/ui/Button';
+import { Card } from '../components/ui/Card';
+import { ChipRow, Chip as ChipButton } from '../components/ui/Chip';
 import { cloud, useCloud } from '../lib/cloud';
 import { fkey, isRated, useFilms } from '../lib/films';
 import { fmt, pname } from '../lib/format';
@@ -87,14 +89,13 @@ export function Home() {
 
   return (
     <div className="screen v2home">
-      <div className="v2chips" role="tablist" aria-label="Seções do início">
+      <ChipRow label="Seções do início">
         {CHIPS.map((c) => (
-          <button key={c.k} role="tab" aria-selected={chip === c.k} className={chip === c.k ? 'on' : ''} onClick={() => pick(c.k)}>
+          <ChipButton key={c.k} on={chip === c.k} onClick={() => pick(c.k)} dot={c.k === 'amigos' && fresh && chip !== 'amigos'}>
             {c.t}
-            {c.k === 'amigos' && fresh && chip !== 'amigos' && <i className="v2dot" aria-label="Novidades" />}
-          </button>
+          </ChipButton>
         ))}
-      </div>
+      </ChipRow>
 
       {chip === 'pra' && (
         <div className="v2pane" key="pra">
@@ -110,11 +111,11 @@ export function Home() {
           </button>
 
           {account.recs.length > 0 && (
-            <button className="hcard" onClick={() => nav.tab('lib', 'home')}>
+            <Card className="hcard" onClick={() => nav.tab('lib', 'home')}>
               <b>{account.recs.length === 1 ? '1 indicação para você' : `${account.recs.length} indicações para você`}</b>
               <small>de {[...new Set(account.recs.map((r) => pname(r.p)))].join(', ')}</small>
               <i>›</i>
-            </button>
+            </Card>
           )}
 
           {queue.length > 0 && (
@@ -131,11 +132,11 @@ export function Home() {
           <DiscoverRow title="Em alta na semana" list="trending" mine={mine} />
 
           {!account.user && (
-            <button className="hcard" style={{ marginTop: 8 }} onClick={() => nav.tab('prof')}>
+            <Card className="hcard hcard-gap" onClick={() => nav.tab('prof')}>
               <b>Veja o que seus amigos estão assistindo</b>
               <small>Crie uma conta para adicionar amigos</small>
               <i>›</i>
-            </button>
+            </Card>
           )}
         </div>
       )}
@@ -255,11 +256,11 @@ function FriendsPane({ activity, friends, loggedIn, unseen }: { activity: Friend
   if (!loggedIn) {
     return (
       <div className="v2pane" key="amigos">
-        <button className="hcard" onClick={() => nav.tab('prof')}>
+        <Card className="hcard" onClick={() => nav.tab('prof')}>
           <b>Veja o que seus amigos estão assistindo</b>
           <small>Crie uma conta para adicionar amigos</small>
           <i>›</i>
-        </button>
+        </Card>
       </div>
     );
   }

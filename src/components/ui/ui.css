@@ -11,7 +11,9 @@
   align-items: center;
   justify-content: center;
   gap: var(--sp-2);
-  transition: transform 0.15s, opacity 0.2s;
+  transition:
+    transform 0.15s,
+    opacity 0.2s;
 }
 .btn:active {
   transform: scale(0.97);
@@ -41,12 +43,16 @@
 .ui-chips {
   display: flex;
   gap: var(--sp-2);
-  margin: var(--sp-1) -22px 18px;
+  margin: var(--sp-4) -22px 18px;
   padding: 0 22px;
   overflow-x: auto;
   scrollbar-width: none;
   mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent);
-  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent);
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    #000 calc(100% - 32px),
+    transparent
+  );
 }
 .ui-chips::-webkit-scrollbar {
   display: none;
@@ -65,7 +71,10 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  transition: transform 0.15s, background 0.2s, color 0.2s;
+  transition:
+    transform 0.15s,
+    background 0.2s,
+    color 0.2s;
 }
 .ui-chip.on {
   background: var(--text);
@@ -88,6 +97,7 @@
 
 /* Pôster: sempre 2:3, nunca esticado */
 .ui-poster {
+  position: relative;
   display: block;
   width: 100%;
   aspect-ratio: 2 / 3;
@@ -99,6 +109,9 @@
   flex: none;
   width: 40px;
   border-radius: 6px;
+}
+.ui-poster.sm .pfb em {
+  display: none;
 }
 .ui-poster img {
   display: block;
@@ -119,6 +132,9 @@
 
 /* Grade de pôsteres */
 .ui-pgrid {
+  /* Grades fora da tela (ex.: meses do diário) só são desenhadas quando a pessoa chega perto */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 600px;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--sp-4) 10px;
@@ -146,6 +162,47 @@
 .ui-pcell .ui-note {
   display: block;
   margin-top: 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ui-pcell .ui-note svg {
+  margin-left: var(--sp-1);
+  vertical-align: -2px;
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+/* Pôster carregando: um brilho suave passa de um pôster para o outro, como uma onda */
+.ui-pcell.sk .ui-poster::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    100deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.07) 50%,
+    transparent 80%
+  );
+  transform: translateX(-100%);
+  animation: skshine 1.5s ease-in-out infinite;
+}
+.ui-pcell.sk:nth-child(2) .ui-poster::after {
+  animation-delay: 0.12s;
+}
+.ui-pcell.sk:nth-child(3) .ui-poster::after {
+  animation-delay: 0.24s;
+}
+.ui-pcell.sk:nth-child(4) .ui-poster::after {
+  animation-delay: 0.36s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ui-pcell.sk .ui-poster::after {
+    animation: none;
+  }
 }
 
 /* Linha de filme */
@@ -229,7 +286,14 @@
   font-size: 30px;
   font-weight: 700;
   color: #1a1408;
-  background: conic-gradient(from 210deg, var(--red), var(--gold), var(--screen), var(--gold), var(--red));
+  background: conic-gradient(
+    from 210deg,
+    var(--red),
+    var(--gold),
+    var(--screen),
+    var(--gold),
+    var(--red)
+  );
 }
 .av img {
   width: 100%;
@@ -258,7 +322,13 @@
   flex: none;
   padding: 2.5px;
   border-radius: var(--r-circle);
-  background: conic-gradient(from 200deg, var(--red), var(--gold), var(--screen), var(--red));
+  background: conic-gradient(
+    from 200deg,
+    var(--red),
+    var(--gold),
+    var(--screen),
+    var(--red)
+  );
 }
 .avr .av {
   border: 2.5px solid var(--bg);

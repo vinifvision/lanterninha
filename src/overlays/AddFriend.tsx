@@ -5,6 +5,7 @@ import { Overlay, OverlayHeader } from '../components/Overlay';
 import { cloud, useCloud } from '../lib/cloud';
 import type { Profile } from '../lib/types';
 import { nav } from '../nav';
+import { Button } from '../components/ui/Button';
 
 export function AddFriend() {
   const { friends } = useCloud();
@@ -35,7 +36,7 @@ export function AddFriend() {
     if (sent) return <i>{sent}</i>;
     if (friends.list.some((x) => x.id === p.id)) return <i>Já é seu amigo</i>;
     if (friends.outgoing.some((x) => x.id === p.id)) return <i>Pedido enviado</i>;
-    return <button className="mini" id="arq" disabled={busy} onClick={() => void request(p)}>{friends.incoming.some((x) => x.id === p.id) ? 'Aceitar' : 'Pedir amizade'}</button>;
+    return <Button size="sm" id="arq" disabled={busy} onClick={() => void request(p)}>{friends.incoming.some((x) => x.id === p.id) ? 'Aceitar' : 'Pedir amizade'}</Button>;
   };
 
   return (
@@ -43,7 +44,7 @@ export function AddFriend() {
       <OverlayHeader left={<button id="ax" onClick={() => nav.close()}>Fechar</button>} title="Adicionar amigo" />
       <form id="afm" onSubmit={search}>
         <input ref={input} type="text" id="aq" placeholder="@ do seu amigo" maxLength={21} autoCapitalize="none" autoCorrect="off" spellCheck={false} value={q} onChange={(e) => setQ(e.target.value)} />
-        <button className="cta" type="submit">Procurar</button>
+        <Button block type="submit">Procurar</Button>
       </form>
       <div id="ar" style={{ marginTop: 22 }}>{found && <FriendRow p={found} right={status(found)} />}</div>
       <p className={`fmsg${msg.bad ? ' bad' : ''}`} id="am">{msg.t}</p>

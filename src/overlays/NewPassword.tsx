@@ -6,6 +6,7 @@ import { cloud, useCloud } from "../lib/cloud";
 import { isNativeApp } from "../lib/config";
 import { sfx } from "../lib/sfx";
 import { nav } from "../nav";
+import { Button } from '../components/ui/Button';
 
 export function NewPassword() {
   const account = useCloud();
@@ -51,9 +52,9 @@ export function NewPassword() {
             Você já está na sua conta.
             {!isNativeApp && " Se usa o app no celular, entre lá com a senha nova."}
           </p>
-          <button className="cta" id="npok" onClick={() => nav.close()}>
+          <Button block id="npok" onClick={() => nav.close()}>
             Continuar
-          </button>
+          </Button>
         </div>
       </Overlay>
     );
@@ -85,9 +86,9 @@ export function NewPassword() {
             {show ? "Ocultar" : "Mostrar"}
           </button>
         </div>
-        <button className="cta" id="nps" type="submit" disabled={busy}>
+        <Button block id="nps" type="submit" disabled={busy}>
           Salvar senha
-        </button>
+        </Button>
       </form>
       <p className={`fmsg${msg.bad ? " bad" : ""}`} id="npm">
         {msg.t}

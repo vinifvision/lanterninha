@@ -360,68 +360,6 @@
   display: flex;
   flex-direction: column;
 }
-.v2srow {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 60px;
-  padding: 6px 0;
-  border: 0;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-  background: transparent;
-  color: var(--text);
-  text-align: left;
-}
-.v2srp {
-  flex: none;
-  width: 32px;
-  aspect-ratio: 2 / 3;
-  border-radius: 6px;
-  overflow: hidden;
-  background: var(--card);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
-}
-.v2srp img,
-.v2srp .pfb {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-.v2srp .pfb em {
-  display: none;
-}
-.v2srt {
-  flex: 1;
-  min-width: 0;
-}
-.v2srt b {
-  display: block;
-  font-family: var(--serif);
-  font-weight: 400;
-  font-size: 19px;
-  line-height: 1.1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.v2srt small {
-  display: block;
-  margin-top: 2px;
-  font-size: 13px;
-  color: var(--muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.v2st {
-  flex: none;
-  font-size: 13px;
-  color: var(--muted);
-}
-.v2st.on {
-  color: var(--gold);
-}
 .v2moods {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -500,28 +438,6 @@
 .v2ppl small {
   font-size: 13px;
   color: var(--muted);
-}
-.v2sgrid {
-  margin-top: 12px;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-}
-.v2sgrid button {
-  position: relative;
-  padding: 0;
-  border: 0;
-  border-radius: 12px;
-  overflow: hidden;
-  aspect-ratio: 2 / 3;
-  background: var(--card);
-}
-.v2sgrid img,
-.v2sgrid .pfb {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
 }
 
 /* ---------- Compartilhar ---------- */
@@ -695,14 +611,8 @@
   font-size: 13px;
   color: var(--muted);
 }
-.v2tn .v2chips {
+.v2tn .ui-chips {
   margin-bottom: 16px;
-}
-.v2tn .v2chips button {
-  transition: background 0.2s, color 0.2s, transform 0.15s;
-}
-.v2tn .v2chips button:disabled {
-  opacity: 0.5;
 }
 .v2tn .reel {
   margin-top: 8px;
@@ -887,17 +797,6 @@
   .v2tncard, .v2tnfighter, .v2tnvs, .v2tnseq { animation: none; }
 }
 
-/* Busca por filmes, pessoas e produtoras: abas logo abaixo do campo */
-.v2stabs {
-  margin-top: 14px;
-  margin-bottom: 4px;
-}
-.v2stabs button {
-  transition: background 0.2s, color 0.2s, border-color 0.2s, transform 0.15s;
-}
-.v2stabs button:active {
-  transform: scale(0.95);
-}
 /* Troca de aba: o conteúdo entra suave */
 .v2stab {
   animation: v2stabin 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both;
