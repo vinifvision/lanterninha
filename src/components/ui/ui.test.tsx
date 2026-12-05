@@ -63,6 +63,12 @@ describe('Chip', () => {
     expect(screen.getByLabelText('Novidades')).toBeTruthy();
   });
 
+  it('como filtro, liga e desliga com aria-pressed', () => {
+    render(<ChipRow label="Filtros" kind="group"><Chip kind="toggle" on onClick={() => {}}>Só os que não vi</Chip></ChipRow>);
+    expect(screen.getByRole('group').getAttribute('aria-label')).toBe('Filtros');
+    expect(screen.getByRole('button').getAttribute('aria-pressed')).toBe('true');
+  });
+
   it('não chama o clique quando está desativado', () => {
     const fn = vi.fn();
     render(<Chip on={false} onClick={fn} disabled>Amigos</Chip>);

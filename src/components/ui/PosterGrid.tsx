@@ -6,8 +6,8 @@ import { Poster } from '../Poster';
 const ANIMATED = 16;
 
 /** Grade de pôsteres. 3 colunas no geral; 4 onde cabem mais (ex.: diário). */
-export function PosterGrid({ cols = 3, children }: { cols?: 3 | 4; children: ReactNode }) {
-  return <div className={`ui-pgrid c${cols}`}>{children}</div>;
+export function PosterGrid({ cols = 3, className = '', children }: { cols?: 3 | 4; className?: string; children: ReactNode }) {
+  return <div className={`ui-pgrid c${cols} ${className}`.trim()}>{children}</div>;
 }
 
 interface CellProps {
@@ -24,16 +24,18 @@ interface CellProps {
   badge?: ReactNode;
   /** Ícone pequeno ao lado da nota, ex.: cinema ou review */
   extra?: ReactNode;
+  /** Classe a mais para um jeito próprio da tela, ex.: "got" (já vi) na página da pessoa */
+  className?: string;
 }
 
 /** Um pôster da grade: sempre 2:3, com a nota ou um texto curto embaixo. */
-export function PosterCell({ img, title, onClick, note, label, index = 0, badge, extra }: CellProps) {
+export function PosterCell({ img, title, onClick, note, label, index = 0, badge, extra, className = '' }: CellProps) {
   const anim = index < ANIMATED;
   const under = note != null ? `★ ${fmt(note)}` : label;
   return (
     <button
       type="button"
-      className={anim ? 'ui-pcell in' : 'ui-pcell'}
+      className={['ui-pcell', anim && 'in', className].filter(Boolean).join(' ')}
       style={anim ? { animationDelay: `${index * 22}ms` } : undefined}
       onClick={onClick}
       aria-label={under ? `${title}, ${under}` : title}

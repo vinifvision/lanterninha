@@ -5,7 +5,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Avatar } from '../components/ui/Avatar';
 import { MineBadge } from '../components/MineBadge';
-import { Poster } from '../components/Poster';
+import { Button } from '../components/ui/Button';
+import { ChipRow, Chip } from '../components/ui/Chip';
+import { PosterCell, PosterGrid, PosterSkeleton } from '../components/ui/PosterGrid';
 import { StarIcon } from '../components/icons';
 import { personPage, posterUrl, type PersonFilm, type PersonKind } from '../lib/api';
 import { cloud, useCloud } from '../lib/cloud';
@@ -118,7 +120,7 @@ export function PersonPage({ kind, id, name, photo }: { kind: PersonKind; id: nu
       </header>
 
       {data === null && (
-        <div className="v2err">Não consegui carregar os filmes agora.<button className="btn btn-sec" onClick={() => void refresh.run()}>Tentar de novo</button></div>
+        <div className="v2err">Não consegui carregar os filmes agora.<Button variant="secondary" onClick={() => void refresh.run()}>Tentar de novo</Button></div>
       )}
 
       {data && out.length > 0 && (
@@ -127,12 +129,12 @@ export function PersonPage({ kind, id, name, photo }: { kind: PersonKind; id: nu
 
       {data && films.length > 0 && (
         <>
-          <div className="chipsf pchips">
+          <ChipRow label="Filtros" kind="group" className="pchips">
             {roles.length > 1 && [ALL, ...roles].map((r) => (
-              <button key={r} className={current === r ? 'on' : ''} onClick={() => setRole(r)}>{r}</button>
+              <Chip key={r} kind="toggle" on={current === r} onClick={() => setRole(r)}>{r}</Chip>
             ))}
-            <button className={unseen ? 'on' : ''} onClick={() => setUnseen(!unseen)}>Só os que não vi</button>
-          </div>
+            <Chip kind="toggle" on={unseen} onClick={() => setUnseen(!unseen)}>Só os que não vi</Chip>
+          </ChipRow>
           <div className="psort">
             <span>{shown.length} {shown.length === 1 ? 'filme' : 'filmes'}</span>
             <button onClick={() => setSort(sort === 'pop' ? 'new' : 'pop')}>
@@ -145,34 +147,32 @@ export function PersonPage({ kind, id, name, photo }: { kind: PersonKind; id: nu
       {data && films.length === 0 && <p className="hnote">O TMDB ainda não tem filmes aqui.</p>}
       {data && films.length > 0 && shown.length === 0 && <p className="hnote">Você já viu todos daqui.</p>}
 
-      <div className="v2grid pgrid">
-        {data === undefined && [0, 1, 2, 3, 4, 5].map((i) => <span className="hp sk" key={i}><span className="ph" /></span>)}
+      <PosterGrid className="pgrid">
+        {data === undefined && <PosterSkeleton />}
         {shown.slice(0, limit).map((f, i) => {
           const h = mine.get('m' + f.id);
           const friends = crowd?.get('m' + f.id) || [];
           return (
-            <button
-              className={`hp${seen(h) ? ' got' : ''}${i < 12 ? ' in' : ''}`}
-              key={f.id}
-              style={i < 12 ? { animationDelay: `${i * 35}ms` } : undefined}
+            <PosterCell
+              key={f.id} img={f.poster} title={f.title} index={i} className={seen(h) ? 'got' : ''}
               onClick={() => nav.openFilm({ id: f.id, t: f.title, y: f.year, o: f.original, img: f.poster })}
-            >
-              <span className="ph">
-                <Poster img={f.poster} title={f.title} />
-                <MineBadge film={h} />
-                {upcoming(f, now) && <i className="soon">Em breve</i>}
-                {friends.length > 0 && (
-                  <span className="pfr" aria-label={`${friends.length} ${friends.length === 1 ? 'amigo viu' : 'amigos viram'}`}>
-                    {friends.slice(0, 2).map((p) => <Avatar key={p.id} p={p} />)}
-                    {friends.length > 2 && <em>+{friends.length - 2}</em>}
-                  </span>
-                )}
-              </span>
-              <small>{f.year || '—'}{kind === 'person' && current === ALL && f.roles.length > 0 && `, ${f.roles[0]}`}</small>
-            </button>
+              label={(f.year || '—') + (kind === 'person' && current === ALL && f.roles.length > 0 ? `, ${f.roles[0]}` : '')}
+              badge={
+                <>
+                  <MineBadge film={h} />
+                  {upcoming(f, now) && <i className="soon">Em breve</i>}
+                  {friends.length > 0 && (
+                    <span className="pfr" aria-label={`${friends.length} ${friends.length === 1 ? 'amigo viu' : 'amigos viram'}`}>
+                      {friends.slice(0, 2).map((p) => <Avatar key={p.id} p={p} />)}
+                      {friends.length > 2 && <em>+{friends.length - 2}</em>}
+                    </span>
+                  )}
+                </>
+              }
+            />
           );
         })}
-      </div>
+      </PosterGrid>
       {limit < shown.length && <div ref={end} className="pmore" />}
       <p className="credit">Filmes: <a href="https://www.themoviedb.org/" target="_blank" rel="noopener noreferrer">TMDB</a></p>
     </div>

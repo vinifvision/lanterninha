@@ -40,6 +40,12 @@ describe('PosterGrid', () => {
     expect(screen.getByRole('button').className).not.toContain('in');
   });
 
+  it('aceita uma classe a mais na grade e no pôster', () => {
+    const { container } = render(<PosterGrid className="pgrid"><PosterCell title="Bacurau" className="got" index={40} onClick={() => {}} /></PosterGrid>);
+    expect(container.firstElementChild?.className).toBe('ui-pgrid c3 pgrid');
+    expect(screen.getByRole('button').className).toBe('ui-pcell got');
+  });
+
   it('põe o selo dentro do pôster', () => {
     render(<PosterCell title="Bacurau" onClick={() => {}} badge={<i className="mk">✓</i>} />);
     expect(document.querySelector('.ui-poster .mk')).toBeTruthy();

@@ -160,13 +160,15 @@
   transform: scale(0.95);
 }
 .ui-pcell .ui-note {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-1);
+  display: block;
   margin-top: 6px;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .ui-pcell .ui-note svg {
+  margin-left: var(--sp-1);
+  vertical-align: -2px;
   width: 13px;
   height: 13px;
   fill: none;

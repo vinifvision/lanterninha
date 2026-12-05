@@ -3,8 +3,8 @@ import type { ReactNode } from 'react';
 interface RowProps {
   /** Nome da fileira para leitores de tela, ex.: "Seções do início" */
   label: string;
-  /** tablist = troca o que aparece embaixo; radiogroup = escolhe uma opção */
-  kind?: 'tablist' | 'radiogroup';
+  /** tablist = troca o que aparece embaixo; radiogroup = escolhe uma opção; group = filtros que ligam e desligam */
+  kind?: 'tablist' | 'radiogroup' | 'group';
   className?: string;
   children: ReactNode;
 }
@@ -22,8 +22,8 @@ interface ChipProps {
   /** Chip escolhido */
   on: boolean;
   onClick: () => void;
-  /** Igual ao kind da fileira: tab ou radio */
-  kind?: 'tab' | 'radio';
+  /** tab ou radio, igual ao kind da fileira; toggle = filtro que liga e desliga (fileira group) */
+  kind?: 'tab' | 'radio' | 'toggle';
   /** Bolinha vermelha: tem algo novo que você ainda não viu */
   dot?: boolean;
   disabled?: boolean;
@@ -32,9 +32,9 @@ interface ChipProps {
 
 /** Chip do Lanterninha. Use sempre dentro de uma ChipRow. */
 export function Chip({ on, onClick, kind = 'tab', dot, disabled, children }: ChipProps) {
-  const state = kind === 'tab' ? { 'aria-selected': on } : { 'aria-checked': on };
+  const state = kind === 'tab' ? { 'aria-selected': on } : kind === 'radio' ? { 'aria-checked': on } : { 'aria-pressed': on };
   return (
-    <button type="button" role={kind} {...state} className={on ? 'ui-chip on' : 'ui-chip'} disabled={disabled} onClick={onClick}>
+    <button type="button" role={kind === 'toggle' ? undefined : kind} {...state} className={on ? 'ui-chip on' : 'ui-chip'} disabled={disabled} onClick={onClick}>
       {children}
       {dot && <i className="ui-dot" aria-label="Novidades" />}
     </button>

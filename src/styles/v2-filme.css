@@ -426,24 +426,12 @@
 }
 
 /* --- Cartão de Elenco e equipe --- */
-.ecard {
+/* .ui-card.ecard: precisa vencer o display: block do Cartão (ui.css carrega depois) */
+.ui-card.ecard {
   margin-top: 28px;
-  width: 100%;
-  padding: 16px;
-  border: 0;
-  border-radius: 22px;
-  background: var(--card);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05);
-  color: var(--text);
   display: flex;
   align-items: center;
   gap: 14px;
-  text-align: left;
-  font: inherit;
-  transition: transform 0.15s;
-}
-.ecard:active {
-  transform: scale(0.98);
 }
 .ecard .faces {
   flex: none;

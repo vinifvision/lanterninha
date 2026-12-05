@@ -324,21 +324,6 @@
   font: 500 13px Inter, sans-serif;
 }
 
-/* Grade dos chips No cinema e Clássicos */
-.v2grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
-}
-.v2grid .hp {
-  width: auto;
-  min-width: 0;
-}
-.v2grid .hp .ph {
-  width: 100%;
-  height: auto;
-  aspect-ratio: 2 / 3;
-}
 
 /* Aba Amigos: rostos */
 .v2faces {

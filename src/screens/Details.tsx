@@ -1,6 +1,8 @@
 // Review e detalhes: tudo opcional. A nota já está salva; aqui entram a review, onde viu, quem foi junto e a data.
 import { useEffect, useState } from 'react';
 import { Button } from '../components/ui/Button';
+import { Card } from '../components/ui/Card';
+import { ChipRow, Chip } from '../components/ui/Chip';
 import { Poster } from '../components/Poster';
 import { RatingChip } from '../components/RatingChip';
 import { SpoilerSwitch } from '../components/Spoiler';
@@ -65,20 +67,20 @@ export function Details({ info, filmKey, base, classic, rewatch, replaced, answe
       {text.trim() && <SpoilerSwitch on={sp} onChange={setSp} />}
 
       <span className="lbl2">Onde você viu</span>
-      <div className="wchips" role="radiogroup" aria-label="Onde você viu">
+      <ChipRow label="Onde você viu" kind="radiogroup">
         {WHERE.map(([w, label]) => (
-          <button key={w} type="button" role="radio" aria-checked={film.w === w} className={`wchip${film.w === w ? ' on' : ''}`} onClick={() => setWhere(w)}>{label}</button>
+          <Chip key={w} kind="radio" on={film.w === w} onClick={() => setWhere(w)}>{label}</Chip>
         ))}
-      </div>
+      </ChipRow>
       {film.w === 'cine' && (
-        <div className="detcard">
+        <Card className="detcard">
           <b>Quem foi com você?</b>
           <small>Vira um ingresso para vocês</small>
           <TicketEditor film={film} />
-        </div>
+        </Card>
       )}
       {film.w !== 'cine' && <WatchedWith film={film} />}
-      <div className="detcard"><WhenRow film={film} /></div>
+      <Card className="detcard"><WhenRow film={film} /></Card>
 
       <div className="grow" />
       <Button block id="detsave" onClick={() => go(true)}>Salvar no diário</Button>
