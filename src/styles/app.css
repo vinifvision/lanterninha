@@ -2955,8 +2955,7 @@ a.sc:active {
   height: 21px;
   width: auto;
 }
-.sc .brand-lb,
-.sc .brand-mc {
+.sc .brand-lb {
   height: 20px;
   width: auto;
   border-radius: 5px;
