@@ -62,7 +62,7 @@
 }
 .fp2 .sc {
   height: 44px;
-  padding: 0 14px 0 10px;
+  padding: 0 12px 0 10px;
   gap: 8px;
   min-width: 0;
   flex: 1 1 0; /* as pílulas dividem a largura toda, do título até a borda do pôster */
@@ -92,14 +92,11 @@
 .fp2 .sc .brand-rt {
   height: 20px;
 }
-/* O logo do Letterboxd é um quadrado preto com as bolinhas numa faixa fina no meio:
-   recorta só a faixa das bolinhas e some com o preto (screen), para ficar do tamanho dos outros */
+/* O logo do Letterboxd é quadrado e as bolinhas ficam pequenas dentro dele: um pouco maior que os outros */
 .fp2 .sc .brand-lb {
-  width: 42px;
-  height: 18px;
-  object-fit: cover;
-  border-radius: 0;
-  mix-blend-mode: screen;
+  height: 26px;
+  width: auto;
+  border-radius: 6px;
 }
 /* "notas"/"críticas" depois da quantidade: só quando a pílula é larga o bastante
    (duas notas no celular, ou o site no PC). Com três no celular, fica só "36 mil". */
