@@ -530,8 +530,9 @@ function Parecidos({ id, title, all }: { id: number; title: string; all: Film[] 
 }
 
 /**
- * Uma nota de fora: logo, nota e, embaixo, quantas avaliações ela tem ("168 mil").
- * O texto completo ("168 mil notas no IMDb") fica no title e no aria-label, para caber tudo numa linha.
+ * Uma nota de fora: logo, nota e, embaixo, quantas avaliações ela tem ("168 mil notas").
+ * A palavra "notas"/"críticas" só aparece quando a pílula tem espaço (ver .sc-w no CSS).
+ * O texto completo também fica no title e no aria-label.
  * Com link, abre o filme no site da nota.
  */
 function ScoreChip({ href, logo, site, hint, value, votes, kind }: {
@@ -549,7 +550,12 @@ function ScoreChip({ href, logo, site, hint, value, votes, kind }: {
       {logo}
       <span className="sc-v">
         <b>{value}</b>
-        {votes ? <span className="sc-n">{compact(votes)}</span> : null}
+        {votes ? (
+          <span className="sc-n">
+            {compact(votes)}
+            <span className="sc-w"> {votes === 1 ? kind.slice(0, -1) : kind}</span>
+          </span>
+        ) : null}
       </span>
     </>
   );
