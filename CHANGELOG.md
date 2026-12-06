@@ -2,6 +2,11 @@
 
 Mudanças de cada versão do Lanterninha, da mais nova para a mais antiga.
 
+## 2.3.2 (dezembro de 2026)
+
+- Notas de fora sempre numa linha só: IMDb, Letterboxd e Rotten Tomatoes, com a quantidade curta embaixo (o texto completo aparece ao segurar ou passar o mouse).
+- O Metacritic saiu da página do filme. Sem Rotten Tomatoes, aparecem só IMDb e Letterboxd.
+
 ## 2.3.1 (dezembro de 2026)
 
 - Notas de fora agora vêm do MDBList: IMDb, Letterboxd e Rotten Tomatoes (ou Metacritic, quando o RT não tiver o filme), com quantas avaliações cada nota tem.
