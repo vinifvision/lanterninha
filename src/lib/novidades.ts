@@ -37,20 +37,20 @@ export const NOVIDADES: {
   botao: string;
   itens: Novidade[];
 } = {
-  id: "2.3.0", // só um nome para saber quem já viu; não aparece na tela
-  titulo: "Novidades da 2.3",
-  subtitulo: "Tudo mais arrumado",
+  id: "2.3.1", // só um nome para saber quem já viu; não aparece na tela
+  titulo: "Novidades da 2.3.1",
+  subtitulo: "Notas de fora mais completas",
   botao: "Bora",
   itens: [
     {
-      icone: "pessoas",
-      titulo: "Avisos mais claros",
-      texto: "O anel dos amigos acende quando tem review nova e apaga assim que você vê.",
+      icone: "grafico",
+      titulo: "Letterboxd na página do filme",
+      texto: "Agora com IMDb, Letterboxd e críticos, e quantas pessoas avaliaram cada nota.",
     },
     {
-      icone: "tempo",
-      titulo: "Data de estreia",
-      texto: "Filme que ainda vai lançar mostra quando estreia. Depois de assistir, é só voltar e dar sua nota.",
+      icone: "porque",
+      titulo: "Nota certa do filme certo",
+      texto: "Corrigimos filmes que mostravam a nota do Rotten Tomatoes de outro filme com o mesmo nome.",
     },
   ],
 };

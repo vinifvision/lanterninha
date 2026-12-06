@@ -2,6 +2,11 @@
 
 Mudanças de cada versão do Lanterninha, da mais nova para a mais antiga.
 
+## 2.3.1 (dezembro de 2026)
+
+- Notas de fora agora vêm do MDBList: IMDb, Letterboxd e Rotten Tomatoes (ou Metacritic, quando o RT não tiver o filme), com quantas avaliações cada nota tem.
+- Corrigida a nota do Rotten Tomatoes que às vezes vinha de outro filme com o mesmo nome (ex.: Pinóquio por Guillermo del Toro).
+
 ## 2.3.0 (dezembro de 2026)
 
 - Avisos mais claros: a bolinha e o anel dos amigos só acendem para o que você ainda não viu.

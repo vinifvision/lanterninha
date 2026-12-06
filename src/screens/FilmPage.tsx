@@ -19,7 +19,7 @@ import { sfx } from "../lib/sfx";
 import { cloud, useCloud } from "../lib/cloud";
 import { posterColor, setTint } from "../lib/color";
 import { films, fkey, isRated, toInfo, useFilms } from "../lib/films";
-import { duration, fd, fmt, LABELS, nFriends, notOutYet } from "../lib/format";
+import { duration, fd, fmt, LABELS, nFriends, notOutYet, nVotes } from "../lib/format";
 import { looksClassic } from "../lib/quiz";
 import type { Film, FilmInfo, FriendRating, MovieDetails } from "../lib/types";
 import { nav } from "../nav";
@@ -529,7 +529,38 @@ function Parecidos({ id, title, all }: { id: number; title: string; all: Film[] 
   );
 }
 
-/** Notas de fora numa linha só: IMDb e Rotten Tomatoes. Só aparece o que existir. */
+/** Uma nota de fora: logo, nota e, embaixo, quantas avaliações ela tem. Com link, abre o filme no site da nota. */
+function ScoreChip({ href, logo, title, value, count }: {
+  href?: string;
+  logo: JSX.Element;
+  title: string;
+  value: string;
+  count?: string;
+}) {
+  const body = (
+    <>
+      {logo}
+      <span className="sc-v">
+        <b>{value}</b>
+        {count && <span className="sc-n">{count}</span>}
+      </span>
+    </>
+  );
+  return href ? (
+    <a className="sc" href={href} target="_blank" rel="noopener noreferrer" title={title}>
+      {body}
+    </a>
+  ) : (
+    <span className="sc" title={title}>
+      {body}
+    </span>
+  );
+}
+
+/**
+ * Notas de fora numa linha só: IMDb (público), Letterboxd (quem gosta de cinema) e Rotten Tomatoes (críticos).
+ * Sem Rotten Tomatoes, o Metacritic (também críticos) ocupa a vaga. Só aparece o que existir.
+ */
 function Scores({ id }: { id?: number }) {
   const { data: ext } = useQuery({
     queryKey: keys.extRatings(id),
@@ -539,46 +570,58 @@ function Scores({ id }: { id?: number }) {
   const one = (n: number) => fmt(Math.round(n * 10) / 10);
   const items: JSX.Element[] = [];
   if (ext?.imdb != null) {
-    const body = (
-      <>
-        <img className="brand-imdb" src="/brands/imdb.png" alt="IMDb" />
-        <b>{one(ext.imdb)}</b>
-      </>
-    );
     items.push(
-      ext.imdbId ? (
-        <a
-          className="sc"
-          key="imdb"
-          href={`https://www.imdb.com/title/${ext.imdbId}/`}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          {body}
-        </a>
-      ) : (
-        <span className="sc" key="imdb">
-          {body}
-        </span>
-      ),
+      <ScoreChip
+        key="imdb"
+        href={ext.imdbId ? `https://www.imdb.com/title/${ext.imdbId}/` : undefined}
+        logo={<img className="brand-imdb" src="/brands/imdb.png" alt="IMDb" />}
+        title="IMDb"
+        value={one(ext.imdb)}
+        count={ext.imdbVotes ? nVotes(ext.imdbVotes, "notas") : undefined}
+      />,
+    );
+  }
+  if (ext?.lb != null) {
+    items.push(
+      <ScoreChip
+        key="lb"
+        href={ext.lbUrl ? `https://letterboxd.com${ext.lbUrl}` : undefined}
+        logo={<img className="brand-lb" src="/brands/letterboxd.png" alt="Letterboxd" />}
+        title="Letterboxd"
+        value={ext.lb.toFixed(1).replace(".", ",")}
+        count={ext.lbVotes ? nVotes(ext.lbVotes, "notas") : undefined}
+      />,
     );
   }
   // Rotten Tomatoes: tomate para 60% ou mais (fresco), mancha verde abaixo disso (podre), como no site deles
   if (ext?.rt != null) {
     const fresh = ext.rt >= 60;
     items.push(
-      <span
-        className="sc"
+      <ScoreChip
         key="rt"
+        href={ext.rtUrl ? `https://www.rottentomatoes.com${ext.rtUrl}` : undefined}
+        logo={
+          <img
+            className="brand-rt"
+            src={fresh ? "/brands/rt-fresh.png" : "/brands/rt-rotten.png"}
+            alt={fresh ? "Rotten Tomatoes, fresco" : "Rotten Tomatoes, podre"}
+          />
+        }
         title={`Rotten Tomatoes: ${fresh ? "fresco" : "podre"}`}
-      >
-        <img
-          className="brand-rt"
-          src={fresh ? "/brands/rt-fresh.png" : "/brands/rt-rotten.png"}
-          alt={fresh ? "Rotten Tomatoes, fresco" : "Rotten Tomatoes, podre"}
-        />
-        <b>{ext.rt}%</b>
-      </span>,
+        value={`${ext.rt}%`}
+        count={ext.rtVotes ? nVotes(ext.rtVotes, "críticas") : undefined}
+      />,
+    );
+  } else if (ext?.mc != null) {
+    items.push(
+      <ScoreChip
+        key="mc"
+        href={ext.mcUrl ? `https://www.metacritic.com/movie${ext.mcUrl}` : undefined}
+        logo={<img className="brand-mc" src="/brands/metacritic.png" alt="Metacritic" />}
+        title="Metacritic"
+        value={String(ext.mc)}
+        count={ext.mcVotes ? nVotes(ext.mcVotes, "críticas") : undefined}
+      />,
     );
   }
   if (!items.length) return null;
