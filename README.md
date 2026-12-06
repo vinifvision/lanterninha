@@ -104,7 +104,8 @@ As chaves ficam só no servidor, configuradas na Vercel, e nunca no código. O f
 | Variável | Onde é usada | Para quê |
 | --- | --- | --- |
 | `TMDB_KEY` | Funções em `api/` | Busca, detalhes, elenco e imagens dos filmes |
-| `OMDB_KEY` | `api/ratings.js` | Notas do IMDb e do Rotten Tomatoes |
+| `MDBLIST_KEY` | `api/ratings.js` | Notas do IMDb, Letterboxd, Rotten Tomatoes e Metacritic, com a quantidade de avaliações |
+| `OMDB_KEY` | `api/ratings.js` | Plano B: só a nota do IMDb, quando o MDBList falha |
 | `SUPABASE_SECRET_KEY` | `api/login.js` | Login pelo nome de usuário |
 
 ## Estrutura

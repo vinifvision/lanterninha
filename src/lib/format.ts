@@ -45,3 +45,11 @@ export const pname = (p?: Pick<Profile, 'display_name' | 'username'> | null) =>
   p ? p.display_name || (p.username ? '@' + p.username : 'Alguém') : 'Alguém';
 export const duration = (min: number) =>
   min ? (Math.floor(min / 60) ? Math.floor(min / 60) + 'h' : '') + pad(min % 60) + 'min' : '';
+
+/** Números grandes do jeito curto: 49, 1,5 mil, 168 mil, 1,2 mi. */
+export const compact = (n: number) =>
+  new Intl.NumberFormat('pt-BR', { notation: 'compact' }).format(n).replace(/\u00a0/g, ' ');
+
+/** Quantidade de avaliações embaixo de uma nota de fora: "168 mil notas", "1 crítica". */
+export const nVotes = (n: number, kind: 'notas' | 'críticas') =>
+  `${compact(n)} ${n === 1 ? kind.slice(0, -1) : kind}`;

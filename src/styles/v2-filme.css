@@ -54,7 +54,7 @@
     transform: translateY(14px) scale(0.96);
   }
 }
-/* Notas de fora (IMDb e Rotten Tomatoes): pílulas discretas, número na fonte normal (Inter) */
+/* Notas de fora (IMDb, Letterboxd e Rotten Tomatoes ou Metacritic): pílulas discretas, número na fonte normal (Inter) */
 .fp2 .scores {
   gap: 10px;
   margin: 16px 0 0;
@@ -84,8 +84,31 @@
 .fp2 .sc .brand-imdb {
   height: 22px;
 }
-.fp2 .sc .brand-rt {
+.fp2 .sc .brand-rt,
+.fp2 .sc .brand-lb,
+.fp2 .sc .brand-mc {
   height: 22px;
+}
+/* As pílulas entram uma depois da outra, subindo de leve */
+.fp2 .sc {
+  animation: scIn 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+.fp2 .sc:nth-child(2) {
+  animation-delay: 0.07s;
+}
+.fp2 .sc:nth-child(3) {
+  animation-delay: 0.14s;
+}
+@keyframes scIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.97);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fp2 .sc {
+    animation: none;
+  }
 }
 
 /* --- Avaliar + três atalhos --- */
