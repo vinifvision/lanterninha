@@ -20,7 +20,7 @@ export type Screen =
   | { k: 'filmGrid'; title: string; em?: string; sub?: string; films: Film[]; friend?: string; group?: 'nota' }
   | { k: 'friends' }
   | { k: 'guide' }
-  | { k: 'quiz'; info: FilmInfo; classic: boolean; rewatch: RatedFilm | null; answers?: number[]; direct?: boolean; help?: boolean }
+  | { k: 'quiz'; info: FilmInfo; classic: boolean; rewatch: RatedFilm | null; answers?: number[]; direct?: boolean; help?: boolean; undo?: { replaced: Film | null } }
   | { k: 'details'; info: FilmInfo; key: string; base: number; classic: boolean; rewatch: RatedFilm | null; replaced: Film | null; answers: number[] }
   | { k: 'result'; info: FilmInfo; key: string; base: number; classic: boolean; rewatch: RatedFilm | null; replaced: Film | null; answers: number[] };
 

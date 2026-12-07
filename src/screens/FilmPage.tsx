@@ -64,6 +64,9 @@ export function FilmPage({ info: raw }: { info: FilmInfo }) {
   const [backdropReady, setBackdropReady] = useState(false);
   const [moreText, setMoreText] = useState(false);
   const [armed, press] = useArmed();
+  // Filme já visto: "Já vi" e "Quero ver" apagariam a data e o ingresso, então pedem um segundo toque
+  const [seenArmed, pressSeen] = useArmed();
+  const [wantArmed, pressWant] = useArmed();
 
   // Fundo da página na cor do pôster; volta ao normal ao sair
   useEffect(() => {
@@ -105,11 +108,13 @@ export function FilmPage({ info: raw }: { info: FilmInfo }) {
   // Filme que ainda não estreou não pode ser avaliado: o botão vira a data de estreia.
   const soon = details && notOutYet(details.release) ? details.release : "";
   const startQuiz = () => nav.startQuiz(info, { classic });
-  const rateAgain = () => rated && nav.startQuiz(info, { classic, rewatch: rated });
+  // Corrige a nota sem mexer na data e no ingresso. Quem reviu o filme liga o "Revi" lá nas estrelas.
+  const rateAgain = () => rated && nav.startQuiz(info, { classic: rated.c });
   const toggle = (st: "seen" | "want") => {
     sfx.tap();
+    if (film?.st === "seen" && !(st === "seen" ? pressSeen() : pressWant())) return;
     if (film && film.st === st) films.remove(film);
-    else films.setStatus(info, st);
+    else films.setStatus(info, st, undefined, true);
   };
   const remove = () => {
     if (press() && film) {
@@ -215,11 +220,11 @@ export function FilmPage({ info: raw }: { info: FilmInfo }) {
             <>
               <button id="awant" aria-pressed={film?.st === "want"} onClick={() => toggle("want")}>
                 <BookmarkIcon />
-                Quero ver
+                {wantArmed ? "Trocar mesmo?" : "Quero ver"}
               </button>
               <button id="aseen" aria-pressed={film?.st === "seen"} disabled={!!soon && film?.st !== "seen"} onClick={() => toggle("seen")}>
                 <EyeIcon />
-                Já vi
+                {seenArmed ? "Tirar mesmo?" : "Já vi"}
               </button>
             </>
           )}

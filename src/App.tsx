@@ -120,6 +120,7 @@ function stackScreen(s: Screen, depth: number) {
           answers={s.answers}
           direct={s.direct}
           help={s.help}
+          undo={s.undo}
         />
       );
     case "details":

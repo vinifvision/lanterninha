@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { nav } from '../nav';
 
 /** Botão de dois toques: o primeiro "arma" (e desarma sozinho depois de um tempo), o segundo confirma. */
 export function useArmed(ms = 3000): [boolean, () => boolean] {
@@ -13,6 +14,24 @@ export function useArmed(ms = 3000): [boolean, () => boolean] {
     return false;
   };
   return [armed, press];
+}
+
+/**
+ * Sair de uma tela sobreposta sem perder o que foi escrito. Vale para o Cancelar e para o voltar do celular:
+ * com mudança, o primeiro toque avisa e o segundo descarta. `inner` trata o voltar antes (ex.: fechar um seletor aberto).
+ */
+export function useLeave(dirty: boolean, discard?: () => void, inner?: () => boolean): [boolean, () => void] {
+  const [armed, press] = useArmed();
+  const leave = () => {
+    if (dirty && !press()) return;
+    discard?.();
+    nav.close();
+  };
+  useEffect(() => {
+    nav.setOverlayBackHandler(() => { if (!inner?.()) leave(); return true; });
+    return () => nav.setOverlayBackHandler(null);
+  });
+  return [armed, leave];
 }
 
 /**

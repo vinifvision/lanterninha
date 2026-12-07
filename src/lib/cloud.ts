@@ -2,6 +2,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { useSyncExternalStore } from 'react';
 import { API_BASE, isNativeApp, SITE_URL, SUPABASE_KEY, SUPABASE_URL } from './config';
+import { drafts } from './draft';
 import { cleanFilm, fhash, films, fkey, isRated } from './films';
 import { pastDate, pname, POSTER_PATH, UUID } from './format';
 import type { CineTag, Film, FilmInfo, FriendRating, Friends, Profile, RatedFilm, Rec, TagStatus, TopItem } from './types';
@@ -117,7 +118,7 @@ async function pull(): Promise<void> {
   busy = true; setSync('busy');
   try {
     let hist = films.all;
-    if (owner && owner !== user.id) { hist = []; synced = {}; }
+    if (owner && owner !== user.id) { hist = []; synced = {}; drafts.clearAll(); }
     owner = user.id;
     const remote: Record<string, unknown> = {};
     for (let from = 0; ; from += 1000) {
@@ -445,6 +446,7 @@ export const cloud = {
     await sb.auth.signOut();
     synced = {}; owner = null; keep();
     films.replaceAll([]);
+    drafts.clearAll();
     return '';
   },
 

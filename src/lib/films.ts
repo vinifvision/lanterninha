@@ -107,17 +107,20 @@ export const films = {
     return replaced;
   },
 
-  /** Desfaz um `putRated` (quando a pessoa volta da tela do resultado). */
-  undoRated(entry: Film, replaced: Film | null) {
-    hist = hist.filter((h) => h !== entry);
+  /** Desfaz um `putRated` (a pessoa cancelou a avaliação). Acha pela chave: a sincronização pode ter trocado o registro. */
+  undoRated(entry: FilmInfo, replaced: Film | null) {
+    const k = fkey(entry);
+    hist = hist.filter((h) => fkey(h) !== k);
     if (replaced) hist.unshift(replaced);
     films.save();
   },
 
-  /** Cria ou atualiza um filme sem nota. Nunca rebaixa um filme já avaliado. */
-  setStatus(info: FilmInfo, st: FilmState, by?: string): Film {
+  /** Cria ou atualiza um filme sem nota. Nunca rebaixa um filme já avaliado.
+   *  Filme já visto fica como está (data, ingresso). Só volta para "Quero ver" com `unsee`, depois de a pessoa confirmar. */
+  setStatus(info: FilmInfo, st: FilmState, by?: string, unsee = false): Film {
     const cur = films.find(info);
     if (cur && !cur.st) return cur;
+    if (cur?.st === 'seen' && (st === 'seen' || !unsee)) return cur;
     const e: Film = { t: info.t, st, c: false, ts: Date.now() };
     if (info.id) { e.id = info.id; if (info.y) e.y = info.y; if (info.o) e.o = info.o; if (info.img) e.img = info.img; }
     if (st === 'seen') e.d = cur?.d || today();
