@@ -1,6 +1,6 @@
 // Aba Início (v2): "Pra você" diz o porquê de cada sugestão; "Amigos" é o diário dos amigos, com o Palpite.
 // Os dados dos amigos vêm da central (lib/query.ts): voltar ao Início mostra na hora e atualiza por trás.
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { keepPreviousData, useQueries, useQuery } from '@tanstack/react-query';
 import { Avatar } from '../components/ui/Avatar';
 import { heroMotion } from '../lib/gesture';
@@ -175,6 +175,19 @@ function HeroDeck({ picks }: { picks: FriendRating[][] }) {
   const track = useRef<HTMLDivElement>(null);
   const calm = useRef(typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches).current;
   const n = picks.length;
+  const touching = useRef(false);
+  const lift = useRef(0); // espera depois de soltar o dedo
+  const jump = useRef(-1); // filme para onde uma bolinha está levando (-1 = nenhum)
+  useEffect(() => () => clearTimeout(lift.current), []);
+
+  /** Um filme por vez: só o filme da frente e os vizinhos têm ímã, então nem o deslize mais forte passa do próximo.
+   *  (O scroll-snap-stop do CSS deveria bastar, mas no celular um deslize forte pulava vários.) */
+  const magnets = (on: (i: number) => boolean) => {
+    track.current?.querySelectorAll<HTMLElement>('.v2herosnap').forEach((m, i) => {
+      const v = on(i) ? '' : 'none';
+      if (m.style.scrollSnapAlign !== v) m.style.scrollSnapAlign = v;
+    });
+  };
 
   const paint = () => {
     const el = track.current;
@@ -197,20 +210,39 @@ function HeroDeck({ picks }: { picks: FriendRating[][] }) {
       bgs[i].style.opacity = String(bg);
       bgs[i].style.visibility = bg && !covered ? '' : 'hidden';
     });
-    setAt(Math.round(pos));
+    const near = Math.round(pos);
+    setAt(near);
+    // Os ímãs só mudam quando o cartão chega num filme, sem dedo na tela
+    if (!touching.current && Math.abs(pos - near) < 0.03 && (jump.current < 0 || jump.current === near)) {
+      jump.current = -1;
+      magnets((i) => Math.abs(i - near) <= 1);
+    }
   };
   useLayoutEffect(paint); // a lista de filmes pode mudar com a tela aberta
 
+  const touch = () => { clearTimeout(lift.current); touching.current = true; jump.current = -1; };
+  const release = (e: React.TouchEvent) => {
+    if (e.touches.length) return;
+    clearTimeout(lift.current);
+    // Um instante a mais: o navegador escolhe onde parar com os ímãs de antes do deslize
+    lift.current = window.setTimeout(() => { touching.current = false; paint(); }, 120);
+  };
+
   const go = (i: number) => {
-    const el = track.current;
-    if (!el) return;
+    if (i === at) return;
     sfx.tap();
-    el.scrollTo({ left: ((el.scrollWidth - el.clientWidth) * i) / (n - 1), behavior: calm ? 'auto' : 'smooth' });
+    jump.current = i;
+    magnets(() => true); // a bolinha pode ir longe: liga todos e espera o navegador perceber
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const el = track.current;
+      if (!el || jump.current !== i) return;
+      el.scrollTo({ left: ((el.scrollWidth - el.clientWidth) * i) / (n - 1), behavior: calm ? 'auto' : 'smooth' });
+    }));
   };
 
   return (
     <section className="v2hero" aria-label="Seus amigos amaram">
-      <div className="v2herotrack" ref={track} onScroll={paint}>
+      <div className="v2herotrack" ref={track} onScroll={paint} onTouchStart={touch} onTouchEnd={release} onTouchCancel={release}>
         <div className="v2herorail" style={{ width: `${n * 100}%` }}>
           <div className="v2herostage" style={{ width: `${100 / n}%` }}>
             {picks.map(([{ f }]) => (
@@ -237,7 +269,7 @@ function HeroDeck({ picks }: { picks: FriendRating[][] }) {
             })}
           </div>
           {/* Os pontos onde o ímã para: um por filme */}
-          {picks.map(([{ f }], i) => <i className="v2herosnap" key={fkey(f)} aria-hidden="true" style={{ left: `${(i * 100) / n}%`, width: `${100 / n}%` }} />)}
+          {picks.map((_, i) => <i className="v2herosnap" key={i} aria-hidden="true" style={{ left: `${(i * 100) / n}%`, width: `${100 / n}%` }} />)}
         </div>
       </div>
       {n > 1 && (
