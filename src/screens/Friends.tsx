@@ -1,6 +1,8 @@
 // Amigos: pedidos de amizade, a lista de amigos e o botão de adicionar. Abre pelo perfil.
 import { useState } from "react";
 import { FriendRow } from "../components/FriendRow";
+import { SentRequest } from "../components/SentRequest";
+import { Button } from "../components/ui/Button";
 import { cloud, useCloud } from "../lib/cloud";
 import { nav } from "../nav";
 
@@ -17,12 +19,12 @@ export function Friends() {
   const empty = !friends.list.length && !friends.outgoing.length;
   return (
     <div className="screen v2diary">
-      <div className="v2dflt">
-        <button className="v2chip" id="fadd" onClick={() => nav.open({ k: "addFriend" })}>
+      <div className="v2dtop">
+        <h1 className="v2dh">Amigos</h1>
+        <Button size="sm" variant="secondary" id="fadd" onClick={() => nav.open({ k: "addFriend" })}>
           Adicionar
-        </button>
+        </Button>
       </div>
-      <h1 className="v2dh">Amigos</h1>
 
       {friends.incoming.length > 0 && (
         <section className="v2month">
@@ -37,22 +39,23 @@ export function Friends() {
                 p={p}
                 right={
                   <>
-                    <button
-                      className="mini"
+                    <Button
+                      size="sm"
                       data-ok={p.id}
                       disabled={busy === p.id}
                       onClick={() => void act(cloud.acceptFriend, p.id!)}
                     >
                       Aceitar
-                    </button>
-                    <button
-                      className="mini no"
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="secondary"
                       data-no={p.id}
                       disabled={busy === p.id}
                       onClick={() => void act(cloud.removeFriend, p.id!)}
                     >
                       Recusar
-                    </button>
+                    </Button>
                   </>
                 }
               />
@@ -74,7 +77,7 @@ export function Friends() {
             <FriendRow key={p.id} p={p} right={<i>›</i>} onClick={() => nav.push({ k: "friend", id: p.id! })} />
           ))}
           {friends.outgoing.map((p) => (
-            <FriendRow key={p.id} p={p} right={<i>Pedido enviado</i>} />
+            <SentRequest key={p.id} p={p} onResult={setErr} />
           ))}
         </div>
       </section>

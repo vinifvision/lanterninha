@@ -1,7 +1,7 @@
 // Tela "Novidades": comemora uma versão nova. O conteúdo vem de src/lib/novidades.ts
 // (para a próxima versão, mude só a lista lá).
 import { useState, type CSSProperties } from 'react';
-import { Button } from '../components/Button';
+import { Button } from '../components/ui/Button';
 import { Overlay } from '../components/Overlay';
 import { NOVIDADES, type NovIcone } from '../lib/novidades';
 import { sfx } from '../lib/sfx';

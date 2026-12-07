@@ -3,7 +3,9 @@
 // Serve para qualquer filme, esteja ou não na lista de quem está olhando.
 import { useEffect, useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { Avatar } from "../components/Avatar";
+import { Avatar } from "../components/ui/Avatar";
+import { Card } from "../components/ui/Card";
+import { PersonLink, TapCard } from "../components/ui/Links";
 import { DiscoverRow } from "../components/DiscoverRow";
 import { useArmed } from "../components/hooks";
 import { BookmarkIcon, PlayIcon, SendIcon, ShareIcon, StarIcon } from "../components/icons";
@@ -19,7 +21,7 @@ import { sfx } from "../lib/sfx";
 import { cloud, useCloud } from "../lib/cloud";
 import { posterColor, setTint } from "../lib/color";
 import { films, fkey, isRated, toInfo, useFilms } from "../lib/films";
-import { compact, duration, fd, fmt, LABELS, nFriends, notOutYet, nVotes } from "../lib/format";
+import { compact, duration, fd, fmt, LABELS, nFriends, notOutYet, nVotes, pname } from "../lib/format";
 import { looksClassic } from "../lib/quiz";
 import type { Film, FilmInfo, FriendRating, MovieDetails } from "../lib/types";
 import { nav } from "../nav";
@@ -230,7 +232,7 @@ export function FilmPage({ info: raw }: { info: FilmInfo }) {
           )}
           {trailer}
         </div>
-        {film?.st === "want" && film.by && <p className="byline2">Indicado por {film.by}</p>}
+        {film?.st === "want" && film.by && <p className="byline2">Indicado por <PersonLink id={account.friends.list.find((p) => pname(p) === film.by)?.id}>{film.by}</PersonLink></p>}
       </div>
 
       {rated && (
@@ -335,7 +337,7 @@ export function FilmPage({ info: raw }: { info: FilmInfo }) {
         </div>
       )}
 
-      {info.id ? <Parecidos id={info.id} title={info.t} all={all} /> : null}
+      {info.id ? <Parecidos id={info.id} film={info} all={all} /> : null}
 
       {/* Créditos de onde vêm os dados de streaming: ficam no fim, depois dos Parecidos */}
       {details && anyProvider && (
@@ -475,17 +477,18 @@ function Disse({ crowd, info }: { crowd: FriendRating[]; info: FilmInfo }) {
       </div>
       <div className="dsays">
         {withText.slice(0, 2).map((r) => (
-          <button
+          <TapCard
             className="dsay"
             key={r.p.id}
+            label={`Ler a review de ${pname(r.p)}`}
             onClick={() => nav.open({ k: "reviews", info, focusId: r.p.id })}
           >
             <span className="who">
-              <Avatar p={r.p} />
+              <PersonLink id={r.p.id} label={`Perfil de ${pname(r.p)}`} className="lnpic"><Avatar p={r.p} /></PersonLink>
               <span>{star(r.f.s)}</span>
             </span>
             {r.f.sp && !seen ? <p className="spq">Review com spoiler. Toque para ler</p> : <p>“{r.f.note}”</p>}
-          </button>
+          </TapCard>
         ))}
       </div>
     </section>
@@ -503,7 +506,7 @@ function CastCard({ info }: { info: FilmInfo }) {
     staleTime: 60 * 60_000,
   });
   return (
-    <button className="ecard" id="crd" onClick={() => nav.push({ k: "credits", info })}>
+    <Card className="ecard" onClick={() => nav.push({ k: "credits", info })}>
       {cast && cast.length > 0 && (
         <span className="faces" aria-hidden="true">
           {cast.map((p) =>
@@ -520,16 +523,16 @@ function CastCard({ info }: { info: FilmInfo }) {
         <small>Quem fez esse filme acontecer</small>
       </span>
       <span className="go" aria-hidden="true">›</span>
-    </button>
+    </Card>
   );
 }
 
 /** "Parecidos": fileira de filmes recomendados pelo TMDB a partir deste. Última seção da página; some se não houver nenhum. No "Ver todos", o título leva o nome do filme. */
-function Parecidos({ id, title, all }: { id: number; title: string; all: Film[] }) {
+function Parecidos({ id, film, all }: { id: number; film: FilmInfo; all: Film[] }) {
   const mine = new Map(all.map((h) => [fkey(h), h] as const));
   return (
     <div className="fpsim">
-      <DiscoverRow title="Parecidos" list="similar" id={id} mine={mine} full={{ title: "Parecidos com", em: title }} />
+      <DiscoverRow title="Parecidos" list="similar" id={id} mine={mine} film={film} full={{ title: "Parecidos com", em: film.t }} />
     </div>
   );
 }

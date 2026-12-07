@@ -7,7 +7,7 @@ import { useCloud } from '../lib/cloud';
 import { films } from '../lib/films';
 import { pname } from '../lib/format';
 import type { Film, Profile } from '../lib/types';
-import { Avatar } from './Avatar';
+import { Avatar } from './ui/Avatar';
 
 const first = (p: Profile) => pname(p).split(' ')[0];
 

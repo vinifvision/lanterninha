@@ -3,7 +3,7 @@
 // O botão de grade mostra a fila inteira, com busca. As indicações dos amigos ficam embaixo.
 import { useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Avatar } from '../components/Avatar';
+import { Avatar } from '../components/ui/Avatar';
 import { FilmCard } from '../components/FilmCard';
 import { Poster } from '../components/Poster';
 import { useAsync } from '../components/hooks';
@@ -15,6 +15,8 @@ import { keys } from '../lib/keys';
 import { sfx } from '../lib/sfx';
 import type { Film } from '../lib/types';
 import { nav } from '../nav';
+import { Button } from '../components/ui/Button';
+import { FilmLink, PersonLink } from '../components/ui/Links';
 
 // Busca, modo grade e os filmes passados ("Agora não") ficam guardados enquanto a pessoa passeia pelo app.
 const view = { q: '', grid: false, skipped: [] as string[] };
@@ -133,7 +135,7 @@ export function Library() {
       {queue.length === 0 ? (
         <div className="v2qvempty">
           <p className="empty">{EMPTY}</p>
-          <button className="btn btn-sec" onClick={() => nav.tab('search')}>Buscar filmes</button>
+          <Button variant="secondary" onClick={() => nav.tab('search')}>Buscar filmes</Button>
         </div>
       ) : grid ? (
         <>
@@ -189,7 +191,7 @@ export function Library() {
             <button className="v2act" aria-label="Agora não, passar para o próximo" disabled={deck.length < 2} onClick={() => next('l')}>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
             </button>
-            <button className="btn btn-primary" onClick={() => top && nav.openFilm(top)}>Ver hoje</button>
+            <Button onClick={() => top && nav.openFilm(top)}>Ver hoje</Button>
             <button className="v2act" aria-label={soon ? 'Ainda não estreou' : 'Já vi esse'} disabled={!!soon} onClick={() => next('seen')}>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
             </button>
@@ -202,14 +204,14 @@ export function Library() {
           <div className="sech"><h3>Indicações para você</h3></div>
           {recs.map((r) => (
             <div className="rcd" key={r.id}>
-              {r.film.img ? <Poster img={r.film.img} title="" fallback={false} /> : <div className="noimg" />}
+              <FilmLink film={r.film} className="lnpic">{r.film.img ? <Poster img={r.film.img} title="" fallback={false} /> : <span className="noimg" />}</FilmLink>
               <div>
-                <b>{r.film.t}</b>
-                <small>de {pname(r.p)}{r.film.y ? ', ' + r.film.y : ''}</small>
+                <b><FilmLink film={r.film}>{r.film.t}</FilmLink></b>
+                <small>de <PersonLink id={r.p.id}>{pname(r.p)}</PersonLink>{r.film.y ? ', ' + r.film.y : ''}</small>
                 {r.note && <p>“{r.note}”</p>}
                 <div className="row2">
-                  <button className="mini" data-ra onClick={() => { films.setStatus(r.film, 'want', pname(r.p)); void cloud.dropRec(r.id); }}>Quero ver</button>
-                  <button className="mini no" data-rd onClick={() => void cloud.dropRec(r.id)}>Dispensar</button>
+                  <Button size="sm" onClick={() => { films.setStatus(r.film, 'want', pname(r.p)); void cloud.dropRec(r.id); }}>Quero ver</Button>
+                  <Button size="sm" variant="secondary" onClick={() => void cloud.dropRec(r.id)}>Dispensar</Button>
                 </div>
               </div>
             </div>

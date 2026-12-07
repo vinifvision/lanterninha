@@ -5,16 +5,17 @@
 import { useEffect, useRef } from 'react';
 import { ChipMenu } from '../components/ChipMenu';
 import { useQuery } from '@tanstack/react-query';
-import { Poster } from '../components/Poster';
+import { ChipRow, Chip } from '../components/ui/Chip';
+import { PosterCell, PosterGrid } from '../components/ui/PosterGrid';
 import { cloud, useCloud } from '../lib/cloud';
 import { fkey, isRated, useFilms } from '../lib/films';
-import { fmt, pname } from '../lib/format';
+import { decade, decadeName, fmt, pname } from '../lib/format';
 import { keys } from '../lib/keys';
 import type { Film } from '../lib/types';
 import { nav, scroller, useKept } from '../nav';
 import { byDiary } from './Diary';
 
-type Show = 'all' | 'rated' | 'seen' | 'unseen';
+type Show = 'all' | 'seen' | 'unseen';
 type Sort = 'recent' | 'nota' | 'agree' | 'fight';
 
 /** Quantos pôsteres entram de cada vez. */
@@ -23,12 +24,8 @@ const STEP = 60;
 /** Texto sem acento e em minúsculas, para a busca achar "acao" em "Ação". */
 const fold = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
-/** Década do lançamento: "1994" → "1990". */
-const decade = (h: Film) => (/^\d{4}/.test(h.y || '') ? h.y!.slice(0, 3) + '0' : '');
-const decadeName = (d: string) => (+d < 2000 ? `Anos ${d.slice(2)}` : `Anos ${d}`);
-
-/** Abre o filme: com nota, a review dele (mesmo que seja só a nota); sem nota, a página do filme. */
-export function openFriendFilm(id: string, h: Film) {
+/** Abre a review do amigo para um filme. Sem nota, não há review: abre a página do filme. */
+export function openFriendReview(id: string, h: Film) {
   const { friends } = cloud.state;
   const p = friends.list.find((x) => x.id === id);
   if (p && isRated(h)) nav.open({ k: 'reviews', info: h, focusId: id, known: { p, f: h } });
@@ -60,12 +57,12 @@ export function FriendFilms({ id, only }: { id: string; only?: 'unseen' }) {
   };
 
   const scores = [...new Set(all.filter(isRated).map((h) => h.s))].sort((a, b) => b - a);
-  const decades = [...new Set(all.map(decade).filter(Boolean))].sort((a, b) => +b - +a);
+  const decades = [...new Set(all.map((h) => decade(h.y)).filter(Boolean))].sort((a, b) => +b - +a);
   const term = fold(q.trim());
   const list = all.filter((h) =>
-    (show === 'all' || (show === 'rated' ? isRated(h) : show === 'seen' ? !isRated(h) : !mineOf(h))) &&
+    (show === 'all' || (show === 'seen' ? !isRated(h) : !mineOf(h))) &&
     (!nota || (isRated(h) && String(h.s) === nota)) &&
-    (!dec || decade(h) === dec) &&
+    (!dec || decade(h.y) === dec) &&
     (!term || fold(h.t).includes(term) || fold(h.o || '').includes(term)));
   if (sort === 'nota') list.sort((a, b) => (isRated(b) ? b.s : -1) - (isRated(a) ? a.s : -1) || byDiary(a, b));
   else if (sort === 'fight') list.sort((a, b) => gap(b) - gap(a) || byDiary(a, b));
@@ -94,7 +91,7 @@ export function FriendFilms({ id, only }: { id: string; only?: 'unseen' }) {
   /** Trocar um filtro volta para os primeiros 60. */
   const pick = <T,>(set: (v: T) => void) => (v: T) => { set(v); setLimit(STEP); };
   const chip = (v: Show, label: string) => (
-    <button role="tab" aria-selected={show === v} className={show === v ? 'on' : ''} onClick={() => pick(setShow)(v)}>{label}</button>
+    <Chip on={show === v} onClick={() => pick(setShow)(v)}>{label}</Chip>
   );
   const rated = all.filter(isRated).length;
   const both = all.some((h) => gap(h) >= 0);
@@ -110,25 +107,16 @@ export function FriendFilms({ id, only }: { id: string; only?: 'unseen' }) {
     const m = mineOf(h);
     const same = isRated(h) && isRated(m) && m.s === h.s;
     return (
-      <button
-        key={fkey(h)} className={`v2dcell${i < 16 ? ' in' : ''}`}
-        style={i < 16 ? { animationDelay: `${i * 22}ms` } : undefined} onClick={() => openFriendFilm(id, h)}
-      >
-        <span className="v2dcpos">
-          <Poster img={h.img} title={h.t} />
-          {m && (
-            <i className={`v2ffme${same ? ' eq' : ''}`} aria-label={isRated(m) ? `Sua nota: ${fmt(m.s)}` : 'Você viu'}>
-              {isRated(m) ? <>Você <b>★ {fmt(m.s)}</b></> : 'Você viu'}
-            </i>
-          )}
-        </span>
-        <small className="v2dcnote">
-          {isRated(h) ? '★ ' + fmt(h.s) : <span className="v2ffseen">Já vi</span>}
-          {(h.note || '').trim() && (
-            <svg viewBox="0 0 24 24" aria-label="Tem review"><path d="M5 5h14v10H9l-4 4z" /></svg>
-          )}
-        </small>
-      </button>
+      <PosterCell
+        key={fkey(h)} img={h.img} title={h.t} index={i} onClick={() => nav.openFilm(h)}
+        note={isRated(h) ? h.s : null} label="Já vi"
+        badge={m && (
+          <i className={`v2ffme${same ? ' eq' : ''}`} aria-label={isRated(m) ? `Sua nota: ${fmt(m.s)}` : 'Você viu'}>
+            {isRated(m) ? <>Você <b>★ {fmt(m.s)}</b></> : 'Você viu'}
+          </i>
+        )}
+        review={!!h.note} onReview={() => openFriendReview(id, h)}
+      />
     );
   };
 
@@ -138,14 +126,23 @@ export function FriendFilms({ id, only }: { id: string; only?: 'unseen' }) {
       {films && all.length > 0 && (
         <p className="v2ffsub">{all.length} {all.length === 1 ? 'visto' : 'vistos'}, {rated} com nota</p>
       )}
-      <div className="v2chips" role="tablist">
+      {all.length > 0 && (
+        <div className="v2find">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+          <input
+            type="search" aria-label="Buscar" maxLength={80} value={q} placeholder={`Buscar nos filmes de ${first}`}
+            autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="search" onChange={(e) => pick(setQ)(e.target.value)}
+          />
+          {q && <button type="button" className="v2clr" aria-label="Apagar" onClick={() => pick(setQ)('')}>✕</button>}
+        </div>
+      )}
+      <ChipRow label="Mostrar">
         {chip('all', 'Todos')}
-        {chip('rated', 'Com nota')}
         {chip('seen', 'Só viu')}
         {chip('unseen', 'Você não viu')}
-      </div>
+      </ChipRow>
       {all.length > 0 && (
-        <div className="v2dflt">
+        <ChipRow label="Filtros" kind="group">
           {scores.length > 0 && show !== 'seen' && (
             <ChipMenu
               label="Nota" value={nota} onChange={pick(setNota)} chip="Nota"
@@ -154,7 +151,7 @@ export function FriendFilms({ id, only }: { id: string; only?: 'unseen' }) {
           )}
           {decades.length > 1 && (
             <ChipMenu
-              label="Década" value={dec} onChange={pick(setDec)} chip="Década"
+              label="Década do filme" value={dec} onChange={pick(setDec)} chip="Década"
               options={[{ value: '', label: 'Todas as décadas' }, ...decades.map((d) => ({ value: d, label: decadeName(d) }))]}
             />
           )}
@@ -169,22 +166,12 @@ export function FriendFilms({ id, only }: { id: string; only?: 'unseen' }) {
               ] : []),
             ]}
           />
-        </div>
-      )}
-      {all.length > 0 && (
-        <div className="v2find">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
-          <input
-            type="search" aria-label="Buscar" maxLength={80} value={q} placeholder={`Buscar nos filmes de ${first}`}
-            autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="search" onChange={(e) => pick(setQ)(e.target.value)}
-          />
-          {q && <button type="button" className="v2clr" aria-label="Apagar" onClick={() => pick(setQ)('')}>✕</button>}
-        </div>
+        </ChipRow>
       )}
       {films === undefined && <p className="empty">Carregando os filmes…</p>}
       {films === null && <p className="empty">Não consegui carregar os filmes agora.</p>}
       {films && list.length === 0 && <p className="empty">{empty}</p>}
-      <div className="v2ffgrid">{list.slice(0, limit).map(cell)}</div>
+      <PosterGrid>{list.slice(0, limit).map(cell)}</PosterGrid>
       {more && <div ref={end} className="v2ffend" aria-hidden="true" />}
     </div>
   );

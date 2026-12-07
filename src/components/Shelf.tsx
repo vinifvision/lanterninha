@@ -2,16 +2,17 @@
 // Base de todas as fileiras do app (Na sua fila, Porque você amou, Em alta, Parecidos): mudou aqui, muda em todas.
 import type { ReactNode } from 'react';
 import { sfx } from '../lib/sfx';
+import type { FilmInfo } from '../lib/types';
 import { ListTitle } from '../screens/FullList';
 
 /** onAll: para onde o "Ver todos" leva. Sem ele (ex.: enquanto carrega), os dois botões ficam escondidos. */
-export function Shelf({ title, em, onAll, children }: { title: string; em?: string; onAll?: () => void; children: ReactNode }) {
+export function Shelf({ title, em, film, onAll, children }: { title: string; em?: string; film?: FilmInfo; onAll?: () => void; children: ReactNode }) {
   const label = `Ver todos: ${em ? title + ' ' + em : title}`;
   const all = onAll && (() => { sfx.tap(); onAll(); });
   return (
     <section className="hsec">
       <div className="v2h">
-        <ListTitle title={title} em={em} />
+        <ListTitle title={title} em={em} film={film} />
         {all && <button onClick={all} aria-label={label}>Ver todos</button>}
       </div>
       <div className="hrow">

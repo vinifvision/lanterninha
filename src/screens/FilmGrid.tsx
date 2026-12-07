@@ -1,12 +1,11 @@
 // Grade simples de filmes com título (ex.: "Março de 2026", "★ 4 em 2026"). Abre pelas estatísticas do ano.
 // Com group "nota", os filmes vêm separados por nota, da maior para a menor.
-import { Poster } from '../components/Poster';
+import { PosterCell, PosterGrid } from '../components/ui/PosterGrid';
 import { fkey, isRated } from '../lib/films';
 import { fmt } from '../lib/format';
 import { NOTES } from '../lib/stats';
 import type { Film } from '../lib/types';
 import { nav } from '../nav';
-import { openFriendFilm } from './FriendFilms';
 
 interface Props {
   title: string;
@@ -15,29 +14,23 @@ interface Props {
   /** Legenda embaixo do título (padrão: "N filmes") */
   sub?: string;
   films: Film[];
-  /** Amigo dono dos filmes (tocar abre a nota dele) */
-  friend?: string;
   group?: 'nota';
 }
 
 const count = (n: number) => `${n} ${n === 1 ? 'filme' : 'filmes'}`;
 
-export function FilmGrid({ title, em, sub, films, friend, group }: Props) {
-  const open = (h: Film) => (friend ? openFriendFilm(friend, h) : nav.openFilm(h));
+export function FilmGrid({ title, em, sub, films, group }: Props) {
   const at = em ? title.indexOf(em) : -1;
 
   const grid = (list: Film[]) => (
-    <div className="v2ffgrid">
+    <PosterGrid>
       {list.map((h, i) => (
-        <button
-          key={fkey(h)} className={`v2dcell${i < 16 ? ' in' : ''}`}
-          style={i < 16 ? { animationDelay: `${i * 22}ms` } : undefined} onClick={() => open(h)}
-        >
-          <span className="v2dcpos"><Poster img={h.img} title={h.t} /></span>
-          <small className="v2dcnote">{isRated(h) ? '★ ' + fmt(h.s) : 'Já vi'}</small>
-        </button>
+        <PosterCell
+          key={fkey(h)} img={h.img} title={h.t} index={i} onClick={() => nav.openFilm(h)}
+          note={isRated(h) ? h.s : null} label="Já vi"
+        />
       ))}
-    </div>
+    </PosterGrid>
   );
 
   return (

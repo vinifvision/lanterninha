@@ -38,6 +38,10 @@ export const pastDate = (iso: unknown): string | undefined => {
 /** O filme ainda não estreou: a data de estreia (AAAA-MM-DD) é depois de hoje. Sem data, conta como lançado. */
 export const notOutYet = (release?: string): boolean =>
   typeof release === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(release) && release > today();
+/** Década do lançamento pelo ano do filme: "1994" → "1990". Vazio se não tiver ano. */
+export const decade = (year?: string) => (/^\d{4}/.test(year || '') ? year!.slice(0, 3) + '0' : '');
+/** "1990" → "Anos 90"; "2010" → "Anos 2010" */
+export const decadeName = (d: string) => (+d < 2000 ? `Anos ${d.slice(2)}` : `Anos ${d}`);
 /** AAAA-MM-DD → DD/MM/AAAA */
 export const fd = (iso?: string) => (iso ? iso.split('-').reverse().join('/') : '');
 export const nFriends = (n: number) => `${n} ${n === 1 ? 'amigo' : 'amigos'}`;

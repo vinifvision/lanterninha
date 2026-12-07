@@ -1,8 +1,10 @@
 // Aba Você: entrar ou criar conta; depois, o perfil com Top 4, Seu ano, visto recentemente e os atalhos (Diário, Reviews, Só vi, Amigos).
 import { useEffect, useState } from "react";
-import { Avatar } from "../components/Avatar";
+import { Avatar } from "../components/ui/Avatar";
+import { Button } from "../components/ui/Button";
 import { Banner } from "../components/Banner";
 import { useAsync } from "../components/hooks";
+import { ReviewIcon } from "../components/icons";
 import { Poster } from "../components/Poster";
 import { Since } from "../components/Since";
 import { movieDetails } from "../lib/api";
@@ -148,9 +150,9 @@ function AuthForm() {
               uma senha nova.
             </p>
             {emailInput}
-            <button className="cta" id="ago" type="submit" disabled={busy}>
+            <Button block id="ago" type="submit" disabled={busy}>
               Enviar link
-            </button>
+            </Button>
           </form>
         )}
         {message}
@@ -184,9 +186,9 @@ function AuthForm() {
           value={pw}
           onChange={(e) => setPw(e.target.value)}
         />
-        <button className="cta" id="ago" type="submit" disabled={busy}>
+        <Button block id="ago" type="submit" disabled={busy}>
           Entrar
-        </button>
+        </Button>
       </form>
       {message}
       <button className="lnk" id="forgot" onClick={() => go("reset")}>
@@ -215,7 +217,7 @@ function Account() {
     const f = pr.top4[i];
     if (!f) return nav.open({ k: "editProfile" });
     const h = all.find((x) => fkey(x) === fkey(f));
-    if (h) nav.openFilm(h);
+    nav.openFilm(h || f);
   };
   const diary = () => nav.push({ k: "diary" });
   const openFriends = () => nav.push({ k: "friends" });
@@ -226,9 +228,9 @@ function Account() {
         <div className="v2pfrow">
           <Avatar p={pr} />
           {account.extended && (
-            <button className="v2pill" id="ped" onClick={() => nav.open({ k: "editProfile" })}>
+            <Button variant="secondary" size="sm" id="ped" onClick={() => nav.open({ k: "editProfile" })}>
               Editar perfil
-            </button>
+            </Button>
           )}
         </div>
         <h1 className="v2pfname">{name}</h1>
@@ -274,7 +276,7 @@ function Account() {
             {recent.map((h) => (
               <button key={fkey(h)} onClick={() => nav.openFilm(h)}>
                 <span className="v2rpos"><Poster img={h.img} title={h.t} /></span>
-                <small>{isRated(h) ? "★ " + fmt(h.s) : "Já vi"}</small>
+                <small>{isRated(h) ? "★ " + fmt(h.s) : "Já vi"}{h.note && <ReviewIcon />}</small>
               </button>
             ))}
           </div>

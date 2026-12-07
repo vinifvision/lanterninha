@@ -348,8 +348,11 @@ button.v2year:active {
   font-size: 13px;
   color: var(--muted);
 }
-.v2ygrp .v2ffgrid {
-  margin-top: 12px;
+.v2ffsub + .ui-pgrid {
+  margin: 16px 0 24px;
+}
+.v2ygrp .ui-pgrid {
+  margin: 12px 0 24px;
 }
 .v2dh em {
   font-style: normal;
@@ -788,6 +791,7 @@ button.v2ygoal:active {
   margin: 18px -18px 0;
   padding: 0 18px 2px;
   overflow-x: auto;
+  overscroll-behavior-x: contain;
   scrollbar-width: none;
 }
 .v2ymiles::-webkit-scrollbar {

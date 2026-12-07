@@ -3,32 +3,33 @@
 // Review com spoiler de filme que você não viu fica escondida até abrir.
 import { useQuery } from '@tanstack/react-query';
 import { Poster } from '../components/Poster';
+import { FilmLink, TapCard } from '../components/ui/Links';
 import { cloud, useCloud } from '../lib/cloud';
 import { fkey, isRated, useFilms } from '../lib/films';
 import { fmt, MONTHS, pname } from '../lib/format';
 import { keys } from '../lib/keys';
 import type { Film } from '../lib/types';
-import { openFriendFilm } from './FriendFilms';
+import { openFriendReview } from './FriendFilms';
 import { byDiary } from './Diary';
 import { withReview } from './MyReviews';
 
 const when = (d?: string) => (d ? `${+d.slice(8, 10)} de ${MONTHS[+d.slice(5, 7) - 1].toLowerCase()} de ${d.slice(0, 4)}` : '');
 
-/** Um cartão de review do amigo. `seen` = você já viu o filme (aí o spoiler aparece direto). */
+/** Um cartão de review do amigo: pôster e nome abrem o filme, o resto abre a review. `seen` = você já viu o filme (aí o spoiler aparece direto). */
 export function ReviewCard({ id, h, seen }: { id: string; h: Film; seen: boolean }) {
   const hide = !!h.sp && !seen;
   return (
-    <button className="v2rev" onClick={() => openFriendFilm(id, h)}>
-      <span className="v2dpos"><Poster img={h.img} title={h.t} size="w92" /></span>
+    <TapCard className="v2rev" label={`Ler a review de ${h.t}`} onClick={() => openFriendReview(id, h)}>
+      <FilmLink film={h} className="v2dpos"><Poster img={h.img} title={h.t} size="w92" /></FilmLink>
       <span className="v2revt">
-        <b>{h.t}</b>
+        <b><FilmLink film={h}>{h.t}</FilmLink></b>
         <span>
           <em>{isRated(h) ? '★ ' + fmt(h.s) : 'Já vi'}</em>
           {h.d && <small>{when(h.d)}</small>}
         </span>
         {hide ? <q className="v2ffsp">Tem spoiler. Toque para ler.</q> : <q>{h.note!.trim()}</q>}
       </span>
-    </button>
+    </TapCard>
   );
 }
 

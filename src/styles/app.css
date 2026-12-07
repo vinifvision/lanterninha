@@ -1,16 +1,3 @@
-:root {
-  /* Sistema visual v2 */
-  --bg: #0b0a0d; /* Sala */
-  --card: #151318; /* Poltrona */
-  --card2: #1e1b21; /* Corredor */
-  --text: #f4eee3; /* Texto */
-  --muted: #a8a094; /* Legenda */
-  --gold: #f2c97f; /* Facho */
-  --gold-soft: rgba(242, 201, 127, 0.14);
-  --red: #e8494f; /* Cortina */
-  --screen: #fbf3e2; /* Tela */
-  --serif: "Instrument Serif", Georgia, serif;
-}
 * {
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;
@@ -239,24 +226,6 @@ input::placeholder {
 }
 .sw.on i::after {
   transform: translateX(20px);
-}
-.cta {
-  width: 100%;
-  padding: 17px;
-  border-radius: 28px;
-  border: none;
-  background: var(--gold);
-  color: #1a1408;
-  font: inherit;
-  font-size: 17px;
-  font-weight: 600;
-  transition:
-    transform 0.15s,
-    opacity 0.2s;
-}
-.cta:active {
-  transform: scale(0.97);
-  opacity: 0.9;
 }
 .center {
   text-align: center;
@@ -651,16 +620,6 @@ body.tabs-on .app {
   margin: 0 0 22px;
   text-align: left;
 }
-.frow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 6px 8px 6px 20px;
-  border-radius: 18px;
-  background: var(--card);
-  font-size: 16px;
-  margin-bottom: 10px;
-}
 input[type="date"] {
   background: none;
   border: none;
@@ -999,9 +958,6 @@ input[type="date"] {
   max-width: 436px;
   flex: none;
 }
-.shr .row .cta {
-  flex: 1;
-}
 .shr small {
   color: var(--muted);
   font-size: 13px;
@@ -1052,59 +1008,11 @@ body.tinted::after {
 .app {
   z-index: 2;
 }
-.chipsf {
-  display: flex;
-  gap: 8px;
-  overflow-x: auto;
-  margin: 0 -22px 18px;
-  padding: 0 22px;
-  scrollbar-width: none;
-}
-.chipsf::-webkit-scrollbar {
-  display: none;
-}
-.chipsf button {
-  flex: none;
-  padding: 8px 14px;
-  border-radius: 30px;
-  border: 1.5px solid transparent;
-  background: var(--card);
-  color: var(--muted);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 500;
-  white-space: nowrap;
-}
-.chipsf button.on {
-  border-color: var(--gold);
-  color: var(--gold);
-  background: var(--gold-soft);
-}
 .pf {
   display: flex;
   align-items: center;
   gap: 16px;
   margin: 6px 0 26px;
-}
-.av {
-  width: 72px;
-  height: 72px;
-  border-radius: 50%;
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 30px;
-  font-weight: 700;
-  color: #1a1408;
-  background: conic-gradient(
-    from 210deg,
-    #e8494f,
-    #f2c97f,
-    #fbf3e2,
-    #f2c97f,
-    #e8494f
-  );
 }
 .pf b {
   display: block;
@@ -1231,10 +1139,6 @@ body.tinted::after {
     grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
     gap: 22px 16px;
   }
-  .chipsf {
-    margin: 0 0 22px;
-    padding: 0;
-  }
   .hero {
     height: 360px;
     margin: -70px 0 0;
@@ -1249,7 +1153,7 @@ body.tinted::after {
   .fc:hover {
     transform: translateY(-4px);
   }
-  .cta:hover {
+  .btn:hover {
     filter: brightness(1.06);
   }
   button {
@@ -1258,15 +1162,6 @@ body.tinted::after {
   .shr .pv img {
     max-height: 62vh;
   }
-}
-.av {
-  overflow: hidden;
-}
-.av img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
 }
 .pf b {
   font-size: 23px;
@@ -1501,20 +1396,8 @@ body.tinted::after {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.fr .mini {
+.fr .btn {
   flex: none;
-  padding: 8px 13px;
-  border-radius: 30px;
-  border: none;
-  background: var(--gold);
-  color: #1a1408;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-}
-.fr .mini.no {
-  background: var(--card);
-  color: var(--muted);
 }
 .fr i {
   font-style: normal;
@@ -1635,20 +1518,6 @@ body.tinted::after {
   margin-top: auto;
   padding-top: 10px;
 }
-.rcd .mini {
-  padding: 8px 13px;
-  border-radius: 30px;
-  border: none;
-  background: var(--gold);
-  color: #1a1408;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-}
-.rcd .mini.no {
-  background: var(--card2);
-  color: var(--muted);
-}
 .fr.sel {
   background: var(--gold-soft);
   border-radius: 14px;
@@ -1689,10 +1558,6 @@ body.tinted::after {
   font-size: 14px;
   margin: 4px 0 14px;
   line-height: 1.35;
-}
-.game .cta {
-  padding: 13px;
-  font-size: 15px;
 }
 .gs {
   text-align: center;
@@ -1826,9 +1691,6 @@ input.need {
 .mybox .state {
   margin: 0 0 4px;
 }
-.mybox .cta {
-  margin-top: 16px;
-}
 .more {
   background: none;
   border: none;
@@ -1904,6 +1766,7 @@ input.need {
   display: flex;
   gap: 8px;
   overflow-x: auto;
+  overscroll-behavior-x: contain;
   margin: 8px -22px 0;
   padding: 0 22px;
   scrollbar-width: none;
@@ -2172,24 +2035,17 @@ input.need {
 }
 
 /* ---------- Aba Início */
-.hcard {
+/* Cartões de aviso do Início (indicações, criar conta): o visual vem do Cartão, aqui só a disposição */
+.ui-card.hcard {
   display: grid;
   grid-template-columns: 1fr auto;
   align-items: center;
   gap: 2px 12px;
-  width: 100%;
-  text-align: left;
-  font: inherit;
-  color: var(--text);
-  background: var(--card);
-  border: none;
-  border-radius: 18px;
   padding: 16px 18px;
   margin-bottom: 26px;
-  transition: transform 0.15s;
 }
-.hcard:active {
-  transform: scale(0.98);
+.ui-card.hcard-gap {
+  margin-top: 8px;
 }
 .hcard b {
   font-size: 16px;
@@ -2603,8 +2459,6 @@ html.native {
   overflow-y: hidden;
   margin: 0 -22px;
   padding: 2px 22px 6px;
-  scroll-snap-type: x mandatory;
-  scroll-padding: 0 22px;
   scrollbar-width: none;
   overscroll-behavior-x: contain;
 }
@@ -2612,7 +2466,6 @@ html.native {
   display: none;
 }
 .hrow > * {
-  scroll-snap-align: start;
   flex: none;
 }
 .hp {
@@ -2663,16 +2516,14 @@ html.native {
   text-overflow: ellipsis;
 }
 .hp .mk,
-.v2sgrid .mk {
+.ui-pcell .mk {
   position: absolute;
   right: 6px;
   top: 6px;
   min-width: 24px;
   height: 24px;
   border-radius: 12px;
-  background: rgba(10, 10, 12, 0.78);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
+  background: rgba(10, 10, 12, 0.86); /* sem blur: um por pôster pesava ao rolar a fileira */
   color: var(--text);
   font-style: normal;
   font-size: 13px;
@@ -2684,19 +2535,19 @@ html.native {
 }
 /* Selos do pôster: ★ nota (avaliei), ✓ (vi sem nota) e marcador (Quero ver) */
 .hp .mk.rated,
-.v2sgrid .mk.rated {
+.ui-pcell .mk.rated {
   padding: 0 7px 0 6px;
   color: var(--gold);
   font-size: 12px;
 }
 .hp .mk svg,
-.v2sgrid .mk svg {
+.ui-pcell .mk svg {
   width: 11px;
   height: 11px;
   fill: currentColor;
 }
 .hp .mk.want svg,
-.v2sgrid .mk.want svg {
+.ui-pcell .mk.want svg {
   width: 12px;
   height: 12px;
 }
@@ -3031,9 +2882,9 @@ a.sc:active {
 .credits .crhead h1{margin:8px 0 4px;font-size:34px;line-height:1.05}
 .credits .crhead p{margin:0;color:var(--muted);font-size:15px}
 /* Quem fez: cartões altos com a foto inteira, rolando para o lado */
-.crkey{display:flex;gap:12px;overflow-x:auto;margin:0 -22px;padding:2px 22px 8px;scroll-snap-type:x mandatory;scroll-padding:0 22px;scrollbar-width:none;overscroll-behavior-x:contain}
+.crkey{display:flex;gap:12px;overflow-x:auto;margin:0 -22px;padding:2px 22px 8px;scrollbar-width:none;overscroll-behavior-x:contain}
 .crkey::-webkit-scrollbar{display:none}
-.ck{position:relative;flex:none;width:156px;height:234px;border-radius:18px;overflow:hidden;background:var(--card);scroll-snap-align:start;animation:ckin .5s cubic-bezier(.2,.8,.2,1) both;box-shadow:0 14px 30px rgba(0,0,0,.35)}
+.ck{position:relative;flex:none;width:156px;height:234px;border-radius:18px;overflow:hidden;background:var(--card);animation:ckin .5s cubic-bezier(.2,.8,.2,1) both;box-shadow:0 14px 30px rgba(0,0,0,.35)}
 .ck.sk{animation:skp 1.2s ease-in-out infinite alternate}
 @keyframes ckin{from{opacity:0;transform:translateY(16px) scale(.97)}}
 .ck .face{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -3294,9 +3145,6 @@ body.rolling .top{opacity:0;transition:opacity .6s}
 }
 .adj button:disabled {
   opacity: 0.35;
-}
-.cta:disabled {
-  opacity: 0.4;
 }
 .helpme {
   display: block;
@@ -3916,37 +3764,6 @@ body.rolling .top{opacity:0;transition:opacity .6s}
 }
 
 /* Botões: pílula de 52px. Principal (facho) e secundário (corredor). */
-.btn {
-  height: 52px;
-  padding: 0 22px;
-  border: 0;
-  border-radius: 26px;
-  font: 600 16px Inter, sans-serif;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  transition: transform 0.15s, opacity 0.2s;
-}
-.btn:active {
-  transform: scale(0.97);
-  opacity: 0.9;
-}
-.btn:disabled {
-  opacity: 0.45;
-}
-.btn.block {
-  width: 100%;
-}
-.btn-primary {
-  background: var(--gold);
-  color: #1a1408;
-}
-.btn-sec {
-  background: var(--card2);
-  color: var(--text);
-}
-
 /* Pôster: sempre 2:3, nunca esticado */
 .poster {
   aspect-ratio: 2 / 3;
@@ -3968,16 +3785,6 @@ body.rolling .top{opacity:0;transition:opacity .6s}
 }
 
 /* Avatar com anel aceso (avaliou algo novo) */
-.avr {
-  display: inline-flex;
-  flex: none;
-  padding: 2.5px;
-  border-radius: 50%;
-  background: conic-gradient(from 200deg, var(--red), var(--gold), var(--screen), var(--red));
-}
-.avr .av {
-  border: 2.5px solid var(--bg);
-}
 
 /* Barra de abas flutuante (vale para celular e computador) */
 .tabs {

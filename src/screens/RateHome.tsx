@@ -1,6 +1,6 @@
 // Aba Avaliar: "O que você viu?". Busca o filme ou toca numa sugestão; um toque já leva para a nota.
 import { useEffect, useRef, useState } from 'react';
-import { Poster } from '../components/Poster';
+import { FilmRow } from '../components/ui/FilmRow';
 import { searchPage } from '../lib/api';
 import { ListEnd, usePages } from '../components/Paged';
 import { films, isRated, toInfo, useFilms } from '../lib/films';
@@ -16,11 +16,10 @@ export const clearRateDraft = () => { draft.title = ''; };
 /** Uma linha de filme: pôster, nome, o porquê e a estrela de avaliar. */
 function Row({ f, sub, onClick }: { f: FilmInfo; sub: string; onClick: () => void }) {
   return (
-    <button type="button" className="frow" onClick={onClick}>
-      <span className="frp"><Poster img={f.img} title={f.t} size="w92" /></span>
-      <span className="frt"><b>{f.t}</b>{sub && <small>{sub}</small>}</span>
-      <span className="frs2" aria-hidden="true"><svg viewBox="0 0 24 24"><path d={STAR_PATH} /></svg></span>
-    </button>
+    <FilmRow
+      img={f.img} title={f.t} sub={sub || undefined} onClick={onClick}
+      trail={<span className="frs2" aria-hidden="true"><svg viewBox="0 0 24 24"><path d={STAR_PATH} /></svg></span>}
+    />
   );
 }
 

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { pname } from '../lib/format';
 import type { Profile } from '../lib/types';
-import { Avatar } from './Avatar';
+import { Avatar } from './ui/Avatar';
 
 interface Props { p: Profile; right?: ReactNode; onClick?: () => void; selected?: boolean; left?: ReactNode; name?: string; small?: string }
 

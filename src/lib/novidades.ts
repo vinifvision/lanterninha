@@ -37,20 +37,30 @@ export const NOVIDADES: {
   botao: string;
   itens: Novidade[];
 } = {
-  id: "2.3.1", // só um nome para saber quem já viu; não aparece na tela
-  titulo: "Novidades da 2.3.1",
-  subtitulo: "Notas de fora mais completas",
+  id: "2.4.0", // só um nome para saber quem já viu; não aparece na tela
+  titulo: "Novidades da 2.4",
+  subtitulo: "Mais gostoso de usar",
   botao: "Bora",
   itens: [
     {
-      icone: "grafico",
-      titulo: "Letterboxd na página do filme",
-      texto: "Agora com IMDb, Letterboxd e críticos, e quantas pessoas avaliaram cada nota.",
+      icone: "pessoas",
+      titulo: "Toque e vá",
+      texto: "Tocou na foto ou no nome de um amigo, abre o perfil. Tocou num filme, abre o filme.",
     },
     {
-      icone: "porque",
-      titulo: "Nota certa do filme certo",
-      texto: "Corrigimos filmes que mostravam a nota do Rotten Tomatoes de outro filme com o mesmo nome.",
+      icone: "baralho",
+      titulo: "Deslize mais solto",
+      texto: "As fileiras correm com o dedo, e o cartão dos amigos muda de cor enquanto passa.",
+    },
+    {
+      icone: "diario",
+      titulo: "Review sem susto",
+      texto: "O que você escreve fica guardado, mesmo se o app fechar no meio.",
+    },
+    {
+      icone: "estrela",
+      titulo: "Símbolo de review",
+      texto: "As três linhas ao lado da nota mostram que tem texto escrito.",
     },
   ],
 };

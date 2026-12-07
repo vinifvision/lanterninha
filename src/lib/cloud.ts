@@ -109,6 +109,7 @@ async function send(up: Film[], del: string[]) {
   if (del.length) {
     const { error } = await sb.from('films').delete().eq('user_id', user.id).in('key', del);
     if (error) throw error;
+    await dropInvites(del);
   }
 }
 
@@ -246,6 +247,12 @@ async function loadTags(): Promise<void> {
   } catch {
     tagsOk = false; tags = []; sent = {}; withMe = {};
   }
+}
+
+/** Filme cancelado ou apagado: some o convite que o amigo ainda não respondeu. O que ele já confirmou continua. */
+async function dropInvites(keys: string[]): Promise<void> {
+  if (!sb || !user || !tagsOk || !keys.length) return;
+  try { await sb.from('cine_tags').delete().eq('from_id', user.id).eq('status', 'pending').in('film_key', keys); } catch { /* sem conexão: o convite fica */ }
 }
 
 let tagBusy = false, tagAgain = false;
@@ -518,6 +525,15 @@ export const cloud = {
     await loadFriends();
     return '';
   },
+  /** Cancela um pedido que eu enviei. Só apaga se ainda estiver sem resposta: se a pessoa acabou de aceitar, a amizade fica. */
+  async cancelRequest(id: string): Promise<string> {
+    if (!sb || !user || !UUID.test(id)) return 'Não deu certo.';
+    const { error } = await sb.from('friendships').delete().eq('requester', user.id).eq('addressee', id).eq('status', 'pending');
+    if (error) return 'Não consegui cancelar agora.';
+    await loadFriends();
+    if (friends.list.some((p) => p.id === id)) return 'O pedido já tinha sido aceito. Vocês são amigos.';
+    return friends.outgoing.some((p) => p.id === id) ? 'Não consegui cancelar agora.' : '';
+  },
   async removeFriend(id: string): Promise<string> {
     if (!sb || !user || !UUID.test(id)) return 'Não deu certo.';
     const { error } = await sb.from('friendships').delete()
@@ -647,6 +663,7 @@ export const cloud = {
     return ok ? '' : 'Não consegui enviar agora.';
   },
   /** Chamado quando a pessoa marca ou desmarca amigos no ingresso. Espera um pouco para juntar os toques. */
+  dropInvites,
   syncTags() { clearTimeout(tagTimer); tagTimer = setTimeout(() => void syncTags(), 900); },
   /** Responde ao aviso de ingresso. Devolve o filme quando a pessoa confirma. */
   async answerTag(tag: CineTag, ok: boolean): Promise<Film | null> {

@@ -21,18 +21,8 @@
   font-weight: 600;
   box-shadow: 0 0 0 4px var(--bg);
 }
-.v2pill {
-  height: 40px;
-  padding: 0 16px;
+.v2pfrow .btn {
   margin-bottom: 6px;
-  border: 0;
-  border-radius: 20px;
-  background: var(--card2);
-  color: var(--text);
-  font: 600 13px Inter, sans-serif;
-}
-.v2pill:active {
-  transform: scale(0.96);
 }
 .v2pfname {
   margin: 14px 0 0;
@@ -295,48 +285,9 @@
 }
 
 /* Diário */
-.v2dflt {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 8px;
-}
-.v2chip {
-  position: relative;
-  height: 36px;
-  padding: 0 14px;
-  border: 0;
-  border-radius: 18px;
-  background: var(--card2);
-  color: #d8cfc0;
-  font: 500 13px Inter, sans-serif;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.v2chip.on {
-  background: var(--gold-soft);
-  color: var(--gold);
-  box-shadow: inset 0 0 0 1px var(--gold);
-}
 .v2sel {
   color: var(--text);
   font-weight: 600;
-}
-.v2sel select {
-  appearance: none;
-  -webkit-appearance: none;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  padding: 0 18px 0 0;
-  margin-right: -18px;
-  height: 100%;
-  outline: none;
-}
-.v2sel select option {
-  color: #000;
 }
 .v2sel svg {
   width: 12px;
@@ -351,7 +302,7 @@
 
 /* Menu dos chips (Ano, Ordenar): abre abaixo do chip, com a cara do app */
 .v2cm {
-  position: relative;
+  flex: none;
 }
 .v2sel svg {
   transition: transform 0.2s ease;
@@ -383,12 +334,6 @@
   transform-origin: top left;
   overscroll-behavior: contain;
   animation: v2cmin 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.2);
-}
-/* Chip perto da borda direita: o menu abre para a esquerda */
-.v2cmlist.end {
-  left: auto;
-  right: 0;
-  transform-origin: top right;
 }
 .v2cmlist li {
   animation: v2cmitem 0.24s ease both;
@@ -431,6 +376,7 @@
 /* Menus de escolha (Ordenar, Nota, Ano...): título em cima, uma linha fina entre as opções
    e o texto numa linha só, para cada opção ficar bem separada da outra */
 .v2cmsel {
+  z-index: 4; /* acima da tela, abaixo da barra de cima */
   min-width: 216px;
   max-width: calc(100vw - 48px);
 }
@@ -496,22 +442,6 @@
   font-size: 13px;
   color: var(--muted);
 }
-.v2drow {
-  width: 100%;
-  padding: 10px 0;
-  border: 0;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-  background: none;
-  color: var(--text);
-  font: inherit;
-  text-align: left;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-.v2drow:active {
-  opacity: 0.7;
-}
 .v2day {
   flex: none;
   width: 36px;
@@ -546,37 +476,6 @@
 }
 .v2dpos .pfb em {
   font-size: 8px;
-}
-.v2dtxt {
-  flex: 1;
-  min-width: 0;
-}
-.v2dtxt > b {
-  display: block;
-  font-family: var(--serif);
-  font-weight: 400;
-  font-size: 20px;
-  line-height: 1.05;
-}
-.v2dtxt > span {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 5px;
-}
-.v2dtxt em {
-  font-style: normal;
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--gold);
-  flex: none;
-}
-.v2dtxt small {
-  font-size: 13px;
-  color: var(--muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 /* Perfil: aviso de pedido de amizade na linha "Amigos" */
@@ -665,30 +564,8 @@
 }
 
 /* Diário em grade: pôsteres separados por mês, com o dia num selinho */
-.v2dgrid {
-  /* Meses fora da tela não são desenhados até a pessoa chegar perto deles */
-  content-visibility: auto;
-  contain-intrinsic-size: auto 600px;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px 8px;
+.v2month .ui-pgrid {
   margin-top: 12px;
-}
-.v2dcell {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  text-align: left;
-  min-width: 0;
-  transition: transform 0.15s ease;
-}
-/* Só os primeiros pôsteres entram com animação; o resto já aparece pronto */
-.v2dcell.in {
-  animation: v2dcin 0.36s cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
-}
-.v2dcell:active {
-  transform: scale(0.95);
 }
 .v2dcpos {
   position: relative;
@@ -729,28 +606,4 @@
   font-size: 9px;
   color: #b5ada0;
   white-space: nowrap;
-}
-.v2dcnote {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  margin-top: 5px;
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--gold);
-  white-space: nowrap;
-}
-.v2dcnote svg {
-  width: 13px;
-  height: 13px;
-  fill: none;
-  stroke: #8a8378;
-  stroke-width: 2;
-  stroke-linejoin: round;
-}
-@keyframes v2dcin {
-  from {
-    opacity: 0;
-    transform: translateY(8px) scale(0.94);
-  }
 }

@@ -1,7 +1,14 @@
 // Chip que abre um menu de opções com a cara do app (no lugar do <select> do sistema).
-// Abre logo abaixo do chip (alinhado pela direita se não couber); fecha ao escolher, ao tocar fora ou com Esc.
+// Use dentro de uma ChipRow. O menu é desenhado fora da fileira (portal), porque ela corta o que passa da borda.
+// Abre logo abaixo do chip, sem sair da tela; fecha ao escolher, ao tocar fora, ao deslizar a fileira ou com Esc.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { scroller } from '../nav';
+
+/** Distância mínima entre o menu e a borda do app. */
+const EDGE = 12;
+/** Onde o menu é desenhado: a área do app, que rola junto com a tela. */
+const host = () => scroller()?.querySelector<HTMLElement>('.app') ?? document.body;
 
 export type ChipOption<T extends string> = { value: T; label: string };
 
@@ -18,26 +25,40 @@ export function ChipMenu<T extends string>({ label, value, options, onChange, ch
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const menu = useRef<HTMLUListElement>(null);
-  const [end, setEnd] = useState(false); // o menu abre alinhado pela direita do chip
+  const [pos, setPos] = useState({ left: 0, top: 0 });
 
-  // Antes de desenhar: se o menu passar da borda direita da tela do app, alinha pela direita
+  // Antes de desenhar: põe o menu embaixo do chip, sem passar das bordas do app
   useLayoutEffect(() => {
     if (!open || !box.current || !menu.current) return;
-    const right = scroller()?.getBoundingClientRect().right ?? window.innerWidth;
-    setEnd(box.current.getBoundingClientRect().left + menu.current.offsetWidth > right - 12);
+    const app = host().getBoundingClientRect();
+    const chipBox = box.current.getBoundingClientRect();
+    const max = app.width - menu.current.offsetWidth - EDGE;
+    setPos({ left: Math.max(EDGE, Math.min(chipBox.left - app.left, max)), top: chipBox.bottom - app.top + 8 });
+    // O menu fica fora da fileira: o foco vai para ele, para quem usa teclado ou leitor de tela
+    menu.current.querySelector<HTMLElement>('[aria-selected="true"] button')?.focus({ preventScroll: true });
   }, [open]);
   const current = options.find((o) => o.value === value) ?? options[0];
-  const text = chip && current === options[0] ? chip : current?.label;
+  const first = current === options[0];
+  const text = chip && first ? chip : current?.label;
 
   useEffect(() => {
     if (!open) return;
     const outside = (e: PointerEvent) => {
-      if (box.current && !box.current.contains(e.target as Node)) setOpen(false);
+      const t = e.target as Node;
+      if (!box.current?.contains(t) && !menu.current?.contains(t)) setOpen(false);
     };
-    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    const close = () => setOpen(false);
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      close();
+      box.current?.querySelector('button')?.focus({ preventScroll: true });
+    };
+    const row = box.current?.parentElement;
+    row?.addEventListener('scroll', close);
     document.addEventListener('pointerdown', outside);
     document.addEventListener('keydown', esc);
     return () => {
+      row?.removeEventListener('scroll', close);
       document.removeEventListener('pointerdown', outside);
       document.removeEventListener('keydown', esc);
     };
@@ -52,7 +73,7 @@ export function ChipMenu<T extends string>({ label, value, options, onChange, ch
     <div className="v2cm" ref={box}>
       <button
         type="button"
-        className={`v2chip v2sel${open ? ' open' : ''}`}
+        className={`ui-chip v2sel${first ? '' : ' on'}${open ? ' open' : ''}`}
         aria-label={`${label}: ${current?.label ?? ''}`}
         aria-haspopup="listbox"
         aria-expanded={open}
@@ -61,8 +82,8 @@ export function ChipMenu<T extends string>({ label, value, options, onChange, ch
         {text}
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
       </button>
-      {open && (
-        <ul ref={menu} className={`v2cmlist v2cmsel${end ? ' end' : ''}`} role="listbox" aria-label={label} data-no-pull>
+      {open && createPortal(
+        <ul ref={menu} className="v2cmlist v2cmsel" style={pos} role="listbox" aria-label={label} data-no-pull>
           <li className="v2cmhead" role="presentation" aria-hidden="true">{label}</li>
           {options.map((o, i) => {
             const on = o.value === value;
@@ -75,7 +96,8 @@ export function ChipMenu<T extends string>({ label, value, options, onChange, ch
               </li>
             );
           })}
-        </ul>
+        </ul>,
+        host(),
       )}
     </div>
   );

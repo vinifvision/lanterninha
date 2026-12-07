@@ -1,0 +1,411 @@
+/* Peças base do Lanterninha. Só tokens aqui: nada de valor solto. */
+
+/* Botão */
+.btn {
+  height: 52px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: var(--r-pill);
+  font: 600 var(--fs-l) var(--sans);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  transition:
+    transform 0.15s,
+    opacity 0.2s;
+}
+.btn:active {
+  transform: scale(0.97);
+  opacity: 0.9;
+}
+.btn:disabled {
+  opacity: 0.45;
+}
+.btn.block {
+  width: 100%;
+}
+.btn-primary {
+  background: var(--gold);
+  color: #1a1408;
+}
+.btn-sec {
+  background: var(--card2);
+  color: var(--text);
+}
+.btn-sm {
+  height: 40px;
+  padding: 0 var(--sp-4);
+  font-size: var(--fs-s);
+}
+
+/* Chips */
+.ui-chips {
+  display: flex;
+  gap: var(--sp-2);
+  margin: var(--sp-4) -22px 18px;
+  padding: 0 22px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent);
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    #000 calc(100% - 32px),
+    transparent
+  );
+}
+.ui-chips::-webkit-scrollbar {
+  display: none;
+}
+.ui-chip {
+  flex: none;
+  height: 36px;
+  padding: 0 var(--sp-4);
+  border: 0;
+  border-radius: var(--r-pill);
+  background: transparent;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+  color: #c9c0b2;
+  font: 500 var(--fs-m) var(--sans);
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition:
+    transform 0.15s,
+    background 0.2s,
+    color 0.2s;
+}
+.ui-chip.on {
+  background: var(--text);
+  color: var(--bg);
+  font-weight: 600;
+  box-shadow: none;
+}
+.ui-chip:active {
+  transform: scale(0.95);
+}
+.ui-chip:disabled {
+  opacity: 0.45;
+}
+.ui-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--r-circle);
+  background: var(--red);
+}
+
+/* Pôster: sempre 2:3, nunca esticado */
+.ui-poster {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  border-radius: var(--r-s);
+  background: var(--card);
+  overflow: hidden;
+}
+.ui-poster.sm {
+  flex: none;
+  width: 40px;
+  border-radius: 6px;
+}
+.ui-poster.sm .pfb em {
+  display: none;
+}
+.ui-poster img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Nota pequena: ★ 4,5 */
+.ui-note {
+  font: 500 var(--fs-s) var(--sans);
+  font-style: normal;
+  color: var(--gold);
+}
+.ui-note.off {
+  color: var(--muted);
+}
+
+/* Grade de pôsteres */
+.ui-pgrid {
+  /* Grades fora da tela (ex.: meses do diário) só são desenhadas quando a pessoa chega perto */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 600px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-4) 10px;
+}
+.ui-pgrid.c4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px var(--sp-2);
+}
+.ui-pcell {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  transition: transform 0.15s;
+}
+.ui-pcell.in {
+  animation: in 0.4s both;
+}
+.ui-pcell:active {
+  transform: scale(0.95);
+}
+.ui-pcell .ui-note {
+  display: block;
+  margin-top: 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ui-pcell .ui-note svg {
+  margin-left: var(--sp-1);
+  vertical-align: -2px;
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+/* Pôster carregando: um brilho suave passa de um pôster para o outro, como uma onda */
+.ui-pcell.sk .ui-poster::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    100deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.07) 50%,
+    transparent 80%
+  );
+  transform: translateX(-100%);
+  animation: skshine 1.5s ease-in-out infinite;
+}
+.ui-pcell.sk:nth-child(2) .ui-poster::after {
+  animation-delay: 0.12s;
+}
+.ui-pcell.sk:nth-child(3) .ui-poster::after {
+  animation-delay: 0.24s;
+}
+.ui-pcell.sk:nth-child(4) .ui-poster::after {
+  animation-delay: 0.36s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ui-pcell.sk .ui-poster::after {
+    animation: none;
+  }
+}
+
+/* Linha de filme */
+.ui-frow {
+  width: 100%;
+  min-height: 60px;
+  padding: 10px 0;
+  border: 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  transition: opacity 0.15s;
+}
+.ui-frow:active {
+  opacity: 0.7;
+}
+.ui-frtxt {
+  flex: 1;
+  min-width: 0;
+}
+.ui-frtxt b {
+  display: block;
+  font: 400 var(--fs-xl) / 1.1 var(--serif);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ui-frtxt > span {
+  display: flex;
+  gap: var(--sp-2);
+  margin-top: var(--sp-1);
+  align-items: baseline;
+}
+.ui-frtxt small {
+  color: var(--muted);
+  font-size: var(--fs-s);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Cartão */
+.ui-card {
+  display: block;
+  width: 100%;
+  border: 0;
+  border-radius: var(--r-l);
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+}
+.ui-card.pad-m {
+  padding: var(--sp-4);
+}
+.ui-card.pad-l {
+  padding: var(--sp-6);
+}
+.ui-card.tap {
+  transition: transform 0.15s;
+}
+.ui-card.tap:active {
+  transform: scale(0.98);
+}
+
+/* Avatar */
+.av {
+  width: 72px;
+  height: 72px;
+  border-radius: var(--r-circle);
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  font-size: 30px;
+  font-weight: 700;
+  color: #1a1408;
+  background: conic-gradient(
+    from 210deg,
+    var(--red),
+    var(--gold),
+    var(--screen),
+    var(--gold),
+    var(--red)
+  );
+}
+.av img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.av.av-s {
+  width: 28px;
+  height: 28px;
+  font-size: var(--fs-s);
+}
+.av.av-m {
+  width: 40px;
+  height: 40px;
+  font-size: var(--fs-l);
+}
+.av.av-l {
+  width: 72px;
+  height: 72px;
+  font-size: 30px;
+}
+/* Anel: só quando tem algo novo */
+.avr {
+  display: inline-flex;
+  flex: none;
+  padding: 2.5px;
+  border-radius: var(--r-circle);
+  background: conic-gradient(
+    from 200deg,
+    var(--red),
+    var(--gold),
+    var(--screen),
+    var(--red)
+  );
+}
+.avr .av {
+  border: 2.5px solid var(--bg);
+}
+
+/* Toques: pessoa, filme e cartão com links dentro (Links.tsx) */
+.ln {
+  position: relative;
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+/* Área de toque maior que o texto */
+.ln::after {
+  content: "";
+  position: absolute;
+  inset: -7px -4px;
+}
+.ln:active {
+  opacity: 0.6;
+}
+.ln:focus-visible,
+.lncover:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+.ln.lnpic,
+.v2posth .ln.lnpic {
+  flex: none;
+  display: inline-flex;
+  align-items: flex-start;
+}
+.lnbox {
+  position: relative;
+}
+.lnbox::after,
+.lnbox > :not(.lncover) {
+  pointer-events: none;
+}
+.lnbox .ln {
+  pointer-events: auto;
+}
+.lnbox > .lncover {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+}
+.lnbox:has(> .lncover:active) {
+  opacity: 0.75;
+}
+
+/* Símbolo de "tem review escrita" */
+.rvic {
+  flex: none;
+  align-self: center;
+  width: 14px;
+  height: 14px;
+  margin-left: var(--sp-1);
+  vertical-align: -2px;
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+.ui-frtxt .rvic {
+  margin-left: 0;
+}
+/* Com o símbolo tocável, a área de toque não pode ser cortada */
+.ui-pcell.lnbox .ui-note {
+  overflow: visible;
+}
+.ui-pcell .ln::after {
+  inset: -10px -14px -10px -4px;
+}
