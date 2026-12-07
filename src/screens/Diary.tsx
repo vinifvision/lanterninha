@@ -1,13 +1,14 @@
 // Diário: os filmes vistos, mês a mês (o antigo "Meus filmes"). Abre pelo perfil.
-// Tem busca por nome, filtros (ano, nota, só cinema), dá para ordenar por "Mais recentes" (mês a mês)
+// Tem busca por nome, filtros (ano em que viu, nota, década do filme, só cinema), dá para ordenar por "Mais recentes" (mês a mês)
 // ou "Maior nota" e ver em lista (padrão) ou em grade de pôsteres, que continua separada por mês.
 // A tela "Só vi" do perfil é este mesmo diário, só com os filmes sem nota (seenOnly).
 import { ChipMenu } from '../components/ChipMenu';
+import { Chip, ChipRow } from '../components/ui/Chip';
 import { FilmRow } from '../components/ui/FilmRow';
 import { PosterCell, PosterGrid } from '../components/ui/PosterGrid';
 import { useCloud } from '../lib/cloud';
 import { fkey, isRated, useFilms } from '../lib/films';
-import { fmt, MONTHS, pname } from '../lib/format';
+import { decade, decadeName, fmt, MONTHS, pname } from '../lib/format';
 import type { Film } from '../lib/types';
 import { nav, useKept } from '../nav';
 
@@ -33,9 +34,11 @@ export function Diary({ seenOnly = false }: { seenOnly?: boolean } = {}) {
   const years = [...new Set(watched.map((h) => (h.d || '').slice(0, 4)).filter(Boolean))];
   // Notas que existem no diário (da maior para a menor), para o filtro só mostrar o que tem
   const scores = [...new Set(watched.filter(isRated).map((h) => h.s))].sort((a, b) => b - a);
+  const decades = [...new Set(watched.map((h) => decade(h.y)).filter(Boolean))].sort((a, b) => +b - +a);
   const hasSeen = watched.some((h) => !isRated(h));
   const [year, setYear] = useKept('year', '');
   const [nota, setNota] = useKept('nota', ''); // '' = todas, 'none' = "Já vi" (sem nota), '4.5' = só ★ 4,5
+  const [dec, setDec] = useKept('dec', ''); // '' = todas, '1990' = anos 90
   const [cine, setCine] = useKept('cine', false);
   const [sort, setSort] = useKept<Sort>('sort', 'recent');
   const [q, setQ] = useKept('q', '');
@@ -45,6 +48,7 @@ export function Diary({ seenOnly = false }: { seenOnly?: boolean } = {}) {
   const list = watched.filter((h) =>
     (!year || (h.d || '').startsWith(year)) &&
     (!nota || (nota === 'none' ? !isRated(h) : isRated(h) && String(h.s) === nota)) &&
+    (!dec || decade(h.y) === dec) &&
     (!cine || h.w === 'cine') &&
     (!term || fold(h.t).includes(term) || fold(h.o || '').includes(term)));
   const byNote = sort === 'nota';
@@ -121,33 +125,6 @@ export function Diary({ seenOnly = false }: { seenOnly?: boolean } = {}) {
 
   return (
     <div className="screen v2diary">
-      {watched.length > 0 && (
-        <div className="v2dflt">
-          {years.length > 0 && (
-            <ChipMenu
-              label="Ano" value={year} onChange={setYear}
-              options={[{ value: '', label: 'Todos' }, ...years.map((y) => ({ value: y, label: y }))]}
-            />
-          )}
-          {scores.length > 0 && (
-            <ChipMenu
-              label="Nota" value={nota} onChange={setNota} chip="Nota"
-              options={[
-                { value: '', label: 'Todas as notas' },
-                ...scores.map((s) => ({ value: String(s), label: `★ ${fmt(s)}` })),
-                ...(hasSeen ? [{ value: 'none', label: 'Sem nota (Já vi)' }] : []),
-              ]}
-            />
-          )}
-          {!seenOnly && (
-            <ChipMenu<Sort>
-              label="Ordenar" value={sort} onChange={setSort}
-              options={[{ value: 'recent', label: 'Mais recentes' }, { value: 'nota', label: 'Maior nota' }]}
-            />
-          )}
-          <button className={`v2chip${cine ? ' on' : ''}`} aria-pressed={cine} onClick={() => setCine(!cine)}>Só cinema</button>
-        </div>
-      )}
       <div className="v2dtop">
         <h1 className="v2dh">{seenOnly ? 'Só vi' : 'Diário'}</h1>
         {watched.length > 0 && (
@@ -167,6 +144,39 @@ export function Diary({ seenOnly = false }: { seenOnly?: boolean } = {}) {
           />
           {q && <button type="button" className="v2clr" aria-label="Apagar" onClick={() => setQ('')}>✕</button>}
         </div>
+      )}
+      {watched.length > 0 && (
+        <ChipRow label="Filtros" kind="group">
+          {years.length > 0 && (
+            <ChipMenu
+              label="Ano em que você viu" value={year} onChange={setYear} chip="Ano"
+              options={[{ value: '', label: 'Todos' }, ...years.map((y) => ({ value: y, label: y }))]}
+            />
+          )}
+          {scores.length > 0 && (
+            <ChipMenu
+              label="Nota" value={nota} onChange={setNota} chip="Nota"
+              options={[
+                { value: '', label: 'Todas as notas' },
+                ...scores.map((s) => ({ value: String(s), label: `★ ${fmt(s)}` })),
+                ...(hasSeen ? [{ value: 'none', label: 'Sem nota (Já vi)' }] : []),
+              ]}
+            />
+          )}
+          {decades.length > 1 && (
+            <ChipMenu
+              label="Década do filme" value={dec} onChange={setDec} chip="Década"
+              options={[{ value: '', label: 'Todas as décadas' }, ...decades.map((d) => ({ value: d, label: decadeName(d) }))]}
+            />
+          )}
+          {!seenOnly && (
+            <ChipMenu<Sort>
+              label="Ordenar" value={sort} onChange={setSort}
+              options={[{ value: 'recent', label: 'Mais recentes' }, { value: 'nota', label: 'Maior nota' }]}
+            />
+          )}
+          <Chip kind="toggle" on={cine} onClick={() => setCine(!cine)}>Só cinema</Chip>
+        </ChipRow>
       )}
       {list.length === 0 && <p className="empty">{empty}</p>}
       {groups.map((g) => (

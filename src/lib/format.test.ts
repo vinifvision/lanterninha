@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { clamp, compact, duration, fd, fmt, nFriends, notOutYet, nVotes, pastDate, pname, sinceText } from './format';
+import { clamp, compact, decade, decadeName, duration, fd, fmt, nFriends, notOutYet, nVotes, pastDate, pname, sinceText } from './format';
 
 describe('fmt', () => {
   it('mostra a nota com vírgula', () => {
@@ -134,5 +134,18 @@ describe('nVotes', () => {
     expect(nVotes(49, 'críticas')).toBe('49 críticas');
     expect(nVotes(1, 'críticas')).toBe('1 crítica');
     expect(nVotes(1, 'notas')).toBe('1 nota');
+  });
+});
+
+describe('década', () => {
+  it('acha a década pelo ano do filme', () => {
+    expect(decade('1994')).toBe('1990');
+    expect(decade('2000')).toBe('2000');
+    expect(decade('')).toBe('');
+    expect(decade(undefined)).toBe('');
+  });
+  it('escreve o nome da década', () => {
+    expect(decadeName('1990')).toBe('Anos 90');
+    expect(decadeName('2010')).toBe('Anos 2010');
   });
 });

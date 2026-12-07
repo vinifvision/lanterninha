@@ -88,7 +88,8 @@
    Só os primeiros entram animados, e o "apagado" é uma película por cima (filtro em cada pôster pesa na rolagem). */
 .pgrid .ui-pcell:not(.got):not(.sk) .ui-poster::after { content: ""; position: absolute; inset: 0; background: rgba(11,10,13,.2); pointer-events: none; }
 .pmore { height: 1px; }
-.pgrid .ui-pcell.got .ui-poster { box-shadow: 0 0 0 1.5px rgba(242,201,127,.55); }
+/* Borda dourada dos já vistos: por dentro do pôster, porque a grade corta o que passa da borda dela */
+.pgrid .ui-pcell.got .ui-poster::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1.5px rgba(242,201,127,.75); pointer-events: none; }
 .pgrid .soon {
   position: absolute; left: 6px; top: 6px; padding: 3px 7px; border-radius: 10px;
   background: rgba(10,10,12,.86);
@@ -105,5 +106,5 @@
 
 /* Os selos de nota (★, ✓) também desfocam o fundo; nesta grade, que pode ter centenas, vão sem desfoque */
 .pgrid .ui-pcell .mk { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(10,10,12,.86); }
-/* Selos acima da película dos não vistos */
+/* Selos acima da película dos não vistos e da borda dos vistos */
 .pgrid .ui-poster > i, .pgrid .ui-poster > .pfr { z-index: 1; }

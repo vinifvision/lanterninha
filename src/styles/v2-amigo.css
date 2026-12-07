@@ -309,9 +309,6 @@
   font-size: 13px;
   color: var(--muted);
 }
-.v2fr .v2dflt {
-  justify-content: flex-start;
-}
 .v2fr .v2find {
   margin-top: 12px;
 }

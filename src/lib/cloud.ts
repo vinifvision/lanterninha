@@ -525,6 +525,15 @@ export const cloud = {
     await loadFriends();
     return '';
   },
+  /** Cancela um pedido que eu enviei. Só apaga se ainda estiver sem resposta: se a pessoa acabou de aceitar, a amizade fica. */
+  async cancelRequest(id: string): Promise<string> {
+    if (!sb || !user || !UUID.test(id)) return 'Não deu certo.';
+    const { error } = await sb.from('friendships').delete().eq('requester', user.id).eq('addressee', id).eq('status', 'pending');
+    if (error) return 'Não consegui cancelar agora.';
+    await loadFriends();
+    if (friends.list.some((p) => p.id === id)) return 'O pedido já tinha sido aceito. Vocês são amigos.';
+    return friends.outgoing.some((p) => p.id === id) ? 'Não consegui cancelar agora.' : '';
+  },
   async removeFriend(id: string): Promise<string> {
     if (!sb || !user || !UUID.test(id)) return 'Não deu certo.';
     const { error } = await sb.from('friendships').delete()

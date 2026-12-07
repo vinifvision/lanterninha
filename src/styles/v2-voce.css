@@ -285,48 +285,9 @@
 }
 
 /* Diário */
-.v2dflt {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 8px;
-}
-.v2chip {
-  position: relative;
-  height: 36px;
-  padding: 0 14px;
-  border: 0;
-  border-radius: 18px;
-  background: var(--card2);
-  color: #d8cfc0;
-  font: 500 13px Inter, sans-serif;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.v2chip.on {
-  background: var(--gold-soft);
-  color: var(--gold);
-  box-shadow: inset 0 0 0 1px var(--gold);
-}
 .v2sel {
   color: var(--text);
   font-weight: 600;
-}
-.v2sel select {
-  appearance: none;
-  -webkit-appearance: none;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  padding: 0 18px 0 0;
-  margin-right: -18px;
-  height: 100%;
-  outline: none;
-}
-.v2sel select option {
-  color: #000;
 }
 .v2sel svg {
   width: 12px;
@@ -341,7 +302,7 @@
 
 /* Menu dos chips (Ano, Ordenar): abre abaixo do chip, com a cara do app */
 .v2cm {
-  position: relative;
+  flex: none;
 }
 .v2sel svg {
   transition: transform 0.2s ease;
@@ -373,12 +334,6 @@
   transform-origin: top left;
   overscroll-behavior: contain;
   animation: v2cmin 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.2);
-}
-/* Chip perto da borda direita: o menu abre para a esquerda */
-.v2cmlist.end {
-  left: auto;
-  right: 0;
-  transform-origin: top right;
 }
 .v2cmlist li {
   animation: v2cmitem 0.24s ease both;
@@ -421,6 +376,7 @@
 /* Menus de escolha (Ordenar, Nota, Ano...): título em cima, uma linha fina entre as opções
    e o texto numa linha só, para cada opção ficar bem separada da outra */
 .v2cmsel {
+  z-index: 4; /* acima da tela, abaixo da barra de cima */
   min-width: 216px;
   max-width: calc(100vw - 48px);
 }
