@@ -1,0 +1,116 @@
+// @vitest-environment jsdom
+// Avaliar sem perder nada: corrigir a nota, rever, cancelar e escrever a review.
+// Usa a lista de filmes e o rascunho de verdade. Só internet, conta e navegação são falsas.
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { drafts } from '../lib/draft';
+import { films } from '../lib/films';
+import type { Film, RatedFilm } from '../lib/types';
+import { ReviewEditor } from '../overlays/ReviewEditor';
+import { Details } from './Details';
+import { Quiz } from './Quiz';
+
+const m = vi.hoisted(() => ({ back: vi.fn(), replace: vi.fn(), close: vi.fn(), voltar: null as (() => boolean) | null }));
+vi.mock('../lib/api', () => ({ movieDetails: () => Promise.resolve({ director: '', release: '2019-08-29' }), posterUrl: () => '' }));
+vi.mock('../lib/cloud', () => ({ cloud: { setPaused: vi.fn(), syncTags: vi.fn() } }));
+vi.mock('../lib/sfx', () => ({ sfx: { tick: vi.fn(), tap: vi.fn() } }));
+vi.mock('../components/TicketEditor', () => ({ lastCinema: () => '', TicketEditor: () => null }));
+vi.mock('../components/WatchedWith', () => ({ WatchedWith: () => null }));
+vi.mock('../nav', () => ({
+  nav: {
+    setProgress: vi.fn(), setBackHandler: vi.fn(), back: m.back, replace: m.replace, close: m.close,
+    setOverlayBackHandler: (fn: (() => boolean) | null) => { m.voltar = fn; },
+  },
+}));
+
+const INFO = { id: 1, t: 'Bacurau' };
+const antigo = (): RatedFilm => ({ ...INFO, s: 4, c: false, d: '2025-01-10', ts: 1, w: 'cine', tk: { cine: 'Cinema São Luiz' } });
+const atual = () => films.find(INFO) as Film;
+const botao = (name: string) => screen.getByRole('button', { name });
+const darNota = () => fireEvent.keyDown(screen.getByRole('slider', { name: 'Sua nota' }), { key: 'ArrowRight' });
+const detalhes = (replaced: Film | null = null) =>
+  render(<Details info={INFO} filmKey="m1" base={4} classic={false} rewatch={null} replaced={replaced} answers={[]} />);
+const escrever = (id: string, value: string) => fireEvent.change(document.getElementById(id)!, { target: { value } });
+
+beforeEach(() => { vi.clearAllMocks(); localStorage.clear(); films.replaceAll([]); });
+afterEach(cleanup);
+
+describe('Avaliar de novo', () => {
+  it('sem o Revi, só a nota muda: data e ingresso continuam', async () => {
+    films.putRated(antigo());
+    render(<Quiz info={INFO} classic={false} rewatch={null} />);
+    expect(botao('Revi').getAttribute('aria-pressed')).toBe('false');
+    darNota();
+    fireEvent.click(botao('Continuar'));
+    await waitFor(() => expect(m.replace).toHaveBeenCalled());
+    expect(atual()).toMatchObject({ s: 0.5, d: '2025-01-10', w: 'cine', tk: { cine: 'Cinema São Luiz' } });
+    expect(atual().n).toBeUndefined();
+  });
+
+  it('com o Revi, conta outra sessão e não herda o "No cinema"', async () => {
+    films.putRated(antigo());
+    render(<Quiz info={INFO} classic={false} rewatch={null} />);
+    fireEvent.click(botao('Revi'));
+    darNota();
+    fireEvent.click(botao('Continuar'));
+    await waitFor(() => expect(m.replace).toHaveBeenCalled());
+    expect(atual()).toMatchObject({ n: 2, p: 4 });
+    expect(atual().w).toBeUndefined();
+  });
+});
+
+describe('O X depois de a nota já estar salva', () => {
+  it('tira o filme novo e guarda a review como rascunho', () => {
+    films.putRated({ ...INFO, s: 3, c: false, note: 'Escrevi isso' });
+    render(<Quiz info={INFO} classic={false} rewatch={null} direct undo={{ replaced: null }} />);
+    fireEvent.click(botao('Cancelar e fechar'));
+    expect(films.find(INFO)).toBeNull();
+    expect(drafts.get('m1')?.note).toBe('Escrevi isso');
+    expect(m.back).toHaveBeenCalled();
+  });
+
+  it('devolve a avaliação que existia antes', () => {
+    const velho = antigo();
+    films.putRated({ ...INFO, s: 1, c: false });
+    render(<Quiz info={INFO} classic={false} rewatch={null} direct undo={{ replaced: velho }} />);
+    fireEvent.click(botao('Cancelar e fechar'));
+    expect(atual()).toBe(velho);
+  });
+});
+
+describe('Review e detalhes', () => {
+  it('o Pular some quando há texto, e o rascunho volta se o app fechar', () => {
+    films.putRated({ ...INFO, s: 4, c: false });
+    const tela = detalhes();
+    expect(document.getElementById('detskip')!.style.visibility).toBe('');
+    escrever('rv2', 'No meio da frase');
+    expect(document.getElementById('detskip')!.style.visibility).toBe('hidden');
+    tela.unmount();
+    expect(atual().note).toBeUndefined();
+    detalhes();
+    expect((document.getElementById('rv2') as HTMLTextAreaElement).value).toBe('No meio da frase');
+  });
+
+  it('salvar grava a review e limpa o rascunho', () => {
+    films.putRated({ ...INFO, s: 4, c: false });
+    detalhes();
+    escrever('rv2', 'Pronto');
+    fireEvent.click(botao('Salvar no diário'));
+    expect(atual().note).toBe('Pronto');
+    expect(drafts.get('m1')).toBeNull();
+  });
+});
+
+describe('Voltar do celular no editor de review', () => {
+  it('avisa no primeiro toque e só descarta no segundo', () => {
+    films.putRated({ ...INFO, s: 4, c: false });
+    render(<ReviewEditor filmKey="m1" />);
+    escrever('rt', 'Texto novo');
+    act(() => { m.voltar!(); });
+    expect(screen.getByRole('alert')).toBeTruthy();
+    expect(m.close).not.toHaveBeenCalled();
+    act(() => { m.voltar!(); });
+    expect(m.close).toHaveBeenCalledTimes(1);
+    expect(drafts.get('m1')).toBeNull();
+  });
+});

@@ -1,7 +1,8 @@
 // Editar perfil: foto, nome, bio e os quatro favoritos.
 import { useRef, useState } from 'react';
 import { Avatar } from '../components/Avatar';
-import { Overlay, OverlayHeader } from '../components/Overlay';
+import { useLeave } from '../components/hooks';
+import { LeaveWarning, Overlay, OverlayHeader } from '../components/Overlay';
 import { Poster } from '../components/Poster';
 import { TopFour } from '../components/TopFour';
 import { loadImage, posterUrl } from '../lib/api';
@@ -43,6 +44,14 @@ export function EditProfile() {
   const [msg, setMsg] = useState<{ t: string; bad?: boolean }>({ t: '' });
   const file = useRef<HTMLInputElement>(null);
 
+  const now = JSON.stringify([avatar, name.trim(), bio.trim(), top4, banner]);
+  const start = useRef(now).current;
+  const [armed, cancel] = useLeave(now !== start, undefined, () => {
+    if (slot !== null) { setSlot(null); return true; }
+    if (picking) { setPicking(false); return true; }
+    return busy; // salvando: espera terminar
+  });
+
   const pickPhoto = async (f?: File) => {
     if (!f) return;
     setMsg({ t: 'Preparando a foto…' });
@@ -61,7 +70,8 @@ export function EditProfile() {
   return (
     <>
       <Overlay>
-        <OverlayHeader left={<button id="ex" onClick={() => nav.close()}>Cancelar</button>} title="Editar perfil" right={<button className="ok" id="eok" disabled={busy} onClick={() => void save()}>Salvar</button>} />
+        <OverlayHeader left={<button id="ex" onClick={cancel}>{armed ? 'Descartar?' : 'Cancelar'}</button>} title="Editar perfil" right={<button className="ok" id="eok" disabled={busy} onClick={() => void save()}>Salvar</button>} />
+        <LeaveWarning show={armed} />
         {account.banners && (
           <button className={`bnedit${banner ? ' has' : ''}`} id="ebn" onClick={() => setPicking(true)} style={banner ? { backgroundImage: `url(${posterUrl(banner, 'w780')})` } : undefined}>
             <span>{banner ? 'Trocar banner' : 'Escolher banner'}</span>
