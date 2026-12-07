@@ -89,7 +89,7 @@ function stackScreen(s: Screen, depth: number) {
     case "person":
       return <PersonPage key={`person-${depth}-${s.kind}${s.id}`} kind={s.kind} id={s.id} name={s.name} photo={s.photo} />;
     case "list":
-      return <FullList key={`list-${depth}`} title={s.title} em={s.em} list={s.list} id={s.id} />;
+      return <FullList key={`list-${depth}`} title={s.title} em={s.em} list={s.list} id={s.id} film={s.film} />;
     case "diary":
       return <Diary key="diary" />;
     case "myReviews":
@@ -99,7 +99,7 @@ function stackScreen(s: Screen, depth: number) {
     case "year":
       return <YearStats key={`year-${depth}`} year={s.year} />;
     case "filmGrid":
-      return <FilmGrid key={`grid-${depth}`} title={s.title} em={s.em} sub={s.sub} films={s.films} friend={s.friend} group={s.group} />;
+      return <FilmGrid key={`grid-${depth}`} title={s.title} em={s.em} sub={s.sub} films={s.films} group={s.group} />;
     case "friends":
       return <Friends key="friends" />;
     case "guide":

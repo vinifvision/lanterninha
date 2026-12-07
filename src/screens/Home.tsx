@@ -12,9 +12,10 @@ import { Stars } from '../components/Stars';
 import { StarPicker } from '../components/StarPicker';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
+import { FilmLink, PersonLink, TapCard } from '../components/ui/Links';
 import { ChipRow, Chip as ChipButton } from '../components/ui/Chip';
 import { cloud, useCloud } from '../lib/cloud';
-import { fkey, isRated, useFilms } from '../lib/films';
+import { fkey, isRated, toInfo, useFilms } from '../lib/films';
 import { fmt, pname } from '../lib/format';
 import type { Film, FriendRating, Profile } from '../lib/types';
 import { nav, useKept } from '../nav';
@@ -102,7 +103,7 @@ export function Home() {
           {account.tags.map((t) => <TagCard key={t.id} tag={t} />)}
           <Hero activity={activity} mine={mine} />
           {hasFriends && <Twin mine={all} />}
-          {liked && <DiscoverRow title="Porque você amou" em={liked.t} list="similar" id={liked.id} mine={mine} />}
+          {liked && <DiscoverRow title="Porque você amou" em={liked.t} film={toInfo(liked)} list="similar" id={liked.id} mine={mine} />}
 
           <button className="tncard" id="tonight" onClick={() => nav.open({ k: 'tonight' })}>
             <span className="tnstrip" aria-hidden="true">{[0, 1, 2, 3, 4, 5].map((i) => <i key={i} />)}</span>
@@ -176,20 +177,20 @@ function Hero({ activity, mine }: { activity: FriendRating[] | null; mine: Map<s
         {picks.map((rs) => {
           const f = rs[0].f;
           return (
-            <button className="v2heroc" key={fkey(f)} onClick={() => nav.openFilm(f)}>
+            <TapCard className="v2heroc" key={fkey(f)} label={f.t} onClick={() => nav.openFilm(f)}>
               <span className="v2herobg" aria-hidden="true"><Poster img={f.img} title="" fallback={false} /></span>
               <span className="v2herop"><Poster img={f.img} title={f.t} size="w342" /></span>
               <span className="v2herot">
-                <span className="v2badge"><StarIcon />{rs.length > 1 ? 'Seus amigos amaram' : `${pname(rs[0].p)} amou`}</span>
+                <span className="v2badge"><StarIcon />{rs.length > 1 ? 'Seus amigos amaram' : <PersonLink id={rs[0].p.id}>{pname(rs[0].p)} amou</PersonLink>}</span>
                 <b>{f.t}</b>
                 {f.y && <small>{f.y}</small>}
                 <span className="v2herow">
                   {rs.slice(0, 3).map((r) => (
-                    <span key={r.p.id}><Avatar p={r.p} /><span className="n">{pname(r.p)}</span><em>★ {fmt(r.f.s)}</em></span>
+                    <PersonLink key={r.p.id} id={r.p.id} label={`Perfil de ${pname(r.p)}`}><Avatar p={r.p} /><span className="n">{pname(r.p)}</span><em>★ {fmt(r.f.s)}</em></PersonLink>
                   ))}
                 </span>
               </span>
-            </button>
+            </TapCard>
           );
         })}
       </div>
@@ -224,16 +225,16 @@ function Twin({ mine }: { mine: Film[] }) {
   const name = pname(t.p);
   return (
     <section className="v2twin" aria-label="Gêmeo de gosto">
-      <span className="v2ring">
+      <PersonLink id={t.p.id} label={`Perfil de ${name}`} className="v2ring">
         <svg viewBox="0 0 64 64" aria-hidden="true">
           <circle cx="32" cy="32" r="29" className="bg" />
           <circle cx="32" cy="32" r="29" className="fg" strokeDasharray={`${(t.pct / 100) * 182} 182`} transform="rotate(-90 32 32)" />
         </svg>
         <Avatar p={t.p} />
-      </span>
+      </PersonLink>
       <div>
         <small className="v2kick">Seu gêmeo de gosto</small>
-        <p>Você e <b>{name}</b> concordam em <b className="g">{t.pct}%</b> das notas.</p>
+        <p>Você e <PersonLink id={t.p.id}><b>{name}</b></PersonLink> concordam em <b className="g">{t.pct}%</b> das notas.</p>
         <button onClick={() => nav.push({ k: 'friend', id: t.p.id! })}>Ver os filmes de {name}</button>
       </div>
     </section>
@@ -314,21 +315,28 @@ function DiaryCard({ r }: { r: FriendRating }) {
   const { user } = useCloud();
   const when = ago(r.f);
   const seen = useSeen(fkey(r.f));
+  const mark = () => markSeen(user?.id ?? '', r);
+  // Pôster e nome abrem o filme; o resto do cartão abre a review. Sem texto escrito, não há review para abrir.
+  const open = () => {
+    mark();
+    if (r.f.note) nav.open({ k: 'reviews', info: r.f, focusId: r.p.id, known: r });
+    else nav.openFilm(r.f);
+  };
   return (
     <article className="v2post">
       <div className="v2posth">
-        <Avatar p={r.p} />
-        <span><b>{pname(r.p)}</b> {r.f.w === 'cine' ? 'viu no cinema' : 'avaliou'}</span>
+        <PersonLink id={r.p.id} label={`Perfil de ${pname(r.p)}`} className="lnpic"><Avatar p={r.p} /></PersonLink>
+        <span><PersonLink id={r.p.id}><b>{pname(r.p)}</b></PersonLink> {r.f.w === 'cine' ? 'viu no cinema' : 'avaliou'}</span>
         {when && <small>{when}</small>}
       </div>
-      <button className="v2postb" onClick={() => { markSeen(user?.id ?? '', r); nav.open({ k: 'reviews', info: r.f, focusId: r.p.id, known: r }); }}>
-        <span className="v2postp"><Poster img={r.f.img} title={r.f.t} /></span>
+      <TapCard className="v2postb" label={r.f.note ? `Ler a review de ${pname(r.p)}` : r.f.t} onClick={open}>
+        <FilmLink film={r.f} before={mark} className="v2postp"><Poster img={r.f.img} title={r.f.t} /></FilmLink>
         <span className="v2postt">
-          <b>{r.f.t}</b>
+          <b><FilmLink film={r.f} before={mark}>{r.f.t}</FilmLink></b>
           <em>★ {fmt(r.f.s)}</em>
           {r.f.note && (r.f.sp && !seen ? <span className="spq">Review com spoiler. Toque para ler</span> : <q>{r.f.note.split('\n')[0]}</q>)}
         </span>
-      </button>
+      </TapCard>
     </article>
   );
 }
@@ -351,11 +359,12 @@ function GuessCard({ r }: { r: FriendRating }) {
   return (
     <article className="v2guess">
       <div className="v2posth">
-        <Avatar p={r.p} />
-        <span><b>{name}</b> acabou de ver <em>{r.f.t}</em></span>
+        <PersonLink id={r.p.id} label={`Perfil de ${name}`} className="lnpic"><Avatar p={r.p} /></PersonLink>
+        {/* O nome do filme só vira link depois do chute: a página mostra a nota do amigo */}
+        <span><PersonLink id={r.p.id}><b>{name}</b></PersonLink> acabou de ver <em>{res ? <FilmLink film={r.f}>{r.f.t}</FilmLink> : r.f.t}</em></span>
       </div>
       <small className="v2kick">Palpite</small>
-      <p>{res ? `${VERDICT[res.pts]} A nota foi ★ ${fmt(r.f.s)}` : `Quanto você acha que ${name} deu?`}</p>
+      <p>{res ? `${VERDICT[res.pts]} A nota foi ★ ${fmt(r.f.s)}` : <>Quanto você acha que <PersonLink id={r.p.id}>{name}</PersonLink> deu?</>}</p>
       <div className={`v2gstars${sent ? ' done' : ''}`}>
         {sent ? <Stars value={pick} /> : <StarPicker value={pick} onChange={setPick} />}
         {res ? (
@@ -386,10 +395,10 @@ function TagCard({ tag }: { tag: CineTag }) {
   const where = [tag.cine, fd(tag.seen)].filter(Boolean).join(', ');
   return (
     <div className={`tagcard${out ? ' out ' + out : ''}`} data-tag={tag.id}>
-      <span className="tgposter"><Poster img={tag.film.img} title={tag.film.t} /></span>
+      <FilmLink film={tag.film} className="tgposter"><Poster img={tag.film.img} title={tag.film.t} /></FilmLink>
       <div className="tgbody">
-        <span className="tgwho"><Avatar p={tag.p} /><small>Ingresso compartilhado</small></span>
-        <p><b>{pname(tag.p)}</b> disse que vocês viram <b>{tag.film.t}</b> juntos.</p>
+        <span className="tgwho"><PersonLink id={tag.p.id} label={`Perfil de ${pname(tag.p)}`} className="lnpic"><Avatar p={tag.p} /></PersonLink><small>Ingresso compartilhado</small></span>
+        <p><PersonLink id={tag.p.id}><b>{pname(tag.p)}</b></PersonLink> disse que vocês viram <FilmLink film={tag.film}><b>{tag.film.t}</b></FilmLink> juntos.</p>
         {where && <small className="tgwhere">{where}</small>}
         <div className="tgbtns">
           <button type="button" className="tgno" onClick={() => answer(false)} disabled={!!out}>Não fui</button>

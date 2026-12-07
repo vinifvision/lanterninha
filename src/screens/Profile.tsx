@@ -4,6 +4,7 @@ import { Avatar } from "../components/ui/Avatar";
 import { Button } from "../components/ui/Button";
 import { Banner } from "../components/Banner";
 import { useAsync } from "../components/hooks";
+import { ReviewIcon } from "../components/icons";
 import { Poster } from "../components/Poster";
 import { Since } from "../components/Since";
 import { movieDetails } from "../lib/api";
@@ -216,7 +217,7 @@ function Account() {
     const f = pr.top4[i];
     if (!f) return nav.open({ k: "editProfile" });
     const h = all.find((x) => fkey(x) === fkey(f));
-    if (h) nav.openFilm(h);
+    nav.openFilm(h || f);
   };
   const diary = () => nav.push({ k: "diary" });
   const openFriends = () => nav.push({ k: "friends" });
@@ -275,7 +276,7 @@ function Account() {
             {recent.map((h) => (
               <button key={fkey(h)} onClick={() => nav.openFilm(h)}>
                 <span className="v2rpos"><Poster img={h.img} title={h.t} /></span>
-                <small>{isRated(h) ? "★ " + fmt(h.s) : "Já vi"}</small>
+                <small>{isRated(h) ? "★ " + fmt(h.s) : "Já vi"}{h.note && <ReviewIcon />}</small>
               </button>
             ))}
           </div>

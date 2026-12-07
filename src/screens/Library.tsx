@@ -16,6 +16,7 @@ import { sfx } from '../lib/sfx';
 import type { Film } from '../lib/types';
 import { nav } from '../nav';
 import { Button } from '../components/ui/Button';
+import { FilmLink, PersonLink } from '../components/ui/Links';
 
 // Busca, modo grade e os filmes passados ("Agora não") ficam guardados enquanto a pessoa passeia pelo app.
 const view = { q: '', grid: false, skipped: [] as string[] };
@@ -203,10 +204,10 @@ export function Library() {
           <div className="sech"><h3>Indicações para você</h3></div>
           {recs.map((r) => (
             <div className="rcd" key={r.id}>
-              {r.film.img ? <Poster img={r.film.img} title="" fallback={false} /> : <div className="noimg" />}
+              <FilmLink film={r.film} className="lnpic">{r.film.img ? <Poster img={r.film.img} title="" fallback={false} /> : <span className="noimg" />}</FilmLink>
               <div>
-                <b>{r.film.t}</b>
-                <small>de {pname(r.p)}{r.film.y ? ', ' + r.film.y : ''}</small>
+                <b><FilmLink film={r.film}>{r.film.t}</FilmLink></b>
+                <small>de <PersonLink id={r.p.id}>{pname(r.p)}</PersonLink>{r.film.y ? ', ' + r.film.y : ''}</small>
                 {r.note && <p>“{r.note}”</p>}
                 <div className="row2">
                   <Button size="sm" onClick={() => { films.setStatus(r.film, 'want', pname(r.p)); void cloud.dropRec(r.id); }}>Quero ver</Button>

@@ -2,6 +2,7 @@
 import { useState, useSyncExternalStore } from 'react';
 import type { Film, FilmInfo, FriendRating, Profile, RatedFilm } from './lib/types';
 import type { DiscoverList, PersonKind } from './lib/api';
+import { fkey } from './lib/films';
 
 export type Tab = 'rate' | 'search' | 'home' | 'lib' | 'prof';
 
@@ -12,12 +13,12 @@ export type Screen =
   | { k: 'friendReviews'; id: string }
   | { k: 'credits'; info: FilmInfo }
   | { k: 'person'; kind: PersonKind; id: number; name: string; photo?: string }
-  | { k: 'list'; title: string; em?: string; list: DiscoverList; id?: number }
+  | { k: 'list'; title: string; em?: string; list: DiscoverList; id?: number; film?: FilmInfo }
   | { k: 'diary' }
   | { k: 'myReviews'; year?: string }
   | { k: 'justSeen' }
   | { k: 'year'; year: string }
-  | { k: 'filmGrid'; title: string; em?: string; sub?: string; films: Film[]; friend?: string; group?: 'nota' }
+  | { k: 'filmGrid'; title: string; em?: string; sub?: string; films: Film[]; group?: 'nota' }
   | { k: 'friends' }
   | { k: 'guide' }
   | { k: 'quiz'; info: FilmInfo; classic: boolean; rewatch: RatedFilm | null; answers?: number[]; direct?: boolean; help?: boolean; undo?: { replaced: Film | null } }
@@ -137,7 +138,18 @@ export const nav = {
   },
   /** Página de um diretor, ator, roteirista... ou de uma produtora, com todos os filmes. */
   openPerson(kind: PersonKind, id: number, name: string, photo?: string) { set({ overlays: [] }); nav.push({ k: 'person', kind, id, name, photo }); },
-  openFilm(info: FilmInfo) { set({ overlays: [] }); nav.push({ k: 'film', info }); },
+  /** Página do filme. Se ela já é a tela de baixo, só fecha o que está por cima. */
+  openFilm(info: FilmInfo) {
+    set({ overlays: [] });
+    const top = state.stack[state.stack.length - 1];
+    if (top?.k !== 'film' || fkey(top.info) !== fkey(info)) nav.push({ k: 'film', info });
+  },
+  /** Perfil de um amigo. Se ele já é a tela de baixo, só fecha o que está por cima. */
+  openFriend(id: string) {
+    set({ overlays: [] });
+    const top = state.stack[state.stack.length - 1];
+    if (top?.k !== 'friend' || top.id !== id) nav.push({ k: 'friend', id });
+  },
 };
 
 export function useNav(): NavState {

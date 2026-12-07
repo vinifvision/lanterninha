@@ -6,7 +6,6 @@ import { fmt } from '../lib/format';
 import { NOTES } from '../lib/stats';
 import type { Film } from '../lib/types';
 import { nav } from '../nav';
-import { openFriendFilm } from './FriendFilms';
 
 interface Props {
   title: string;
@@ -15,22 +14,19 @@ interface Props {
   /** Legenda embaixo do título (padrão: "N filmes") */
   sub?: string;
   films: Film[];
-  /** Amigo dono dos filmes (tocar abre a nota dele) */
-  friend?: string;
   group?: 'nota';
 }
 
 const count = (n: number) => `${n} ${n === 1 ? 'filme' : 'filmes'}`;
 
-export function FilmGrid({ title, em, sub, films, friend, group }: Props) {
-  const open = (h: Film) => (friend ? openFriendFilm(friend, h) : nav.openFilm(h));
+export function FilmGrid({ title, em, sub, films, group }: Props) {
   const at = em ? title.indexOf(em) : -1;
 
   const grid = (list: Film[]) => (
     <PosterGrid>
       {list.map((h, i) => (
         <PosterCell
-          key={fkey(h)} img={h.img} title={h.t} index={i} onClick={() => open(h)}
+          key={fkey(h)} img={h.img} title={h.t} index={i} onClick={() => nav.openFilm(h)}
           note={isRated(h) ? h.s : null} label="Já vi"
         />
       ))}
