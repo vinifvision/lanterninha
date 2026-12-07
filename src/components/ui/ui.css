@@ -46,6 +46,7 @@
   margin: var(--sp-4) -22px 18px;
   padding: 0 22px;
   overflow-x: auto;
+  overscroll-behavior-x: contain;
   scrollbar-width: none;
   mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent);
   -webkit-mask-image: linear-gradient(

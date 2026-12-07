@@ -2,6 +2,7 @@
 // passou do ponto, vibra; soltou, os feixes giram como um farol enquanto recarrega.
 import { useEffect, useRef, useState } from 'react';
 import { scroller } from '../nav';
+import { swipeDir } from '../lib/gesture';
 import { refresh } from '../lib/refresh';
 import { sfx } from '../lib/sfx';
 
@@ -17,7 +18,10 @@ export function PullRefresh({ enabled }: { enabled: boolean }) {
   useEffect(() => {
     const el = scroller();
     if (!el || !enabled) return;
+    let x0 = 0;
     let y0 = -1;
+    /** O toque já foi reconhecido como puxar para baixo */
+    let pulling = false;
     let d = 0;
     let armed = false;
     /** O toque começou dentro de algo que rola sozinho (ex.: o menu dos chips)? Aí o arrasto é dele, não do recarregar. */
@@ -31,12 +35,21 @@ export function PullRefresh({ enabled }: { enabled: boolean }) {
     };
     const start = (e: TouchEvent) => {
       y0 = !busy.current && el.scrollTop <= 0 && e.touches.length === 1 && !inner(e.target) ? e.touches[0].clientY : -1;
+      x0 = e.touches[0].clientX;
+      pulling = false;
       d = 0;
       armed = false;
     };
     const move = (e: TouchEvent) => {
       if (y0 < 0) return;
       const dy = e.touches[0].clientY - y0;
+      if (!pulling) {
+        // A direção é decidida uma vez, no começo: para o lado ou para cima, o toque é da rolagem até soltar o dedo
+        const dir = swipeDir(e.touches[0].clientX - x0, dy);
+        if (dir === 'other') y0 = -1;
+        if (dir !== 'pull') return;
+        pulling = true;
+      }
       if (dy <= 0 || el.scrollTop > 0) {
         if (d) { d = 0; setPull(0); setPhase('idle'); }
         return;
