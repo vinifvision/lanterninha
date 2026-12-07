@@ -64,7 +64,7 @@ export function Diary({ seenOnly = false }: { seenOnly?: boolean } = {}) {
   };
   /** Embaixo do dia: o dia da semana ou, em "Maior nota" (sem os meses), o mês (e o ano, se não houver filtro de ano). */
   const dayNote = (d: string) => byNote ? MON[+d.slice(5, 7) - 1] + (year ? '' : ` ${d.slice(2, 4)}`) : WEEK[new Date(d + 'T12:00:00').getDay()];
-  // O que aparece ao lado da nota: cinema (com quem) ou com quem viu fora do cinema, review, revisto
+  // O que aparece ao lado da nota: cinema (com quem) ou com quem viu fora do cinema, revisto (a review é um símbolo)
   const firstNames = (ids: string[] = []) => ids
     .map((id) => friends.list.find((p) => p.id === id))
     .filter(Boolean)
@@ -78,7 +78,6 @@ export function Diary({ seenOnly = false }: { seenOnly?: boolean } = {}) {
       const names = firstNames(h.com);
       if (names.length) parts.push(`Com ${names.join(', ')}`);
     }
-    if (h.note) parts.push('Review');
     if ((h.n || 1) > 1) parts.push('Revi');
     return parts.join(' — ');
   };
@@ -93,7 +92,7 @@ export function Diary({ seenOnly = false }: { seenOnly?: boolean } = {}) {
     return (
       <FilmRow
         key={fkey(h)} img={h.img} title={h.t} sub={x || undefined} onClick={() => nav.openFilm(h)}
-        note={isRated(h) ? h.s : null} label="Já vi"
+        note={isRated(h) ? h.s : null} label="Já vi" review={!!h.note}
         lead={
           <span className={`v2day${byNote ? ' wide' : ''}`}>
             <b>{h.d ? String(+h.d.slice(8, 10)) : '–'}</b>
@@ -111,7 +110,7 @@ export function Diary({ seenOnly = false }: { seenOnly?: boolean } = {}) {
     return (
     <PosterCell
       key={fkey(h)} img={h.img} title={h.t} index={i} onClick={() => nav.openFilm(h)}
-      note={isRated(h) ? h.s : null} label="Já vi"
+      note={isRated(h) ? h.s : null} label="Já vi" review={!!h.note}
       badge={h.d && <i className="v2dcday"><b>{+h.d.slice(8, 10)}</b><small>{dayNote(h.d)}</small></i>}
       extra={h.w === 'cine' && (
         <svg viewBox="0 0 24 24" aria-label="Cinema"><path d="M4 7h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4z" /></svg>

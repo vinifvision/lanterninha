@@ -109,6 +109,7 @@ async function send(up: Film[], del: string[]) {
   if (del.length) {
     const { error } = await sb.from('films').delete().eq('user_id', user.id).in('key', del);
     if (error) throw error;
+    await dropInvites(del);
   }
 }
 
@@ -246,6 +247,12 @@ async function loadTags(): Promise<void> {
   } catch {
     tagsOk = false; tags = []; sent = {}; withMe = {};
   }
+}
+
+/** Filme cancelado ou apagado: some o convite que o amigo ainda não respondeu. O que ele já confirmou continua. */
+async function dropInvites(keys: string[]): Promise<void> {
+  if (!sb || !user || !tagsOk || !keys.length) return;
+  try { await sb.from('cine_tags').delete().eq('from_id', user.id).eq('status', 'pending').in('film_key', keys); } catch { /* sem conexão: o convite fica */ }
 }
 
 let tagBusy = false, tagAgain = false;
@@ -647,6 +654,7 @@ export const cloud = {
     return ok ? '' : 'Não consegui enviar agora.';
   },
   /** Chamado quando a pessoa marca ou desmarca amigos no ingresso. Espera um pouco para juntar os toques. */
+  dropInvites,
   syncTags() { clearTimeout(tagTimer); tagTimer = setTimeout(() => void syncTags(), 900); },
   /** Responde ao aviso de ingresso. Devolve o filme quando a pessoa confirma. */
   async answerTag(tag: CineTag, ok: boolean): Promise<Film | null> {

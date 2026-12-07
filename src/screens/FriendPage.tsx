@@ -6,6 +6,7 @@ import { Avatar } from '../components/ui/Avatar';
 import { Button } from '../components/ui/Button';
 import { Banner } from '../components/Banner';
 import { useArmed } from '../components/hooks';
+import { ReviewIcon } from '../components/icons';
 import { Poster } from '../components/Poster';
 import { Since } from '../components/Since';
 import { keys } from '../lib/keys';
@@ -15,7 +16,6 @@ import { fmt, pname } from '../lib/format';
 import type { Film, RatedFilm } from '../lib/types';
 import { nav } from '../nav';
 import { byDiary } from './Diary';
-import { openFriendFilm } from './FriendFilms';
 import { ReviewCard } from './FriendReviews';
 import { withReview } from './MyReviews';
 
@@ -77,9 +77,8 @@ export function FriendPage({ id }: { id: string }) {
           <div className="v2frtop">
             {p.top4.map((f, i) => {
               const s = f ? myS.get(fkey(f)) : undefined;
-              const h = f && watched?.find((x) => fkey(x) === fkey(f));
               return (
-                <button key={i} disabled={!f} aria-label={f ? f.t : `Favorito ${i + 1} vazio`} onClick={() => h && openFriendFilm(id, h)}>
+                <button key={i} disabled={!f} aria-label={f ? f.t : `Favorito ${i + 1} vazio`} onClick={() => f && nav.openFilm(f)}>
                   {f && <Poster img={f.img} title={f.t} />}
                   {s != null && <span className="v2frme">★ {fmt(s)}</span>}
                 </button>
@@ -109,7 +108,7 @@ export function FriendPage({ id }: { id: string }) {
             {unseen.slice(0, 8).map((h) => (
               <button key={fkey(h)} onClick={() => nav.openFilm(h)}>
                 <span className="v2rpos"><Poster img={h.img} title={h.t} /></span>
-                <small>★ {fmt(h.s)}</small>
+                <small>★ {fmt(h.s)}{h.note && <ReviewIcon />}</small>
               </button>
             ))}
           </div>

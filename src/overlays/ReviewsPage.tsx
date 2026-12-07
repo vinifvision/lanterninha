@@ -6,7 +6,8 @@ import { useArmed } from '../components/hooks';
 import { Overlay, OverlayHeader } from '../components/Overlay';
 import { Poster } from '../components/Poster';
 import { SpoilerText } from '../components/Spoiler';
-import { LikeButton, likedBy } from '../components/LikeButton';
+import { LikeButton, LikedBy } from '../components/LikeButton';
+import { FilmLink, PersonLink } from '../components/ui/Links';
 import { movieDetails } from '../lib/api';
 import { cloud, useCloud } from '../lib/cloud';
 import { films, fkey, isRated, toInfo, useFilms } from '../lib/films';
@@ -106,7 +107,7 @@ export function ReviewsPage({ info: raw, focusId, known }: Props) {
     setLikes({ ...likes, [author]: has ? likes[author].filter((x) => x !== me) : [...(likes[author] || []), me] });
     void cloud.likeReview(author, key, !has).then((ok) => { if (!ok) void cloud.reviewLikes(key).then(setLikes); });
   };
-  const myLikes = likedBy(likes?.[me] || [], account.friends.list);
+  const myLikes = likes?.[me] || [];
 
   const top = stack[stack.length - 1];
   const onFilmPage = top?.k === 'film' && fkey(top.info) === key;
@@ -125,8 +126,8 @@ export function ReviewsPage({ info: raw, focusId, known }: Props) {
         right={onFilmPage ? undefined : <button className="ok" id="vfilm" onClick={() => nav.openFilm(info)}>Filme</button>}
       />
       <div className="rv2head">
-        <Poster img={info.img} title={info.t} size="w92" className="rv2p" />
-        <div><small>Reviews de</small><h2>{info.t}</h2></div>
+        <FilmLink film={info} className="lnpic"><Poster img={info.img} title={info.t} size="w92" className="rv2p" /></FilmLink>
+        <div><small>Reviews de</small><h2><FilmLink film={info}>{info.t}</FilmLink></h2></div>
       </div>
 
       <article className="rv2 me" id="rvme">
@@ -146,7 +147,7 @@ export function ReviewsPage({ info: raw, focusId, known }: Props) {
                 </Clamp>
               )
               : <p className="hint">Você deu a nota, mas ainda não escreveu nada. Uma frase já basta.</p>}
-            {rated.note && myLikes && <p className="rvlikes"><b>♥</b> Curtida por {myLikes}</p>}
+            {rated.note && myLikes.length > 0 && <p className="rvlikes"><b>♥</b> Curtida por <LikedBy ids={myLikes} friends={account.friends.list} /></p>}
           </>
         ) : (
           <>
@@ -173,8 +174,8 @@ export function ReviewsPage({ info: raw, focusId, known }: Props) {
         {cards.map((r, i) => (
           <article className={`rv2${r.p.id === focusId ? ' foco' : ''}`} key={r.p.id} style={{ animationDelay: `${i * 50}ms` }}>
             <div className="who">
-              <Avatar p={r.p} />
-              <div><b>{pname(r.p)}</b><Meta f={r.f} /></div>
+              <PersonLink id={r.p.id} label={`Perfil de ${pname(r.p)}`} className="lnpic"><Avatar p={r.p} /></PersonLink>
+              <div><b><PersonLink id={r.p.id}>{pname(r.p)}</PersonLink></b><Meta f={r.f} /></div>
             </div>
             {r.f.note ? <Clamp><SpoilerText text={r.f.note} hide={!!r.f.sp && !seen} /></Clamp> : <p className="hint">Só deu a nota.</p>}
             {r.f.note && likes && r.p.id && (
@@ -188,11 +189,11 @@ export function ReviewsPage({ info: raw, focusId, known }: Props) {
           <div className="rv2only" style={{ animationDelay: `${cards.length * 50}ms` }}>
             <h4>Só deram a nota</h4>
             {onlyRate.map((r) => (
-              <div className="rvo" key={r.p.id}>
+              <PersonLink className="rvo" key={r.p.id} id={r.p.id}>
                 <Avatar p={r.p} />
                 <b>{pname(r.p)}</b>
                 <i>★ {fmt(r.f.s)}</i>
-              </div>
+              </PersonLink>
             ))}
           </div>
         )}

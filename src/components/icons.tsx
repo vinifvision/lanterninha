@@ -14,6 +14,10 @@ export const GearIcon = () => (
 export const StarIcon = () => (
   <svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z" /></svg>
 );
+/** Símbolo de "tem review escrita": linhas de texto. O mesmo em todas as telas. */
+export const ReviewIcon = () => (
+  <svg className="rvic" viewBox="0 0 24 24" role="img" aria-label="Tem review"><path d="M4 6h16M4 12h16M4 18h9" /></svg>
+);
 export const BookmarkIcon = () => (
   <svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z" /></svg>
 );

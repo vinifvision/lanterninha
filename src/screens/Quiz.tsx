@@ -88,6 +88,7 @@ export function Quiz({ info, classic, rewatch, answers: initial, direct: editing
       const cur = films.find(info);
       if (cur?.note) drafts.keep(fkey(info), cur.note, !!cur.sp, undo.replaced || {});
       films.undoRated(info, undo.replaced);
+      if (!undo.replaced) void cloud.dropInvites([fkey(info)]);
       cloud.syncTags();
     }
     nav.back();

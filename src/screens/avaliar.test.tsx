@@ -12,7 +12,7 @@ import { Quiz } from './Quiz';
 
 const m = vi.hoisted(() => ({ back: vi.fn(), replace: vi.fn(), close: vi.fn(), voltar: null as (() => boolean) | null }));
 vi.mock('../lib/api', () => ({ movieDetails: () => Promise.resolve({ director: '', release: '2019-08-29' }), posterUrl: () => '' }));
-vi.mock('../lib/cloud', () => ({ cloud: { setPaused: vi.fn(), syncTags: vi.fn() } }));
+vi.mock('../lib/cloud', () => ({ cloud: { setPaused: vi.fn(), syncTags: vi.fn(), dropInvites: vi.fn() } }));
 vi.mock('../lib/sfx', () => ({ sfx: { tick: vi.fn(), tap: vi.fn() } }));
 vi.mock('../components/TicketEditor', () => ({ lastCinema: () => '', TicketEditor: () => null }));
 vi.mock('../components/WatchedWith', () => ({ WatchedWith: () => null }));

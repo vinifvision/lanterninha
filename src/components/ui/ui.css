@@ -333,3 +333,78 @@
 .avr .av {
   border: 2.5px solid var(--bg);
 }
+
+/* Toques: pessoa, filme e cartão com links dentro (Links.tsx) */
+.ln {
+  position: relative;
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+/* Área de toque maior que o texto */
+.ln::after {
+  content: "";
+  position: absolute;
+  inset: -7px -4px;
+}
+.ln:active {
+  opacity: 0.6;
+}
+.ln:focus-visible,
+.lncover:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+.ln.lnpic,
+.v2posth .ln.lnpic {
+  flex: none;
+  display: inline-flex;
+  align-items: flex-start;
+}
+.lnbox {
+  position: relative;
+}
+.lnbox::after,
+.lnbox > :not(.lncover) {
+  pointer-events: none;
+}
+.lnbox .ln {
+  pointer-events: auto;
+}
+.lnbox > .lncover {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+}
+.lnbox:has(> .lncover:active) {
+  opacity: 0.75;
+}
+
+/* Símbolo de "tem review escrita" */
+.rvic {
+  flex: none;
+  align-self: center;
+  width: 14px;
+  height: 14px;
+  margin-left: var(--sp-1);
+  vertical-align: -2px;
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+.ui-frtxt .rvic {
+  margin-left: 0;
+}
+/* Com o símbolo tocável, a área de toque não pode ser cortada */
+.ui-pcell.lnbox .ui-note {
+  overflow: visible;
+}
+.ui-pcell .ln::after {
+  inset: -10px -14px -10px -4px;
+}

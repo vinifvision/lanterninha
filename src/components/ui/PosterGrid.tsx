@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import { fmt } from '../../lib/format';
+import { ReviewIcon } from '../icons';
 import { Poster } from '../Poster';
+import { TapCard, TapLink } from './Links';
 
 /** Só os primeiros pôsteres entram com animação, para a rolagem não pesar. */
 const ANIMATED = 16;
@@ -22,26 +24,43 @@ interface CellProps {
   index?: number;
   /** Selo no canto do pôster, ex.: o MineBadge (★ nota, ✓ ou Quero ver) */
   badge?: ReactNode;
-  /** Ícone pequeno ao lado da nota, ex.: cinema ou review */
+  /** Ícone pequeno ao lado da nota, ex.: cinema */
   extra?: ReactNode;
+  /** Tem review: o símbolo aparece ao lado da nota */
+  review?: boolean;
+  /** Com isto, tocar no símbolo abre a review (o resto do pôster continua abrindo o filme) */
+  onReview?: () => void;
   /** Classe a mais para um jeito próprio da tela, ex.: "got" (já vi) na página da pessoa */
   className?: string;
 }
 
 /** Um pôster da grade: sempre 2:3, com a nota ou um texto curto embaixo. */
-export function PosterCell({ img, title, onClick, note, label, index = 0, badge, extra, className = '' }: CellProps) {
+export function PosterCell({ img, title, onClick, note, label, index = 0, badge, extra, review, onReview, className = '' }: CellProps) {
   const anim = index < ANIMATED;
   const under = note != null ? `★ ${fmt(note)}` : label;
+  const name = under ? `${title}, ${under}` : title;
+  const cls = ['ui-pcell', anim && 'in', className].filter(Boolean).join(' ');
+  const body = (
+    <>
+      <span className="ui-poster"><Poster img={img} title={title} />{badge}</span>
+      {(under || extra || review) && (
+        <small className={note != null ? 'ui-note' : 'ui-note off'}>
+          {under}{extra}
+          {review && (onReview ? <TapLink label={`Ler a review de ${title}`} onOpen={onReview}><ReviewIcon /></TapLink> : <ReviewIcon />)}
+        </small>
+      )}
+    </>
+  );
+  if (review && onReview) return <TapCard className={cls} label={name} onClick={onClick}>{body}</TapCard>;
   return (
     <button
       type="button"
-      className={['ui-pcell', anim && 'in', className].filter(Boolean).join(' ')}
+      className={cls}
       style={anim ? { animationDelay: `${index * 22}ms` } : undefined}
       onClick={onClick}
-      aria-label={under ? `${title}, ${under}` : title}
+      aria-label={name}
     >
-      <span className="ui-poster"><Poster img={img} title={title} />{badge}</span>
-      {(under || extra) && <small className={note != null ? 'ui-note' : 'ui-note off'}>{under}{extra}</small>}
+      {body}
     </button>
   );
 }

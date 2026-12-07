@@ -28,8 +28,8 @@ const fold = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCa
 const decade = (h: Film) => (/^\d{4}/.test(h.y || '') ? h.y!.slice(0, 3) + '0' : '');
 const decadeName = (d: string) => (+d < 2000 ? `Anos ${d.slice(2)}` : `Anos ${d}`);
 
-/** Abre o filme: com nota, a review dele (mesmo que seja só a nota); sem nota, a página do filme. */
-export function openFriendFilm(id: string, h: Film) {
+/** Abre a review do amigo para um filme. Sem nota, não há review: abre a página do filme. */
+export function openFriendReview(id: string, h: Film) {
   const { friends } = cloud.state;
   const p = friends.list.find((x) => x.id === id);
   if (p && isRated(h)) nav.open({ k: 'reviews', info: h, focusId: id, known: { p, f: h } });
@@ -112,16 +112,14 @@ export function FriendFilms({ id, only }: { id: string; only?: 'unseen' }) {
     const same = isRated(h) && isRated(m) && m.s === h.s;
     return (
       <PosterCell
-        key={fkey(h)} img={h.img} title={h.t} index={i} onClick={() => openFriendFilm(id, h)}
+        key={fkey(h)} img={h.img} title={h.t} index={i} onClick={() => nav.openFilm(h)}
         note={isRated(h) ? h.s : null} label="Já vi"
         badge={m && (
           <i className={`v2ffme${same ? ' eq' : ''}`} aria-label={isRated(m) ? `Sua nota: ${fmt(m.s)}` : 'Você viu'}>
             {isRated(m) ? <>Você <b>★ {fmt(m.s)}</b></> : 'Você viu'}
           </i>
         )}
-        extra={(h.note || '').trim() && (
-          <svg viewBox="0 0 24 24" aria-label="Tem review"><path d="M5 5h14v10H9l-4 4z" /></svg>
-        )}
+        review={!!h.note} onReview={() => openFriendReview(id, h)}
       />
     );
   };
