@@ -9,13 +9,13 @@ import { ChipRow, Chip } from '../components/ui/Chip';
 import { PosterCell, PosterGrid } from '../components/ui/PosterGrid';
 import { cloud, useCloud } from '../lib/cloud';
 import { fkey, isRated, useFilms } from '../lib/films';
-import { fmt, pname } from '../lib/format';
+import { decade, decadeName, fmt, pname } from '../lib/format';
 import { keys } from '../lib/keys';
 import type { Film } from '../lib/types';
 import { nav, scroller, useKept } from '../nav';
 import { byDiary } from './Diary';
 
-type Show = 'all' | 'rated' | 'seen' | 'unseen';
+type Show = 'all' | 'seen' | 'unseen';
 type Sort = 'recent' | 'nota' | 'agree' | 'fight';
 
 /** Quantos pôsteres entram de cada vez. */
@@ -23,10 +23,6 @@ const STEP = 60;
 
 /** Texto sem acento e em minúsculas, para a busca achar "acao" em "Ação". */
 const fold = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-
-/** Década do lançamento: "1994" → "1990". */
-const decade = (h: Film) => (/^\d{4}/.test(h.y || '') ? h.y!.slice(0, 3) + '0' : '');
-const decadeName = (d: string) => (+d < 2000 ? `Anos ${d.slice(2)}` : `Anos ${d}`);
 
 /** Abre a review do amigo para um filme. Sem nota, não há review: abre a página do filme. */
 export function openFriendReview(id: string, h: Film) {
@@ -61,12 +57,12 @@ export function FriendFilms({ id, only }: { id: string; only?: 'unseen' }) {
   };
 
   const scores = [...new Set(all.filter(isRated).map((h) => h.s))].sort((a, b) => b - a);
-  const decades = [...new Set(all.map(decade).filter(Boolean))].sort((a, b) => +b - +a);
+  const decades = [...new Set(all.map((h) => decade(h.y)).filter(Boolean))].sort((a, b) => +b - +a);
   const term = fold(q.trim());
   const list = all.filter((h) =>
-    (show === 'all' || (show === 'rated' ? isRated(h) : show === 'seen' ? !isRated(h) : !mineOf(h))) &&
+    (show === 'all' || (show === 'seen' ? !isRated(h) : !mineOf(h))) &&
     (!nota || (isRated(h) && String(h.s) === nota)) &&
-    (!dec || decade(h) === dec) &&
+    (!dec || decade(h.y) === dec) &&
     (!term || fold(h.t).includes(term) || fold(h.o || '').includes(term)));
   if (sort === 'nota') list.sort((a, b) => (isRated(b) ? b.s : -1) - (isRated(a) ? a.s : -1) || byDiary(a, b));
   else if (sort === 'fight') list.sort((a, b) => gap(b) - gap(a) || byDiary(a, b));
@@ -130,14 +126,23 @@ export function FriendFilms({ id, only }: { id: string; only?: 'unseen' }) {
       {films && all.length > 0 && (
         <p className="v2ffsub">{all.length} {all.length === 1 ? 'visto' : 'vistos'}, {rated} com nota</p>
       )}
+      {all.length > 0 && (
+        <div className="v2find">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+          <input
+            type="search" aria-label="Buscar" maxLength={80} value={q} placeholder={`Buscar nos filmes de ${first}`}
+            autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="search" onChange={(e) => pick(setQ)(e.target.value)}
+          />
+          {q && <button type="button" className="v2clr" aria-label="Apagar" onClick={() => pick(setQ)('')}>✕</button>}
+        </div>
+      )}
       <ChipRow label="Mostrar">
         {chip('all', 'Todos')}
-        {chip('rated', 'Com nota')}
         {chip('seen', 'Só viu')}
         {chip('unseen', 'Você não viu')}
       </ChipRow>
       {all.length > 0 && (
-        <div className="v2dflt">
+        <ChipRow label="Filtros" kind="group">
           {scores.length > 0 && show !== 'seen' && (
             <ChipMenu
               label="Nota" value={nota} onChange={pick(setNota)} chip="Nota"
@@ -146,7 +151,7 @@ export function FriendFilms({ id, only }: { id: string; only?: 'unseen' }) {
           )}
           {decades.length > 1 && (
             <ChipMenu
-              label="Década" value={dec} onChange={pick(setDec)} chip="Década"
+              label="Década do filme" value={dec} onChange={pick(setDec)} chip="Década"
               options={[{ value: '', label: 'Todas as décadas' }, ...decades.map((d) => ({ value: d, label: decadeName(d) }))]}
             />
           )}
@@ -161,17 +166,7 @@ export function FriendFilms({ id, only }: { id: string; only?: 'unseen' }) {
               ] : []),
             ]}
           />
-        </div>
-      )}
-      {all.length > 0 && (
-        <div className="v2find">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
-          <input
-            type="search" aria-label="Buscar" maxLength={80} value={q} placeholder={`Buscar nos filmes de ${first}`}
-            autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="search" onChange={(e) => pick(setQ)(e.target.value)}
-          />
-          {q && <button type="button" className="v2clr" aria-label="Apagar" onClick={() => pick(setQ)('')}>✕</button>}
-        </div>
+        </ChipRow>
       )}
       {films === undefined && <p className="empty">Carregando os filmes…</p>}
       {films === null && <p className="empty">Não consegui carregar os filmes agora.</p>}

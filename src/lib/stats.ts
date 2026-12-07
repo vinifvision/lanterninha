@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { cloud } from './cloud';
 import { movieCredits, movieDetails, movieRatings } from './api';
 import { isRated } from './films';
+import { decade, decadeName } from './format';
 import type { Film, RatedFilm } from './types';
 
 /** O que interessa de cada filme no TMDB, em formato curto para caber no aparelho. */
@@ -173,9 +174,8 @@ export function yearStats(films: Film[], facts: Map<number, Facts>) {
 
   const decades = new Map<string, { label: string; films: Film[] }>();
   films.forEach((h) => {
-    if (!/^\d{4}$/.test(h.y || '')) return;
-    const d = h.y!.slice(0, 3) + '0';
-    add(decades, d, +d >= 2000 ? `Anos ${d}` : `Anos ${d.slice(2)}`, h);
+    const d = decade(h.y);
+    if (d) add(decades, d, decadeName(d), h);
   });
 
   const where = (['cine', 'casa', 'outro'] as const).map((w) => ({ key: w, films: films.filter((h) => h.w === w) }));
