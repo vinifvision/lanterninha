@@ -2,6 +2,24 @@
 
 Mudanças de cada versão do Lanterninha, da mais nova para a mais antiga.
 
+## 2.3.3 (dezembro de 2026)
+
+- "Avaliar de novo" só corrige a nota: a data e o ingresso continuam. Quem reviu o filme liga o "Revi".
+- A review ganhou rascunho automático, e o "Pular" some quando há texto escrito.
+- Voltar na review e no Editar perfil avisa antes de descartar.
+- Filme já visto não perde mais a data e o ingresso com um toque só em "Já vi" ou "Quero ver".
+- O X das estrelas desfaz a nota que acabou de ser salva.
+
+## 2.3.2 (dezembro de 2026)
+
+- Notas de fora sempre numa linha só: IMDb, Letterboxd e Rotten Tomatoes, com a quantidade curta embaixo (o texto completo aparece ao segurar ou passar o mouse).
+- O Metacritic saiu da página do filme. Sem Rotten Tomatoes, aparecem só IMDb e Letterboxd.
+
+## 2.3.1 (dezembro de 2026)
+
+- Notas de fora agora vêm do MDBList: IMDb, Letterboxd e Rotten Tomatoes (ou Metacritic, quando o RT não tiver o filme), com quantas avaliações cada nota tem.
+- Corrigida a nota do Rotten Tomatoes que às vezes vinha de outro filme com o mesmo nome (ex.: Pinóquio por Guillermo del Toro).
+
 ## 2.3.0 (dezembro de 2026)
 
 - Avisos mais claros: a bolinha e o anel dos amigos só acendem para o que você ainda não viu.

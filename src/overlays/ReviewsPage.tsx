@@ -2,6 +2,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Avatar } from '../components/ui/Avatar';
+import { useArmed } from '../components/hooks';
 import { Overlay, OverlayHeader } from '../components/Overlay';
 import { Poster } from '../components/Poster';
 import { SpoilerText } from '../components/Spoiler';
@@ -87,6 +88,8 @@ export function ReviewsPage({ info: raw, focusId, known }: Props) {
   /** Curtidas: autor → quem curtiu (null enquanto carrega ou se o banco não tiver a tabela) */
   const [likes, setLikes] = useState<Record<string, string[]> | null>(null);
   const me = account.user?.id || '';
+  // Filme já visto voltando para "Quero ver" perde a data e o ingresso: pede um segundo toque
+  const [wantArmed, pressWant] = useArmed();
 
   useEffect(() => {
     if (!account.user) return;
@@ -154,7 +157,7 @@ export function ReviewsPage({ info: raw, focusId, known }: Props) {
             </div>
             <div className="acts2">
               <button className="pill" id="rvseen" aria-pressed={mine?.st === 'seen'} disabled={!!soon && mine?.st !== 'seen'} onClick={() => { films.setStatus(info, 'seen'); }}>Já vi</button>
-              <button className="pill" id="rvwant" aria-pressed={mine?.st === 'want'} onClick={() => { films.setStatus(info, 'want', focused ? pname(focused.p) : ''); }}>Quero ver</button>
+              <button className="pill" id="rvwant" aria-pressed={mine?.st === 'want'} onClick={() => { if (!seen || pressWant()) films.setStatus(info, 'want', focused ? pname(focused.p) : '', true); }}>{wantArmed ? 'Trocar mesmo?' : 'Quero ver'}</button>
             </div>
           </>
         )}

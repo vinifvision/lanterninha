@@ -20,7 +20,7 @@ import { sfx } from "../lib/sfx";
 import { cloud, useCloud } from "../lib/cloud";
 import { posterColor, setTint } from "../lib/color";
 import { films, fkey, isRated, toInfo, useFilms } from "../lib/films";
-import { duration, fd, fmt, LABELS, nFriends, notOutYet } from "../lib/format";
+import { compact, duration, fd, fmt, LABELS, nFriends, notOutYet, nVotes } from "../lib/format";
 import { looksClassic } from "../lib/quiz";
 import type { Film, FilmInfo, FriendRating, MovieDetails } from "../lib/types";
 import { nav } from "../nav";
@@ -65,6 +65,9 @@ export function FilmPage({ info: raw }: { info: FilmInfo }) {
   const [backdropReady, setBackdropReady] = useState(false);
   const [moreText, setMoreText] = useState(false);
   const [armed, press] = useArmed();
+  // Filme já visto: "Já vi" e "Quero ver" apagariam a data e o ingresso, então pedem um segundo toque
+  const [seenArmed, pressSeen] = useArmed();
+  const [wantArmed, pressWant] = useArmed();
 
   // Fundo da página na cor do pôster; volta ao normal ao sair
   useEffect(() => {
@@ -106,11 +109,13 @@ export function FilmPage({ info: raw }: { info: FilmInfo }) {
   // Filme que ainda não estreou não pode ser avaliado: o botão vira a data de estreia.
   const soon = details && notOutYet(details.release) ? details.release : "";
   const startQuiz = () => nav.startQuiz(info, { classic });
-  const rateAgain = () => rated && nav.startQuiz(info, { classic, rewatch: rated });
+  // Corrige a nota sem mexer na data e no ingresso. Quem reviu o filme liga o "Revi" lá nas estrelas.
+  const rateAgain = () => rated && nav.startQuiz(info, { classic: rated.c });
   const toggle = (st: "seen" | "want") => {
     sfx.tap();
+    if (film?.st === "seen" && !(st === "seen" ? pressSeen() : pressWant())) return;
     if (film && film.st === st) films.remove(film);
-    else films.setStatus(info, st);
+    else films.setStatus(info, st, undefined, true);
   };
   const remove = () => {
     if (press() && film) {
@@ -216,11 +221,11 @@ export function FilmPage({ info: raw }: { info: FilmInfo }) {
             <>
               <button id="awant" aria-pressed={film?.st === "want"} onClick={() => toggle("want")}>
                 <BookmarkIcon />
-                Quero ver
+                {wantArmed ? "Trocar mesmo?" : "Quero ver"}
               </button>
               <button id="aseen" aria-pressed={film?.st === "seen"} disabled={!!soon && film?.st !== "seen"} onClick={() => toggle("seen")}>
                 <EyeIcon />
-                Já vi
+                {seenArmed ? "Tirar mesmo?" : "Já vi"}
               </button>
             </>
           )}
@@ -530,7 +535,51 @@ function Parecidos({ id, title, all }: { id: number; title: string; all: Film[] 
   );
 }
 
-/** Notas de fora numa linha só: IMDb e Rotten Tomatoes. Só aparece o que existir. */
+/**
+ * Uma nota de fora: logo, nota e, embaixo, quantas avaliações ela tem ("168 mil notas").
+ * A palavra "notas"/"críticas" só aparece quando a pílula tem espaço (ver .sc-w no CSS).
+ * O texto completo também fica no title e no aria-label.
+ * Com link, abre o filme no site da nota.
+ */
+function ScoreChip({ href, logo, site, hint, value, votes, kind }: {
+  href?: string;
+  logo: JSX.Element;
+  site: string;
+  hint?: string;
+  value: string;
+  votes: number | null;
+  kind: "notas" | "críticas";
+}) {
+  const full = `${site}${hint ? ` (${hint})` : ""}: ${value}${votes ? `, ${nVotes(votes, kind)}` : ""}`;
+  const body = (
+    <>
+      {logo}
+      <span className="sc-v">
+        <b>{value}</b>
+        {votes ? (
+          <span className="sc-n">
+            {compact(votes)}
+            <span className="sc-w"> {votes === 1 ? kind.slice(0, -1) : kind}</span>
+          </span>
+        ) : null}
+      </span>
+    </>
+  );
+  return href ? (
+    <a className="sc" href={href} target="_blank" rel="noopener noreferrer" title={full} aria-label={full}>
+      {body}
+    </a>
+  ) : (
+    <span className="sc" title={full} aria-label={full}>
+      {body}
+    </span>
+  );
+}
+
+/**
+ * Notas de fora numa linha só: IMDb (público), Letterboxd (quem gosta de cinema) e Rotten Tomatoes (críticos).
+ * Só aparece o que existir: sem Rotten Tomatoes, ficam as duas primeiras.
+ */
 function Scores({ id }: { id?: number }) {
   const { data: ext } = useQuery({
     queryKey: keys.extRatings(id),
@@ -540,46 +589,45 @@ function Scores({ id }: { id?: number }) {
   const one = (n: number) => fmt(Math.round(n * 10) / 10);
   const items: JSX.Element[] = [];
   if (ext?.imdb != null) {
-    const body = (
-      <>
-        <img className="brand-imdb" src="/brands/imdb.png" alt="IMDb" />
-        <b>{one(ext.imdb)}</b>
-      </>
-    );
     items.push(
-      ext.imdbId ? (
-        <a
-          className="sc"
-          key="imdb"
-          href={`https://www.imdb.com/title/${ext.imdbId}/`}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          {body}
-        </a>
-      ) : (
-        <span className="sc" key="imdb">
-          {body}
-        </span>
-      ),
+      <ScoreChip
+        key="imdb"
+        href={ext.imdbId ? `https://www.imdb.com/title/${ext.imdbId}/` : undefined}
+        logo={<img className="brand-imdb" src="/brands/imdb.png" alt="" />}
+        site="IMDb"
+        value={one(ext.imdb)}
+        votes={ext.imdbVotes}
+        kind="notas"
+      />,
+    );
+  }
+  if (ext?.lb != null) {
+    items.push(
+      <ScoreChip
+        key="lb"
+        href={ext.lbUrl ? `https://letterboxd.com${ext.lbUrl}` : undefined}
+        logo={<img className="brand-lb" src="/brands/letterboxd.png" alt="" />}
+        site="Letterboxd"
+        value={ext.lb.toFixed(1).replace(".", ",")}
+        votes={ext.lbVotes}
+        kind="notas"
+      />,
     );
   }
   // Rotten Tomatoes: tomate para 60% ou mais (fresco), mancha verde abaixo disso (podre), como no site deles
   if (ext?.rt != null) {
     const fresh = ext.rt >= 60;
     items.push(
-      <span
-        className="sc"
+      <ScoreChip
         key="rt"
-        title={`Rotten Tomatoes: ${fresh ? "fresco" : "podre"}`}
-      >
-        <img
-          className="brand-rt"
-          src={fresh ? "/brands/rt-fresh.png" : "/brands/rt-rotten.png"}
-          alt={fresh ? "Rotten Tomatoes, fresco" : "Rotten Tomatoes, podre"}
-        />
-        <b>{ext.rt}%</b>
-      </span>,
+        href={ext.rtUrl ? `https://www.rottentomatoes.com${ext.rtUrl}` : undefined}
+        logo={<img className="brand-rt" src={fresh ? "/brands/rt-fresh.png" : "/brands/rt-rotten.png"} alt="" />}
+        site="Rotten Tomatoes"
+        hint={fresh ? "fresco" : "podre"}
+        value={`${ext.rt}%`}
+        votes={ext.rtVotes}
+        kind="críticas"
+      />,
     );
   }
   if (!items.length) return null;

@@ -5,6 +5,7 @@ import { Overlay, OverlayHeader } from '../components/Overlay';
 import { lastCinema, TicketEditor } from '../components/TicketEditor';
 import { WatchedWith } from '../components/WatchedWith';
 import { WhenRow } from '../components/WhenRow';
+import { drafts } from '../lib/draft';
 import { films, fkey, isRated, useFilms } from '../lib/films';
 import type { Where } from '../lib/types';
 import { nav } from '../nav';
@@ -23,7 +24,7 @@ export function FilmEdit({ filmKey }: { filmKey: string }) {
     films.save();
   };
   const redo = (rewatch: boolean) => { nav.close(); nav.startQuiz(film, { rewatch: rewatch ? film : null, classic: film.c, help: !rewatch }); };
-  const remove = () => { if (!press()) return; films.remove(film); nav.close(); nav.back(); };
+  const remove = () => { if (!press()) return; films.remove(film); drafts.clear(filmKey); nav.close(); nav.back(); };
 
   return (
     <Overlay>

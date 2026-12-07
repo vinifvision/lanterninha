@@ -152,6 +152,18 @@ describe('films.putRated', () => {
 });
 
 describe('films.setStatus', () => {
+  it('filme já visto não perde a data e o ingresso', () => {
+    const visto = films.fromTag({ id: 1, t: 'Bacurau' }, 'Cinema São Luiz', '2025-01-10');
+    expect(films.setStatus({ id: 1, t: 'Bacurau' }, 'seen')).toBe(visto);
+    expect(films.setStatus({ id: 1, t: 'Bacurau' }, 'want')).toBe(visto);
+    expect(visto).toMatchObject({ st: 'seen', d: '2025-01-10', tk: { cine: 'Cinema São Luiz' } });
+  });
+
+  it('com confirmação, o filme visto volta para Quero ver', () => {
+    films.setStatus({ id: 1, t: 'Bacurau' }, 'seen');
+    expect(films.setStatus({ id: 1, t: 'Bacurau' }, 'want', undefined, true).st).toBe('want');
+  });
+
   it('nunca rebaixa um filme avaliado', () => {
     const nota = avaliado(4.5);
     films.putRated(nota);

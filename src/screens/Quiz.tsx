@@ -9,10 +9,11 @@ import { StarPicker } from '../components/StarPicker';
 import { lastCinema } from '../components/TicketEditor';
 import { movieDetails } from '../lib/api';
 import { cloud } from '../lib/cloud';
+import { drafts } from '../lib/draft';
 import { films, fkey, isRated } from '../lib/films';
 import { clamp, fd, fmt, LABELS, notOutYet, today } from '../lib/format';
 import { buildQuestions, computeStars } from '../lib/quiz';
-import type { FilmInfo, RatedFilm, Where } from '../lib/types';
+import type { Film, FilmInfo, RatedFilm, Where } from '../lib/types';
 import { nav } from '../nav';
 
 interface Props {
@@ -24,12 +25,14 @@ interface Props {
   direct?: boolean;
   /** Abrir direto nas perguntas */
   help?: boolean;
+  /** Voltou de Review e detalhes, com a nota já salva: o X desfaz e devolve o que havia antes */
+  undo?: { replaced: Film | null };
 }
 
-export function Quiz({ info, classic, rewatch, answers: initial, direct: editing, help }: Props) {
+export function Quiz({ info, classic, rewatch, answers: initial, direct: editing, help, undo }: Props) {
   const prev = films.find(info);
   const prevRated = isRated(prev) ? prev : null;
-  // Revi: guarda a nota anterior. Começa ligado quando o filme já tinha nota.
+  // Revi: guarda a nota anterior. Começa desligado (só corrige a nota, sem mexer na data e no ingresso), menos no "Reassisti".
   const [rw, setRw] = useState<RatedFilm | null>(rewatch);
   const [where, setWhere] = useState<Where | undefined>(rewatch ? undefined : prev?.w);
   const questions = useMemo(() => buildQuestions(!!rw, classic), [rw, classic]);
@@ -78,8 +81,23 @@ export function Quiz({ info, classic, rewatch, answers: initial, direct: editing
     return () => nav.setBackHandler(null);
   }, [direct, rival, step, help, soon]);
 
-  /** O X cancela tudo de uma vez. */
-  const cancel = () => { leaving.current = true; nav.back(); };
+  /** O X cancela tudo de uma vez. Se a nota já tinha sido salva, desfaz; a review escrita vira rascunho, para não se perder. */
+  const cancel = () => {
+    leaving.current = true;
+    if (undo) {
+      const cur = films.find(info);
+      if (cur?.note) drafts.keep(fkey(info), cur.note, !!cur.sp, undo.replaced || {});
+      films.undoRated(info, undo.replaced);
+      cloud.syncTags();
+    }
+    nav.back();
+  };
+  /** Liga ou desliga o Revi. Rever é outra sessão: o "No cinema" da sessão antiga não vale para ela. */
+  const toggleRewatch = () => {
+    setRw(rw ? null : prevRated);
+    setWhere(rw ? prevRated?.w : undefined);
+    setAnswers([]); setStep(0);
+  };
 
   /** A nota calculada pelas perguntas volta para as estrelas. */
   const land = (v: number) => { setNote(v); setFromHelp(true); setRivals([]); setRi(0); setDirect(true); };
@@ -110,7 +128,8 @@ export function Quiz({ info, classic, rewatch, answers: initial, direct: editing
       if (!rw && old?.w === 'cine' && old.tk) entry.tk = old.tk;
       else { const c = lastCinema(); if (c) entry.tk = { cine: c }; }
     }
-    const replaced = films.putRated(entry);
+    const before = films.putRated(entry);
+    const replaced = undo ? undo.replaced : before; // segunda passada: o que vale é o que havia antes da primeira
     leaving.current = true;
     nav.replace({ k: 'details', info, key: fkey(entry), base: note, classic, rewatch: rw, replaced, answers: fromHelp ? finalAnswers.current : [] });
   };
@@ -215,7 +234,7 @@ export function Quiz({ info, classic, rewatch, answers: initial, direct: editing
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9a2 2 0 0 0 0 6v3h18v-3a2 2 0 0 0 0-6V6H3z" /></svg>No cinema
           </Chip>
           {prevRated && !editing && (
-            <Chip kind="toggle" on={!!rw} onClick={() => { setRw(rw ? null : prevRated); setAnswers([]); setStep(0); }}>
+            <Chip kind="toggle" on={!!rw} onClick={toggleRewatch}>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7" /><path d="M20 4v7h-7" /></svg>Revi
             </Chip>
           )}

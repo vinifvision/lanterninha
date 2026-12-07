@@ -218,22 +218,36 @@ export function movieBackdrops(id: number): Promise<string[]> {
   return p;
 }
 
-export interface Ratings { imdbId: string; tmdb: number | null; imdb: number | null; rt: number | null; mc: number | null }
+/** Notas de fora. Votes = quantas avaliações a nota tem; Url = caminho da página do filme no site da nota. */
+export interface Ratings {
+  imdbId: string;
+  tmdb: number | null;
+  imdb: number | null; imdbVotes: number | null;
+  rt: number | null; rtVotes: number | null; rtUrl: string | null;
+  lb: number | null; lbVotes: number | null; lbUrl: string | null;
+  mc: number | null; mcVotes: number | null; mcUrl: string | null;
+}
 const ratingsCache = new Map<number, Promise<Ratings>>();
 
-/** Notas do filme em outras plataformas (IMDb, Rotten Tomatoes, Metacritic e TMDB). */
+/** Notas do filme em outras plataformas (IMDb, Letterboxd, Rotten Tomatoes, Metacritic e TMDB). */
 export function movieRatings(id: number): Promise<Ratings> {
   let p = ratingsCache.get(id);
   if (!p) {
     const n = (v: unknown, max: number) => (typeof v === 'number' && v >= 0 && v <= max ? v : null);
+    const votes = (v: unknown) => (typeof v === 'number' && Number.isInteger(v) && v >= 0 ? v : null);
+    const url = (v: unknown) => (typeof v === 'string' && v.length < 200 && /^\/[\w\-./]*$/.test(v) ? v : null);
     const get = (base: string) =>
       fetch(`${base}api/ratings?id=${id}`)
         .then((r) => { if (!r.ok) throw new Error('notas indisponíveis'); return r.json() as Promise<Record<string, unknown>>; })
         .then((d): Ratings => ({
           imdbId: typeof d.imdbId === 'string' && /^tt\d{5,10}$/.test(d.imdbId) ? d.imdbId : '',
-          tmdb: n(d.tmdb, 10), imdb: n(d.imdb, 10), rt: n(d.rt, 100), mc: n(d.mc, 100),
+          tmdb: n(d.tmdb, 10),
+          imdb: n(d.imdb, 10), imdbVotes: votes(d.imdbVotes),
+          rt: n(d.rt, 100), rtVotes: votes(d.rtVotes), rtUrl: url(d.rtUrl),
+          lb: n(d.lb, 5), lbVotes: votes(d.lbVotes), lbUrl: url(d.lbUrl),
+          mc: n(d.mc, 100), mcVotes: votes(d.mcVotes), mcUrl: url(d.mcUrl),
         }));
-    // Nas prévias da Vercel a chave da OMDb pode não existir: sem IMDb e sem RT, pergunta ao site principal.
+    // Nas prévias da Vercel as chaves podem não existir: sem IMDb e sem RT, pergunta ao site principal.
     const local = API_BASE !== SITE_URL && location.origin + '/' !== SITE_URL;
     p = get(API_BASE).then((r) =>
       local && r.imdb == null && r.rt == null ? get(SITE_URL).catch(() => r) : r,

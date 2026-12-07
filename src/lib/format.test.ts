@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { clamp, duration, fd, fmt, nFriends, notOutYet, pastDate, pname, sinceText } from './format';
+import { clamp, compact, duration, fd, fmt, nFriends, notOutYet, nVotes, pastDate, pname, sinceText } from './format';
 
 describe('fmt', () => {
   it('mostra a nota com vírgula', () => {
@@ -115,5 +115,24 @@ describe('notOutYet', () => {
     for (const x of [undefined, '', '2027', 'amanhã', '05/12/2027']) {
       expect(notOutYet(x)).toBe(false);
     }
+  });
+});
+
+describe('compact', () => {
+  it('encurta números grandes', () => {
+    expect(compact(49)).toBe('49');
+    expect(compact(1500)).toBe('1,5 mil');
+    expect(compact(168473)).toBe('168 mil');
+    expect(compact(733180)).toBe('733 mil');
+    expect(compact(1234567)).toBe('1,2 mi');
+  });
+});
+
+describe('nVotes', () => {
+  it('escreve a quantidade com singular e plural', () => {
+    expect(nVotes(168473, 'notas')).toBe('168 mil notas');
+    expect(nVotes(49, 'críticas')).toBe('49 críticas');
+    expect(nVotes(1, 'críticas')).toBe('1 crítica');
+    expect(nVotes(1, 'notas')).toBe('1 nota');
   });
 });

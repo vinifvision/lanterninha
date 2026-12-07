@@ -43,11 +43,11 @@ export function RateHome() {
   // A busca falhou por falta de conexão (não é que o filme não exista)
   const offline = found.failed && !found.items;
 
-  /** Começa a avaliar. Filme já avaliado vira revisão; filme antigo entra como clássico. */
+  /** Começa a avaliar. Filme já avaliado: corrige a nota, ou a pessoa liga o Revi; filme antigo entra como clássico. */
   const rate = (f: FilmInfo) => {
     const mine = films.find(f);
     clearRateDraft();
-    nav.startQuiz(f, { rewatch: isRated(mine) ? mine : null, classic: isRated(mine) ? mine.c : looksClassic(f.y) });
+    nav.startQuiz(f, { classic: isRated(mine) ? mine.c : looksClassic(f.y) });
   };
 
   // Sugestões: o que a pessoa marcou como visto (ainda sem nota) e depois a fila
