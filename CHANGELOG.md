@@ -2,6 +2,18 @@
 
 Mudanças de cada versão do Lanterninha, da mais nova para a mais antiga.
 
+## 2.4.0 (dezembro de 2026)
+
+- Peças visuais padronizadas: botão, chip, grade de pôster, linha de filme, cartão e avatar, com os mesmos tokens de fonte, borda e espaço em todas as telas.
+- Toques que levam ao lugar certo: foto e nome abrem o perfil, pôster e título abrem o filme, e o símbolo de review abre o texto.
+- Ícone de review no lugar da palavra "Review", igual em todas as telas.
+- Deslize mais fluido nas fileiras e no cartão dos amigos, que muda de cor enquanto passa e anda um filme por vez.
+- Dá para cancelar um pedido de amizade enviado.
+- Diário: filtros embaixo do título, numa linha só, com filtro por década.
+- Página da pessoa: borda dos filmes já vistos refeita.
+- O convite de ingresso sem resposta some para o amigo quando você cancela ou apaga o filme.
+- Template de PR com link do preview da Vercel.
+
 ## 2.3.3 (dezembro de 2026)
 
 - "Avaliar de novo" só corrige a nota: a data e o ingresso continuam. Quem reviu o filme liga o "Revi".
