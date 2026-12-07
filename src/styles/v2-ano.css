@@ -791,6 +791,7 @@ button.v2ygoal:active {
   margin: 18px -18px 0;
   padding: 0 18px 2px;
   overflow-x: auto;
+  overscroll-behavior-x: contain;
   scrollbar-width: none;
 }
 .v2ymiles::-webkit-scrollbar {

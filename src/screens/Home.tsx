@@ -1,8 +1,9 @@
 // Aba Início (v2): "Pra você" diz o porquê de cada sugestão; "Amigos" é o diário dos amigos, com o Palpite.
 // Os dados dos amigos vêm da central (lib/query.ts): voltar ao Início mostra na hora e atualiza por trás.
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { keepPreviousData, useQueries, useQuery } from '@tanstack/react-query';
 import { Avatar } from '../components/ui/Avatar';
+import { heroMotion } from '../lib/gesture';
 import { keys } from '../lib/keys';
 import { pickGuess } from '../lib/palpite';
 import { newestByFriend, unseenFriends, type SeenMap } from '../lib/avisos';
@@ -151,9 +152,8 @@ export function Home() {
   );
 }
 
-/** "Seus amigos amaram": filmes que seus amigos deram 4 ou mais e você ainda não avaliou. Um cartão por filme, passando de lado. */
+/** "Seus amigos amaram": até 5 filmes que seus amigos deram 4 ou mais e você ainda não avaliou. */
 function Hero({ activity, mine }: { activity: FriendRating[] | null; mine: Map<string, Film> }) {
-  const [at, setAt] = useState(0);
   const by = new Map<string, FriendRating[]>();
   (activity || []).forEach((r) => {
     const k = fkey(r.f);
@@ -164,38 +164,88 @@ function Hero({ activity, mine }: { activity: FriendRating[] | null; mine: Map<s
   const picks = [...by.values()]
     .map((rs) => rs.sort((a, b) => b.f.s - a.f.s))
     .sort((a, b) => b.length - a.length || avg(b) - avg(a))
-    .slice(0, 3);
-  if (!picks.length) return null;
+    .slice(0, 5);
+  return picks.length ? <HeroDeck picks={picks} /> : null;
+}
 
-  const onScroll = (e: React.UIEvent<HTMLDivElement>) => {
-    const el = e.currentTarget;
-    setAt(Math.round(el.scrollLeft / Math.max(1, el.clientWidth)));
+/** O cartão fica parado (sticky) dentro de uma trilha que rola de verdade, com ímã. A rolagem só diz em que ponto
+ *  da troca estamos, e paint() ajusta fundo, pôster e textos (contas em lib/gesture.ts). Por isso tudo segue o dedo. */
+function HeroDeck({ picks }: { picks: FriendRating[][] }) {
+  const [at, setAt] = useState(0);
+  const track = useRef<HTMLDivElement>(null);
+  const calm = useRef(typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches).current;
+  const n = picks.length;
+
+  const paint = () => {
+    const el = track.current;
+    if (!el) return;
+    const w = el.clientWidth;
+    const max = el.scrollWidth - w;
+    const pos = max > 0 ? Math.min(1, Math.max(0, el.scrollLeft / max)) * (n - 1) : 0;
+    const bgs = el.querySelectorAll<HTMLElement>('.v2herobg');
+    el.querySelectorAll<HTMLElement>('.v2heroc').forEach((card, i) => {
+      const { poster, text, bg } = heroMotion(i - pos, calm);
+      const p = card.querySelector<HTMLElement>('.v2herop')!;
+      const t = card.querySelector<HTMLElement>('.v2herot')!;
+      p.style.transform = `translate3d(${poster.x * w}px, 0, 0) scale(${poster.s})`;
+      p.style.opacity = String(poster.o);
+      t.style.transform = `translate3d(${text.x * w}px, 0, 0)`;
+      t.style.opacity = String(text.o);
+      // Quem não aparece sai do desenho (e do teclado e do leitor de tela)
+      card.style.visibility = poster.o || text.o ? '' : 'hidden';
+      const covered = i < n - 1 && heroMotion(i + 1 - pos).bg === 1;
+      bgs[i].style.opacity = String(bg);
+      bgs[i].style.visibility = bg && !covered ? '' : 'hidden';
+    });
+    setAt(Math.round(pos));
   };
+  useLayoutEffect(paint); // a lista de filmes pode mudar com a tela aberta
+
+  const go = (i: number) => {
+    const el = track.current;
+    if (!el) return;
+    sfx.tap();
+    el.scrollTo({ left: ((el.scrollWidth - el.clientWidth) * i) / (n - 1), behavior: calm ? 'auto' : 'smooth' });
+  };
+
   return (
     <section className="v2hero" aria-label="Seus amigos amaram">
-      <div className="v2herotrack" onScroll={onScroll}>
-        {picks.map((rs) => {
-          const f = rs[0].f;
-          return (
-            <TapCard className="v2heroc" key={fkey(f)} label={f.t} onClick={() => nav.openFilm(f)}>
-              <span className="v2herobg" aria-hidden="true"><Poster img={f.img} title="" fallback={false} /></span>
-              <span className="v2herop"><Poster img={f.img} title={f.t} size="w342" /></span>
-              <span className="v2herot">
-                <span className="v2badge"><StarIcon />{rs.length > 1 ? 'Seus amigos amaram' : <PersonLink id={rs[0].p.id}>{pname(rs[0].p)} amou</PersonLink>}</span>
-                <b>{f.t}</b>
-                {f.y && <small>{f.y}</small>}
-                <span className="v2herow">
-                  {rs.slice(0, 3).map((r) => (
-                    <PersonLink key={r.p.id} id={r.p.id} label={`Perfil de ${pname(r.p)}`}><Avatar p={r.p} /><span className="n">{pname(r.p)}</span><em>★ {fmt(r.f.s)}</em></PersonLink>
-                  ))}
-                </span>
-              </span>
-            </TapCard>
-          );
-        })}
+      <div className="v2herotrack" ref={track} onScroll={paint}>
+        <div className="v2herorail" style={{ width: `${n * 100}%` }}>
+          <div className="v2herostage" style={{ width: `${100 / n}%` }}>
+            {picks.map(([{ f }]) => (
+              <span className="v2herobg" key={fkey(f)} aria-hidden="true"><Poster img={f.img} title="" size="w92" fallback={false} /></span>
+            ))}
+            <span className="v2heroshade" aria-hidden="true" />
+            {picks.map((rs, i) => {
+              const f = rs[0].f;
+              return (
+                <TapCard className={i === at ? 'v2heroc on' : 'v2heroc'} key={fkey(f)} label={f.t} onClick={() => nav.openFilm(f)}>
+                  <span className="v2herop"><Poster img={f.img} title={f.t} size="w342" /></span>
+                  <span className="v2herot">
+                    <span className="v2badge"><StarIcon />{rs.length > 1 ? 'Seus amigos amaram' : <PersonLink id={rs[0].p.id}>{pname(rs[0].p)} amou</PersonLink>}</span>
+                    <b>{f.t}</b>
+                    {f.y && <small>{f.y}</small>}
+                    <span className="v2herow">
+                      {rs.slice(0, 3).map((r) => (
+                        <PersonLink key={r.p.id} id={r.p.id} label={`Perfil de ${pname(r.p)}`}><Avatar p={r.p} /><span className="n">{pname(r.p)}</span><em>★ {fmt(r.f.s)}</em></PersonLink>
+                      ))}
+                    </span>
+                  </span>
+                </TapCard>
+              );
+            })}
+          </div>
+          {/* Os pontos onde o ímã para: um por filme */}
+          {picks.map(([{ f }], i) => <i className="v2herosnap" key={fkey(f)} aria-hidden="true" style={{ left: `${(i * 100) / n}%`, width: `${100 / n}%` }} />)}
+        </div>
       </div>
-      {picks.length > 1 && (
-        <div className="v2dots" aria-hidden="true">{picks.map((_, i) => <i key={i} className={i === at ? 'on' : ''} />)}</div>
+      {n > 1 && (
+        <div className="v2dots">
+          {picks.map(([{ f }], i) => (
+            <button type="button" key={fkey(f)} className={i === at ? 'on' : ''} aria-current={i === at} aria-label={`Mostrar ${f.t}`} onClick={() => go(i)}><i /></button>
+          ))}
+        </div>
       )}
     </section>
   );
