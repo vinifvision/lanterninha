@@ -10,7 +10,7 @@ import { ReviewEditor } from '../overlays/ReviewEditor';
 import { Details } from './Details';
 import { Quiz } from './Quiz';
 
-const m = vi.hoisted(() => ({ back: vi.fn(), replace: vi.fn(), close: vi.fn(), voltar: null as (() => boolean) | null }));
+const m = vi.hoisted(() => ({ back: vi.fn(), replace: vi.fn(), close: vi.fn(), voltar: null as (() => boolean) | null, voltarTela: null as (() => boolean) | null }));
 vi.mock('../lib/api', () => ({ movieDetails: () => Promise.resolve({ director: '', release: '2019-08-29' }), posterUrl: () => '' }));
 vi.mock('../lib/cloud', () => ({ cloud: { setPaused: vi.fn(), syncTags: vi.fn(), dropInvites: vi.fn() } }));
 vi.mock('../lib/sfx', () => ({ sfx: { tick: vi.fn(), tap: vi.fn() } }));
@@ -18,7 +18,7 @@ vi.mock('../components/TicketEditor', () => ({ lastCinema: () => '', TicketEdito
 vi.mock('../components/WatchedWith', () => ({ WatchedWith: () => null }));
 vi.mock('../nav', () => ({
   nav: {
-    setProgress: vi.fn(), setBackHandler: vi.fn(), back: m.back, replace: m.replace, close: m.close,
+    setProgress: vi.fn(), setBackHandler: (fn: (() => boolean) | null) => { m.voltarTela = fn; }, back: m.back, replace: m.replace, close: m.close,
     setOverlayBackHandler: (fn: (() => boolean) | null) => { m.voltar = fn; },
   },
 }));
@@ -47,7 +47,23 @@ describe('Avaliar de novo', () => {
     expect(atual().n).toBeUndefined();
   });
 
-  it('com o Revi, conta outra sessão e não herda o "No cinema"', async () => {
+  it('as estrelas não perguntam mais onde você viu', () => {
+    films.putRated(antigo());
+    render(<Quiz info={INFO} classic={false} rewatch={null} />);
+    expect(screen.queryByRole('button', { name: /No cinema/ })).toBeNull();
+    expect(botao('Revi')).toBeTruthy();
+  });
+
+  it('filme novo: sem chips nas estrelas e sem lugar marcado', async () => {
+    render(<Quiz info={INFO} classic={false} rewatch={null} />);
+    expect(screen.queryByRole('group', { name: 'Sobre esta sessão' })).toBeNull();
+    darNota();
+    fireEvent.click(botao('Continuar'));
+    await waitFor(() => expect(m.replace).toHaveBeenCalled());
+    expect(atual().w).toBeUndefined();
+  });
+
+  it('com o Revi, conta outra sessão e não herda o lugar', async () => {
     films.putRated(antigo());
     render(<Quiz info={INFO} classic={false} rewatch={null} />);
     fireEvent.click(botao('Revi'));
@@ -67,6 +83,16 @@ describe('O X depois de a nota já estar salva', () => {
     expect(films.find(INFO)).toBeNull();
     expect(drafts.get('m1')?.note).toBe('Escrevi isso');
     expect(m.back).toHaveBeenCalled();
+  });
+
+  it('voltar faz o mesmo que o X: a nota não fica salva sem querer', () => {
+    films.putRated({ ...INFO, s: 3, c: false });
+    render(<Quiz info={INFO} classic={false} rewatch={null} direct undo={{ replaced: null }} />);
+    let handled = false;
+    act(() => { handled = m.voltarTela!(); });
+    expect(handled).toBe(true);
+    expect(films.find(INFO)).toBeNull();
+    expect(m.back).toHaveBeenCalledTimes(1);
   });
 
   it('devolve a avaliação que existia antes', () => {

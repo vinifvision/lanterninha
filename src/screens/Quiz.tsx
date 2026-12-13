@@ -34,7 +34,8 @@ export function Quiz({ info, classic, rewatch, answers: initial, direct: editing
   const prevRated = isRated(prev) ? prev : null;
   // Revi: guarda a nota anterior. Começa desligado (só corrige a nota, sem mexer na data e no ingresso), menos no "Reassisti".
   const [rw, setRw] = useState<RatedFilm | null>(rewatch);
-  const [where, setWhere] = useState<Where | undefined>(rewatch ? undefined : prev?.w);
+  // Onde viu é perguntado só em Review e detalhes. Aqui só se decide: corrigir a nota mantém o lugar; rever começa sem lugar.
+  const where: Where | undefined = rw ? undefined : prev?.w;
   const questions = useMemo(() => buildQuestions(!!rw, classic), [rw, classic]);
   const [direct, setDirect] = useState(!help && !initial);
   const [step, setStep] = useState(initial ? Math.max(0, initial.length - 1) : 0);
@@ -69,17 +70,21 @@ export function Quiz({ info, classic, rewatch, answers: initial, direct: editing
   useEffect(() => {
     if (info.id) void movieDetails(info.id).then((d) => { setDir(d.director); if (notOutYet(d.release)) setSoon(d.release); }).catch(() => null);
   }, [info.id]);
-  // Voltar: da comparação para a última pergunta, de uma pergunta para a anterior, da primeira para as estrelas
+  // Voltar: da comparação para a última pergunta, de uma pergunta para a anterior, da primeira para as estrelas.
+  // Nas estrelas com a nota já salva (voltou de Review e detalhes), voltar é o mesmo que o X: desfaz a nota.
   useEffect(() => {
     nav.setBackHandler(() => {
-      if (leaving.current || direct || soon) return false;
+      if (leaving.current) return false;
+      if (undo && (direct || soon)) { cancel(); return true; }
+      if (direct || soon) return false;
       if (rival) { setRivals([]); setRi(0); return true; }
       if (step > 0) { setStep(step - 1); return true; }
       if (!help) { setDirect(true); return true; }
       return false;
     });
     return () => nav.setBackHandler(null);
-  }, [direct, rival, step, help, soon]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [direct, rival, step, help, soon, undo]);
 
   /** O X cancela tudo de uma vez. Se a nota já tinha sido salva, desfaz; a review escrita vira rascunho, para não se perder. */
   const cancel = () => {
@@ -93,10 +98,9 @@ export function Quiz({ info, classic, rewatch, answers: initial, direct: editing
     }
     nav.back();
   };
-  /** Liga ou desliga o Revi. Rever é outra sessão: o "No cinema" da sessão antiga não vale para ela. */
+  /** Liga ou desliga o Revi. Rever é outra sessão: o lugar da sessão antiga não vale para ela. */
   const toggleRewatch = () => {
     setRw(rw ? null : prevRated);
-    setWhere(rw ? prevRated?.w : undefined);
     setAnswers([]); setStep(0);
   };
 
@@ -230,16 +234,13 @@ export function Quiz({ info, classic, rewatch, answers: initial, direct: editing
         </div>
         <StarPicker value={note} onChange={(v) => { setNote(v); setFromHelp(false); }} />
         <p className="nhint">Toque na metade da estrela para meia nota</p>
-        <ChipRow label="Sobre esta sessão" kind="group" className="nchips">
-          <Chip kind="toggle" on={where === 'cine'} onClick={() => setWhere(where === 'cine' ? undefined : 'cine')}>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9a2 2 0 0 0 0 6v3h18v-3a2 2 0 0 0 0-6V6H3z" /></svg>No cinema
-          </Chip>
-          {prevRated && !editing && (
+        {prevRated && !editing && (
+          <ChipRow label="Sobre esta sessão" kind="group" className="nchips">
             <Chip kind="toggle" on={!!rw} onClick={toggleRewatch}>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7" /><path d="M20 4v7h-7" /></svg>Revi
             </Chip>
-          )}
-        </ChipRow>
+          </ChipRow>
+        )}
         <div className="grow" />
         <Button block id="dok" disabled={!note} onClick={() => void finish()}>Continuar</Button>
         <button type="button" className="nhelp" id="helpme" onClick={openHelp}>Na dúvida? <span>Me ajuda a decidir</span></button>
