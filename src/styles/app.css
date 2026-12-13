@@ -1745,46 +1745,6 @@ input.need {
   background: #060607;
   z-index: 2;
 }
-.red h2 {
-  font-size: 22px;
-  margin: 0 0 4px;
-  letter-spacing: -0.3px;
-}
-.red textarea {
-  min-height: 46vh;
-  background: none;
-  border: none;
-  border-radius: 0;
-  padding: 14px 0;
-  font-size: 18px;
-  line-height: 1.55;
-}
-.red textarea:focus {
-  border: none;
-}
-.hints {
-  display: flex;
-  gap: 8px;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  margin: 8px -22px 0;
-  padding: 0 22px;
-  scrollbar-width: none;
-}
-.hints::-webkit-scrollbar {
-  display: none;
-}
-.hints button {
-  flex: none;
-  padding: 8px 13px;
-  border-radius: 30px;
-  border: none;
-  background: var(--card);
-  color: var(--muted);
-  font: inherit;
-  font-size: 13px;
-  white-space: nowrap;
-}
 /* Spoiler: chave no editor, review borrada para quem não viu */
 .spsw {
   margin: 12px 0 0;
@@ -1951,12 +1911,6 @@ input.need {
 .rvlikes b {
   color: var(--gold);
   font-weight: 600;
-}
-.cnt {
-  color: #8a8378;
-  font-size: 12px;
-  text-align: right;
-  margin-top: 6px;
 }
 .lq {
   margin-bottom: 12px !important;

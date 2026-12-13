@@ -114,3 +114,40 @@ describe('Voltar do celular no editor de review', () => {
     expect(drafts.get('m1')).toBeNull();
   });
 });
+
+describe('Um editor de review só', () => {
+  const caixa = (id: string) => document.getElementById(id) as HTMLTextAreaElement;
+
+  it('avaliar e editor usam a mesma caixa, sem botões de ideia', () => {
+    films.putRated({ ...INFO, s: 4, c: false });
+    const tela = detalhes();
+    expect(caixa('rv2').placeholder).toBe('Escreva o que achou do filme');
+    tela.unmount();
+    render(<ReviewEditor filmKey="m1" />);
+    expect(caixa('rt').placeholder).toBe('Escreva o que achou do filme');
+    expect(screen.queryByRole('button', { name: 'O que mais me marcou' })).toBeNull();
+  });
+
+  it('o rascunho escrito ao avaliar abre no editor, com o aviso', () => {
+    films.putRated({ ...INFO, s: 4, c: false });
+    const tela = detalhes();
+    expect(screen.queryByText('Rascunho guardado')).toBeNull();
+    escrever('rv2', 'Comecei aqui');
+    tela.unmount();
+    render(<ReviewEditor filmKey="m1" />);
+    expect(caixa('rt').value).toBe('Comecei aqui');
+    expect(screen.getByText('Rascunho guardado')).toBeTruthy();
+  });
+
+  it('salvar no editor grava a review e o spoiler, e limpa o rascunho', () => {
+    films.putRated({ ...INFO, s: 4, c: false });
+    render(<ReviewEditor filmKey="m1" />);
+    expect(screen.queryByRole('switch')).toBeNull(); // sem texto, sem chave de spoiler
+    escrever('rt', 'Final surpreendente');
+    fireEvent.click(screen.getByRole('switch'));
+    fireEvent.click(botao('Salvar'));
+    expect(atual()).toMatchObject({ note: 'Final surpreendente', sp: true });
+    expect(drafts.get('m1')).toBeNull();
+    expect(m.close).toHaveBeenCalledTimes(1);
+  });
+});
