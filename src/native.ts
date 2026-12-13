@@ -39,10 +39,8 @@ export function setupNative() {
   document.documentElement.classList.add('native');
   // Fundo escuro: ícones claros na barra de status
   void SystemBars.setStyle({ style: SystemBarsStyle.Dark }).catch(() => { /* versão antiga do app */ });
+  // Mesma regra do site (nav.back): volta um passo; na casa (aba Avaliar, nada aberto), sai do app
   void NativeApp.addListener('backButton', () => {
-    const { stack, overlays, tab } = nav.state;
-    if (overlays.length || stack.length) nav.back();
-    else if (tab !== 'rate') nav.tab('rate');
-    else void NativeApp.exitApp();
+    if (!nav.back()) void NativeApp.exitApp();
   });
 }

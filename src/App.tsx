@@ -29,6 +29,7 @@ import { Settings } from "./overlays/Settings";
 import { ShareSheet } from "./overlays/ShareSheet";
 import { TicketSheet } from "./overlays/TicketSheet";
 import { Tonight } from "./overlays/Tonight";
+import { OverlayLayer } from "./components/Overlay";
 import { Credits } from "./screens/Credits";
 import { PersonPage } from "./screens/PersonPage";
 import { FilmEdit } from "./overlays/FilmEdit";
@@ -418,7 +419,7 @@ export function App() {
       </nav>
       {/* Puxar para recarregar: nas telas que mostram coisas da internet */}
       <PullRefresh enabled={PULL_MODES.has(mode) && !overlays.length} />
-      {overlays.map(overlayView)}
+      <OverlayLayer render={(o) => overlayView(o, 0)} />
       <UpdateSheet />
       <Analytics />
     </>

@@ -5,6 +5,7 @@ import { App } from "./App";
 import { queryClient } from "./lib/query";
 import { cloud } from "./lib/cloud";
 import { setupNative } from "./native";
+import { setupHistory } from "./history";
 import "@fontsource/inter/400.css";
 import "@fontsource/inter/500.css";
 import "@fontsource/inter/600.css";
@@ -26,6 +27,7 @@ import './styles/v2-ano.css';
 
 cloud.init();
 setupNative();
+setupHistory();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
