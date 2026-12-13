@@ -3926,3 +3926,12 @@ span.pfb em {
 .tab.on[data-v="search"] svg {
   stroke-width: 2.6;
 }
+
+/* Overlay guardado embaixo de uma tela (ex.: Reviews atrás da página do filme): continua montado, só não aparece */
+.ovslot {
+  display: contents;
+}
+.ovslot.parked {
+  visibility: hidden;
+  pointer-events: none;
+}
