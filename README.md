@@ -122,6 +122,7 @@ src/
   nav.ts      Navegação entre abas, telas e sobreposições
   styles/     Estilos
 tests/        Testes de ponta a ponta (em atualização para o visual novo)
+docs/fluxos/  Como cada fluxo funciona (ex.: avaliar.md)
 supabase-*.sql  Tabelas e regras do banco (RLS)
 ```
 

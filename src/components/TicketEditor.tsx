@@ -1,20 +1,28 @@
 // Campos do ingresso: o cinema (o app lembra o último usado) e os amigos que foram junto. Tudo opcional.
+// Não grava sozinha: avisa a tela pelo onChange (os convites saem quando a tela grava, em saveSession).
 import { useState } from 'react';
 import { nearbyCinemas, type Cinema } from '../lib/api';
-import { cloud, useCloud } from '../lib/cloud';
-import { films, fkey, useFilms } from '../lib/films';
+import { useCloud } from '../lib/cloud';
+import { useFilms } from '../lib/films';
 import { pname } from '../lib/format';
+import type { Session, SessionPatch } from '../lib/session';
 import type { Film } from '../lib/types';
 import { Avatar } from './ui/Avatar';
 
 const LAST = 'lantCine';
 export const lastCinema = () => { try { return localStorage.getItem(LAST) || ''; } catch { return ''; } };
 
-export function TicketEditor({ film }: { film: Film }) {
+interface Props {
+  /** Chave do filme (fkey), para mostrar quem confirmou ou marcou você */
+  filmKey: string;
+  value: Session;
+  onChange: (patch: SessionPatch) => void;
+}
+
+export function TicketEditor({ filmKey: key, value, onChange }: Props) {
   const all = useFilms();
   const { friends, sent, withMe } = useCloud();
-  const key = fkey(film);
-  const tk = film.tk || {};
+  const tk = value.tk || {};
   // Cinemas já usados em outros ingressos, para sugerir enquanto digita
   const known = [...new Set(all.map((h) => h.tk?.cine).filter((c): c is string => !!c))].slice(0, 20);
 
@@ -22,8 +30,7 @@ export function TicketEditor({ film }: { film: Film }) {
     const next = { ...tk, ...patch };
     if (!next.cine) delete next.cine;
     if (!next.with?.length) delete next.with;
-    film.tk = next.cine || next.with ? next : undefined;
-    films.save();
+    onChange({ tk: next.cine || next.with ? next : undefined });
   };
   const setCine = (v: string) => {
     update({ cine: v.slice(0, 60) || undefined });
@@ -32,7 +39,6 @@ export function TicketEditor({ film }: { film: Film }) {
   const toggle = (id: string) => {
     const w = tk.with || [];
     update({ with: w.includes(id) ? w.filter((x) => x !== id) : [...w, id] });
-    cloud.syncTags();
   };
 
   return (

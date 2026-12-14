@@ -16,6 +16,7 @@ import { WhenRow } from "../components/WhenRow";
 import { movieCredits, movieDetails, movieRatings, posterUrl } from "../lib/api";
 import { keys } from "../lib/keys";
 import { refresh } from "../lib/refresh";
+import { saveSession } from "../lib/session";
 import { preloadCard } from "../lib/share";
 import { sfx } from "../lib/sfx";
 import { cloud, useCloud } from "../lib/cloud";
@@ -270,7 +271,7 @@ export function FilmPage({ info: raw }: { info: FilmInfo }) {
       )}
       {!rated && film?.st === "seen" && (
         <div className="mybox mine2">
-          <WhenRow film={film} />
+          <WhenRow value={film} onChange={(patch) => saveSession(film, patch)} />
           {canRec && (
             <div className="rowb">
               <button id="arec" onClick={() => nav.open({ k: "recommend", info })}>

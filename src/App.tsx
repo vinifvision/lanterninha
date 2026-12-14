@@ -329,7 +329,7 @@ export function App() {
           <div className={`top${scrolled ? " solid" : ""}`}>
             <div className="topin">
               <button
-                className={`back${main && !from ? " gone" : ""}`}
+                className={`back${(main && !from) || (top?.k === "quiz" && top.undo) ? " gone" : ""}`}
                 id="back"
                 aria-label="Voltar"
                 onClick={() => nav.back()}
