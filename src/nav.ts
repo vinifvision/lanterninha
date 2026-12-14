@@ -171,9 +171,9 @@ export const nav = {
   setProgress(progress: number | null) { if (progress !== state.progress) set({ progress }); },
 
   /** Atalho: começar a avaliar um filme. */
-  startQuiz(info: FilmInfo, opts: { rewatch?: RatedFilm | null; classic: boolean; direct?: boolean; help?: boolean }) {
+  startQuiz(info: FilmInfo, opts: { rewatch?: RatedFilm | null; classic: boolean; help?: boolean }) {
     set({ overlays: [] });
-    nav.push({ k: 'quiz', info, classic: opts.classic, rewatch: opts.rewatch || null, direct: opts.direct, help: opts.help });
+    nav.push({ k: 'quiz', info, classic: opts.classic, rewatch: opts.rewatch || null, help: opts.help });
   },
   /** Página de um diretor, ator, roteirista... ou de uma produtora, com todos os filmes. */
   openPerson(kind: PersonKind, id: number, name: string, photo?: string) { nav.push({ k: 'person', kind, id, name, photo }); },

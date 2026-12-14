@@ -935,3 +935,82 @@
 .prrev + .prrec {
   margin-top: 14px;
 }
+
+/* Corrigir a nota: folha que sobe por cima do Editar */
+.fixwrap {
+  position: fixed;
+  inset: 0;
+  z-index: 9;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.55);
+  animation: fade 0.2s both;
+}
+.fixsheet {
+  width: 100%;
+  max-width: 480px;
+  padding: 12px 24px calc(24px + var(--sab));
+  border-radius: 24px 24px 0 0;
+  background: var(--card);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  animation: fixup 0.35s cubic-bezier(0.2, 0.9, 0.25, 1) both;
+}
+@keyframes fixup {
+  from {
+    transform: translateY(100%);
+  }
+}
+.fixgrab {
+  width: 40px;
+  height: 5px;
+  border-radius: 999px;
+  background: #3a353f;
+}
+.fixsheet h2 {
+  margin: 14px 0 0;
+  font: 400 28px var(--serif);
+}
+.fixsub,
+.fixnote {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.fixbig {
+  margin: 18px 0 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.fixbig b {
+  font: 400 44px/1 var(--serif);
+  color: var(--gold);
+}
+.fixbig span {
+  margin-top: 4px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.fixnote {
+  margin-top: 14px;
+}
+.fixsheet .btn {
+  margin-top: 20px;
+}
+.fixno {
+  min-height: 44px;
+  width: 100%;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: 500 15px Inter, sans-serif;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fixsheet {
+    animation: none;
+  }
+}

@@ -3,6 +3,7 @@
 // Enquanto isso, as mudanças ficam como rascunho no aparelho, para não se perderem se o app fechar.
 // Também é onde ficam "Mudar nota", "Refazer as perguntas", "Reassisti" e "Apagar".
 import { useEffect, useState } from 'react';
+import { FixRating } from '../components/FixRating';
 import { useArmed, useLeave } from '../components/hooks';
 import { LeaveWarning, Overlay, OverlayHeader } from '../components/Overlay';
 import { RatingChip } from '../components/RatingChip';
@@ -26,7 +27,9 @@ export function FilmEdit({ filmKey }: { filmKey: string }) {
   const review = useReview(filmKey, film);
   const dirty = !!film && (!sameSession(form, sessionOf(film)) || review.dirty);
   const discard = () => { editDrafts.clear(filmKey); review.discard(); };
-  const [armed, close] = useLeave(dirty, discard);
+  // "Mudar nota" abre a folha das estrelas por cima; o voltar fecha a folha antes do Editar
+  const [fixing, setFixing] = useState(false);
+  const [armed, close] = useLeave(dirty, discard, () => { if (!fixing) return false; setFixing(false); return true; });
   const [delArmed, press] = useArmed(4000);
 
   // Enquanto edita, a sincronização não traz nada da nuvem (não mexe na cópia nem é apagada por ela)
@@ -50,7 +53,6 @@ export function FilmEdit({ filmKey }: { filmKey: string }) {
   const done = () => { commit(); nav.close(); };
   // Mudar a nota ou avaliar de novo: o que foi ajeitado aqui é guardado antes
   const redo = (rewatch: boolean) => { commit(); nav.close(); nav.startQuiz(film, { rewatch: rewatch ? film : null, classic: film.c, help: !rewatch }); };
-  const direct = () => { commit(); nav.close(); nav.startQuiz(film, { classic: film.c, direct: true }); };
   const remove = () => { if (!press()) return; films.remove(film); drafts.clear(filmKey); editDrafts.clear(filmKey); nav.close(); nav.back(); };
 
   return (
@@ -73,11 +75,12 @@ export function FilmEdit({ filmKey }: { filmKey: string }) {
       </div>
 
       <div className="felist">
-        <button id="fest" onClick={direct}><span><b>Mudar nota</b><small>Escolher a nota direto nas estrelas</small></span><RatingChip value={film.s} /></button>
+        <button id="fest" onClick={() => setFixing(true)}><span><b>Mudar nota</b><small>Só as estrelas, o resto fica</small></span><RatingChip value={film.s} /></button>
         <button id="feco" onClick={() => redo(false)}><b>Refazer as perguntas</b><small>Responder o quiz de novo</small></button>
         <button id="fere" onClick={() => redo(true)}><b>Reassisti</b><small>Avaliar de novo e guardar a nota anterior</small></button>
         <button id="fedel" className="del" onClick={remove}><b>{delArmed ? 'Apagar mesmo?' : 'Apagar dos meus filmes'}</b><small>{delArmed ? 'Toque de novo para confirmar' : 'Tira a nota, a review e o ingresso'}</small></button>
       </div>
+      {fixing && <FixRating film={film} onClose={() => setFixing(false)} />}
     </Overlay>
   );
 }

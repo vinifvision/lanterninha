@@ -324,3 +324,39 @@ describe('Nota pronta', () => {
     expect(m.open).toHaveBeenCalledWith({ k: 'editor', key: 'm1' });
   });
 });
+
+describe('Corrigir só a nota', () => {
+  const comTudo = (): RatedFilm => ({ ...INFO, s: 4, c: false, d: '2025-01-10', ts: 123, w: 'cine', tk: { cine: 'Cinema São Luiz' }, note: 'Gostei' });
+  const abrirFolha = () => {
+    render(<FilmEdit filmKey="m1" />);
+    fireEvent.click(screen.getByRole('button', { name: /Mudar nota/ }));
+    return screen.getByRole('dialog', { name: 'Corrigir a nota' });
+  };
+
+  it('salva só a nota: data, ingresso, review e horário continuam', () => {
+    films.putRated(comTudo());
+    abrirFolha();
+    darNota(); // 4 → 4,5
+    fireEvent.click(botao('Salvar nota'));
+    expect(atual()).toMatchObject({ s: 4.5, d: '2025-01-10', ts: 123, w: 'cine', tk: { cine: 'Cinema São Luiz' }, note: 'Gostei' });
+    expect(m.replace).not.toHaveBeenCalled(); // não passa por detalhes nem pela Nota pronta
+    expect(m.close).not.toHaveBeenCalled(); // o Editar continua aberto
+    expect(screen.queryByRole('dialog', { name: 'Corrigir a nota' })).toBeNull();
+  });
+
+  it('Cancelar não muda nada', () => {
+    films.putRated(comTudo());
+    abrirFolha();
+    darNota();
+    fireEvent.click(botao('Cancelar'));
+    expect(atual().s).toBe(4);
+  });
+
+  it('o voltar do celular fecha só a folha', () => {
+    films.putRated(comTudo());
+    abrirFolha();
+    act(() => { m.voltar!(); });
+    expect(screen.queryByRole('dialog', { name: 'Corrigir a nota' })).toBeNull();
+    expect(m.close).not.toHaveBeenCalled();
+  });
+});
