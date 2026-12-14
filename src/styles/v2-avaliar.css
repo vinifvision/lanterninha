@@ -908,3 +908,21 @@
   align-items: center;
   gap: 12px;
 }
+
+/* Editar do filme: aviso de mudanças guardadas */
+.fedraft {
+  margin: -10px 0 16px;
+  font-size: 13px;
+  color: var(--muted);
+}
+/* Salvar do editor de review: botão dourado de verdade, fácil de achar */
+.ovh .okpill {
+  min-height: 36px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--gold);
+  color: #1a1408;
+  font-size: 14px;
+  font-weight: 600;
+}

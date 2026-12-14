@@ -8,6 +8,22 @@ import type { Film } from './types';
 export type Session = Pick<Film, 'w' | 'tk' | 'com' | 'd'>;
 export type SessionPatch = Partial<Session>;
 
+/** Só os dados da sessão de um filme (para o Editar trabalhar numa cópia). */
+export const sessionOf = (f: Session): Session => {
+  const s: Session = {};
+  if (f.w) s.w = f.w;
+  if (f.d) s.d = f.d;
+  if (f.tk) s.tk = { ...f.tk, ...(f.tk.with ? { with: [...f.tk.with] } : {}) };
+  if (f.com) s.com = [...f.com];
+  return s;
+};
+
+/** As duas sessões dizem a mesma coisa? (a ordem dos amigos não importa) */
+export const sameSession = (a: Session, b: Session) => {
+  const norm = (s: Session) => JSON.stringify([s.w ?? null, s.d ?? null, s.tk?.cine ?? null, [...(s.tk?.with || [])].sort(), [...(s.com || [])].sort()]);
+  return norm(a) === norm(b);
+};
+
 /** Grava as mudanças direto no filme. Mexeu no lugar ou no ingresso: confere os convites dos amigos. */
 export function saveSession(film: Film, patch: SessionPatch) {
   Object.assign(film, patch);

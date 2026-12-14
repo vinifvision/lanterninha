@@ -214,20 +214,59 @@ describe('Onde você viu', () => {
   });
 });
 
-describe('Editar do filme', () => {
-  it('mostra a sua review e tocar abre o editor', () => {
-    films.putRated({ ...INFO, s: 4, c: false, note: 'Que filme' });
-    render(<FilmEdit filmKey="m1" />);
-    expect(screen.getByText('Que filme')).toBeTruthy();
-    fireEvent.click(botao('Editar sua review'));
-    expect(m.open).toHaveBeenCalledWith({ k: 'editor', key: 'm1' });
+describe('Editar do filme: grava só no Pronto', () => {
+  const abrir = () => render(<FilmEdit filmKey="m1" />);
+
+  it('mudar o lugar e a review não grava nada até o Pronto', () => {
+    films.putRated({ ...INFO, s: 4, c: false, note: 'Antes' });
+    abrir();
+    fireEvent.click(screen.getByRole('radio', { name: 'Em casa' }));
+    escrever('ferv', 'Depois');
+    expect(atual()).toMatchObject({ note: 'Antes' });
+    expect(atual().w).toBeUndefined();
+    fireEvent.click(botao('Pronto'));
+    expect(atual()).toMatchObject({ w: 'casa', note: 'Depois' });
+    expect(cloud.syncTags).toHaveBeenCalled(); // os convites só saem no Pronto
+    expect(drafts.get('m1')).toBeNull();
+    expect(m.close).toHaveBeenCalledTimes(1);
   });
 
-  it('sem review, mostra "Escrever review", que abre o mesmo editor', () => {
+  it('Fechar com mudanças avisa e só descarta no segundo toque', () => {
+    films.putRated({ ...INFO, s: 4, c: false, d: '2025-01-10' });
+    abrir();
+    fireEvent.click(botao('Não lembro a data'));
+    fireEvent.click(botao('Fechar'));
+    expect(screen.getByRole('alert')).toBeTruthy();
+    expect(m.close).not.toHaveBeenCalled();
+    fireEvent.click(botao('Descartar?'));
+    expect(m.close).toHaveBeenCalledTimes(1);
+    expect(atual().d).toBe('2025-01-10');
+  });
+
+  it('Fechar sem mudanças só fecha', () => {
     films.putRated({ ...INFO, s: 4, c: false });
-    render(<FilmEdit filmKey="m1" />);
-    fireEvent.click(screen.getByRole('button', { name: /Escrever review/ }));
-    expect(m.open).toHaveBeenCalledWith({ k: 'editor', key: 'm1' });
+    abrir();
+    fireEvent.click(botao('Fechar'));
+    expect(m.close).toHaveBeenCalledTimes(1);
+  });
+
+  it('se o app fechar no meio, as mudanças voltam ao abrir de novo', () => {
+    films.putRated({ ...INFO, s: 4, c: false });
+    const tela = abrir();
+    fireEvent.click(screen.getByRole('radio', { name: 'Outro lugar' }));
+    tela.unmount();
+    expect(atual().w).toBeUndefined();
+    abrir();
+    expect(screen.getByRole('radio', { name: 'Outro lugar' }).getAttribute('aria-checked')).toBe('true');
+    expect(screen.getByText(/foram guardadas/)).toBeTruthy();
+  });
+
+  it('pausa a sincronização enquanto está aberto', () => {
+    films.putRated({ ...INFO, s: 4, c: false });
+    const tela = abrir();
+    expect(cloud.setPaused).toHaveBeenLastCalledWith(true);
+    tela.unmount();
+    expect(cloud.setPaused).toHaveBeenLastCalledWith(false);
   });
 });
 

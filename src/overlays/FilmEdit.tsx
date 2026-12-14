@@ -1,51 +1,82 @@
 // Editar um filme avaliado: review, onde viu, ingresso (ou com quem viu) e data, sem refazer a avaliação.
+// Trabalha numa cópia: nada é gravado até o "Pronto". "Fechar" (e o voltar) com mudanças avisa antes de descartar.
+// Enquanto isso, as mudanças ficam como rascunho no aparelho, para não se perderem se o app fechar.
 // Também é onde ficam "Mudar nota", "Refazer as perguntas", "Reassisti" e "Apagar".
-import { useArmed } from '../components/hooks';
-import { MyReview } from '../components/MyReview';
-import { Overlay, OverlayHeader } from '../components/Overlay';
+import { useEffect, useState } from 'react';
+import { useArmed, useLeave } from '../components/hooks';
+import { LeaveWarning, Overlay, OverlayHeader } from '../components/Overlay';
 import { RatingChip } from '../components/RatingChip';
-import { Card } from '../components/ui/Card';
+import { ReviewField, useReview } from '../components/ReviewField';
 import { TicketEditor } from '../components/TicketEditor';
+import { Card } from '../components/ui/Card';
 import { WatchedWith } from '../components/WatchedWith';
 import { WhenRow } from '../components/WhenRow';
 import { WherePicker } from '../components/WherePicker';
-import { drafts } from '../lib/draft';
+import { cloud } from '../lib/cloud';
+import { drafts, editDrafts } from '../lib/draft';
 import { films, fkey, isRated, useFilms } from '../lib/films';
-import { saveSession, type SessionPatch } from '../lib/session';
+import { sameSession, saveSession, sessionOf, type Session, type SessionPatch } from '../lib/session';
 import { nav } from '../nav';
 
 export function FilmEdit({ filmKey }: { filmKey: string }) {
   const found = useFilms().find((h) => fkey(h) === filmKey);
   const film = isRated(found) ? found : null;
-  const [armed, press] = useArmed(4000);
-  if (!film) return null;
+  const [saved] = useState<Session | null>(() => editDrafts.get(filmKey));
+  const [form, setForm] = useState<Session>(() => saved || sessionOf(film || {}));
+  const review = useReview(filmKey, film);
+  const dirty = !!film && (!sameSession(form, sessionOf(film)) || review.dirty);
+  const discard = () => { editDrafts.clear(filmKey); review.discard(); };
+  const [armed, close] = useLeave(dirty, discard);
+  const [delArmed, press] = useArmed(4000);
 
-  // Por enquanto grava na hora (como sempre foi). Na Parte 4c passa a gravar só no "Pronto".
-  const set = (patch: SessionPatch) => saveSession(film, patch);
-  const redo = (rewatch: boolean) => { nav.close(); nav.startQuiz(film, { rewatch: rewatch ? film : null, classic: film.c, help: !rewatch }); };
-  const remove = () => { if (!press()) return; films.remove(film); drafts.clear(filmKey); nav.close(); nav.back(); };
+  // Enquanto edita, a sincronização não traz nada da nuvem (não mexe na cópia nem é apagada por ela)
+  useEffect(() => { cloud.setPaused(true); return () => cloud.setPaused(false); }, []);
+  // Cada mudança vai para o rascunho; voltou a ficar igual ao salvo, o rascunho some
+  useEffect(() => {
+    if (!film) return;
+    if (sameSession(form, sessionOf(film))) editDrafts.clear(filmKey);
+    else editDrafts.keep(filmKey, form);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [form]);
+
+  if (!film) return null;
+  const set = (patch: SessionPatch) => setForm((f) => ({ ...f, ...patch }));
+  /** Grava tudo de uma vez. Os convites do ingresso só saem aqui. */
+  const commit = () => {
+    if (!sameSession(form, sessionOf(film))) saveSession(film, { w: form.w, tk: form.tk, com: form.com, d: form.d });
+    review.save();
+    editDrafts.clear(filmKey);
+  };
+  const done = () => { commit(); nav.close(); };
+  // Mudar a nota ou avaliar de novo: o que foi ajeitado aqui é guardado antes
+  const redo = (rewatch: boolean) => { commit(); nav.close(); nav.startQuiz(film, { rewatch: rewatch ? film : null, classic: film.c, help: !rewatch }); };
+  const direct = () => { commit(); nav.close(); nav.startQuiz(film, { classic: film.c, direct: true }); };
+  const remove = () => { if (!press()) return; films.remove(film); drafts.clear(filmKey); editDrafts.clear(filmKey); nav.close(); nav.back(); };
 
   return (
     <Overlay>
-      <OverlayHeader left={<button id="fex" onClick={() => nav.close()}>Fechar</button>} title="Editar" right={<button className="ok" id="feok" onClick={() => nav.close()}>Pronto</button>} />
+      <OverlayHeader left={<button id="fex" onClick={close}>{armed ? 'Descartar?' : 'Fechar'}</button>} title="Editar" right={<button className="ok" id="feok" onClick={done}>Pronto</button>} />
+      <LeaveWarning show={armed} />
       <h2 className="feh">{film.t}</h2>
+      {saved && <p className="fedraft">Suas mudanças sem "Pronto" foram guardadas.</p>}
 
       <div className="fesec">
-        <MyReview film={film} filmKey={filmKey} />
+        <label className="lbl" htmlFor="ferv">Sua review</label>
+        <ReviewField id="ferv" review={review} />
       </div>
 
       <div className="fesec">
         <span className="lbl">Onde você viu</span>
-        <WherePicker value={film} onChange={set} />
-        {film.w === 'cine' ? <TicketEditor filmKey={filmKey} value={film} onChange={set} /> : <WatchedWith value={film} onChange={set} />}
-        <Card className="detcard"><WhenRow value={film} onChange={set} /></Card>
+        <WherePicker value={form} onChange={set} />
+        {form.w === 'cine' ? <TicketEditor filmKey={filmKey} value={form} onChange={set} /> : <WatchedWith value={form} onChange={set} />}
+        <Card className="detcard"><WhenRow value={form} onChange={set} /></Card>
       </div>
 
       <div className="felist">
-        <button id="fest" onClick={() => { nav.close(); nav.startQuiz(film, { classic: film.c, direct: true }); }}><span><b>Mudar nota</b><small>Escolher a nota direto nas estrelas</small></span><RatingChip value={film.s} /></button>
+        <button id="fest" onClick={direct}><span><b>Mudar nota</b><small>Escolher a nota direto nas estrelas</small></span><RatingChip value={film.s} /></button>
         <button id="feco" onClick={() => redo(false)}><b>Refazer as perguntas</b><small>Responder o quiz de novo</small></button>
         <button id="fere" onClick={() => redo(true)}><b>Reassisti</b><small>Avaliar de novo e guardar a nota anterior</small></button>
-        <button id="fedel" className="del" onClick={remove}><b>{armed ? 'Apagar mesmo?' : 'Apagar dos meus filmes'}</b><small>{armed ? 'Toque de novo para confirmar' : 'Tira a nota, a review e o ingresso'}</small></button>
+        <button id="fedel" className="del" onClick={remove}><b>{delArmed ? 'Apagar mesmo?' : 'Apagar dos meus filmes'}</b><small>{delArmed ? 'Toque de novo para confirmar' : 'Tira a nota, a review e o ingresso'}</small></button>
       </div>
     </Overlay>
   );

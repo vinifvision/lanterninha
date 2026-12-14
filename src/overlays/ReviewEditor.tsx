@@ -18,7 +18,7 @@ export function ReviewEditor({ filmKey }: { filmKey: string }) {
 
   return (
     <Overlay className="red">
-      <OverlayHeader left={<button id="rc" onClick={cancel}>{armed ? 'Descartar?' : 'Cancelar'}</button>} title="Sua review" right={<button className="ok" id="rs" onClick={save}>Salvar</button>} />
+      <OverlayHeader left={<button id="rc" onClick={cancel}>{armed ? 'Descartar?' : 'Cancelar'}</button>} title="Sua review" right={<button className="ok okpill" id="rs" onClick={save}>Salvar</button>} />
       <LeaveWarning show={armed} />
       <div className="dethead redhead">
         <span className="detp"><Poster img={film.img} title={film.t} size="w92" /></span>
