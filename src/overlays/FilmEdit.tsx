@@ -11,6 +11,7 @@ import { WhenRow } from '../components/WhenRow';
 import { WherePicker } from '../components/WherePicker';
 import { drafts } from '../lib/draft';
 import { films, fkey, isRated, useFilms } from '../lib/films';
+import { saveSession, type SessionPatch } from '../lib/session';
 import { nav } from '../nav';
 
 export function FilmEdit({ filmKey }: { filmKey: string }) {
@@ -19,6 +20,8 @@ export function FilmEdit({ filmKey }: { filmKey: string }) {
   const [armed, press] = useArmed(4000);
   if (!film) return null;
 
+  // Por enquanto grava na hora (como sempre foi). Na Parte 4c passa a gravar só no "Pronto".
+  const set = (patch: SessionPatch) => saveSession(film, patch);
   const redo = (rewatch: boolean) => { nav.close(); nav.startQuiz(film, { rewatch: rewatch ? film : null, classic: film.c, help: !rewatch }); };
   const remove = () => { if (!press()) return; films.remove(film); drafts.clear(filmKey); nav.close(); nav.back(); };
 
@@ -33,9 +36,9 @@ export function FilmEdit({ filmKey }: { filmKey: string }) {
 
       <div className="fesec">
         <span className="lbl">Onde você viu</span>
-        <WherePicker film={film} />
-        {film.w === 'cine' ? <TicketEditor film={film} /> : <WatchedWith film={film} />}
-        <Card className="detcard"><WhenRow film={film} /></Card>
+        <WherePicker value={film} onChange={set} />
+        {film.w === 'cine' ? <TicketEditor filmKey={filmKey} value={film} onChange={set} /> : <WatchedWith value={film} onChange={set} />}
+        <Card className="detcard"><WhenRow value={film} onChange={set} /></Card>
       </div>
 
       <div className="felist">

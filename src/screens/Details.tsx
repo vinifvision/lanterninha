@@ -11,6 +11,7 @@ import { WatchedWith } from '../components/WatchedWith';
 import { WhenRow } from '../components/WhenRow';
 import { WherePicker } from '../components/WherePicker';
 import { fkey, isRated, useFilms } from '../lib/films';
+import { saveSession, type SessionPatch } from '../lib/session';
 import type { Film, FilmInfo, RatedFilm } from '../lib/types';
 import { nav } from '../nav';
 
@@ -31,6 +32,8 @@ export function Details({ info, filmKey, base, classic, rewatch, replaced, answe
   });
 
   if (!film) return null;
+  // Aqui tudo grava na hora: a nota já está salva e a pessoa pode sair por qualquer caminho
+  const set = (patch: SessionPatch) => saveSession(film, patch);
   const go = () => {
     review.save();
     nav.replace({ k: 'result', info, key: filmKey, base, classic, rewatch, replaced, answers });
@@ -51,16 +54,16 @@ export function Details({ info, filmKey, base, classic, rewatch, replaced, answe
       <ReviewField id="rv2" review={review} />
 
       <span className="lbl2">Onde você viu</span>
-      <WherePicker film={film} />
+      <WherePicker value={film} onChange={set} />
       {film.w === 'cine' && (
         <Card className="detcard">
           <b>Quem foi com você?</b>
           <small>Vira um ingresso para vocês</small>
-          <TicketEditor film={film} />
+          <TicketEditor filmKey={filmKey} value={film} onChange={set} />
         </Card>
       )}
-      {film.w !== 'cine' && <WatchedWith film={film} />}
-      <Card className="detcard"><WhenRow film={film} /></Card>
+      {film.w !== 'cine' && <WatchedWith value={film} onChange={set} />}
+      <Card className="detcard"><WhenRow value={film} onChange={set} /></Card>
 
       <div className="grow" />
       <div className="detbar">

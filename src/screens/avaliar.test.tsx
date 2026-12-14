@@ -3,7 +3,11 @@
 // Usa a lista de filmes e o rascunho de verdade. Só internet, conta e navegação são falsas.
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { WherePicker } from '../components/WherePicker';
+import { WhenRow } from '../components/WhenRow';
+import { cloud } from '../lib/cloud';
 import { drafts } from '../lib/draft';
+import { saveSession } from '../lib/session';
 import { films } from '../lib/films';
 import type { Film, RatedFilm } from '../lib/types';
 import { FilmEdit } from '../overlays/FilmEdit';
@@ -224,5 +228,35 @@ describe('Editar do filme', () => {
     render(<FilmEdit filmKey="m1" />);
     fireEvent.click(screen.getByRole('button', { name: /Escrever review/ }));
     expect(m.open).toHaveBeenCalledWith({ k: 'editor', key: 'm1' });
+  });
+});
+
+describe('Peças de editar só avisam, quem grava é a tela', () => {
+  it('Onde você viu avisa a escolha sem gravar no filme', () => {
+    films.putRated({ ...INFO, s: 4, c: false });
+    const onChange = vi.fn();
+    render(<WherePicker value={atual()} onChange={onChange} />);
+    fireEvent.click(screen.getByRole('radio', { name: 'Em casa' }));
+    expect(onChange).toHaveBeenCalledWith({ w: 'casa' });
+    expect(atual().w).toBeUndefined();
+  });
+
+  it('a data avisa a mudança sem gravar no filme', () => {
+    films.putRated({ ...INFO, s: 4, c: false, d: '2025-01-10' });
+    const onChange = vi.fn();
+    render(<WhenRow value={atual()} onChange={onChange} />);
+    fireEvent.click(botao('Não lembro a data'));
+    expect(onChange).toHaveBeenCalledWith({ d: undefined });
+    expect(atual().d).toBe('2025-01-10');
+  });
+
+  it('saveSession grava e só confere os convites quando muda lugar ou ingresso', () => {
+    films.putRated({ ...INFO, s: 4, c: false });
+    saveSession(atual(), { d: '2025-02-01' });
+    expect(atual().d).toBe('2025-02-01');
+    expect(cloud.syncTags).not.toHaveBeenCalled();
+    saveSession(atual(), { w: 'cine', tk: { cine: 'Cinema São Luiz' } });
+    expect(atual()).toMatchObject({ w: 'cine', tk: { cine: 'Cinema São Luiz' } });
+    expect(cloud.syncTags).toHaveBeenCalledTimes(1);
   });
 });
