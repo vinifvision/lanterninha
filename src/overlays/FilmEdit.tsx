@@ -1,7 +1,10 @@
-// Editar um filme avaliado: data, onde viu, ingresso (ou com quem viu), sem refazer a avaliação.
+// Editar um filme avaliado: review, onde viu, ingresso (ou com quem viu) e data, sem refazer a avaliação.
 // Também é onde ficam "Mudar nota", "Refazer as perguntas", "Reassisti" e "Apagar".
 import { useArmed } from '../components/hooks';
+import { MyReview } from '../components/MyReview';
 import { Overlay, OverlayHeader } from '../components/Overlay';
+import { RatingChip } from '../components/RatingChip';
+import { Card } from '../components/ui/Card';
 import { TicketEditor } from '../components/TicketEditor';
 import { WatchedWith } from '../components/WatchedWith';
 import { WhenRow } from '../components/WhenRow';
@@ -25,17 +28,18 @@ export function FilmEdit({ filmKey }: { filmKey: string }) {
       <h2 className="feh">{film.t}</h2>
 
       <div className="fesec">
-        <WhenRow film={film} />
+        <MyReview film={film} filmKey={filmKey} />
       </div>
 
       <div className="fesec">
         <span className="lbl">Onde você viu</span>
         <WherePicker film={film} />
         {film.w === 'cine' ? <TicketEditor film={film} /> : <WatchedWith film={film} />}
+        <Card className="detcard"><WhenRow film={film} /></Card>
       </div>
 
       <div className="felist">
-        <button id="fest" onClick={() => { nav.close(); nav.startQuiz(film, { classic: film.c, direct: true }); }}><b>Mudar nota</b><small>Escolher a nota direto nas estrelas</small></button>
+        <button id="fest" onClick={() => { nav.close(); nav.startQuiz(film, { classic: film.c, direct: true }); }}><span><b>Mudar nota</b><small>Escolher a nota direto nas estrelas</small></span><RatingChip value={film.s} /></button>
         <button id="feco" onClick={() => redo(false)}><b>Refazer as perguntas</b><small>Responder o quiz de novo</small></button>
         <button id="fere" onClick={() => redo(true)}><b>Reassisti</b><small>Avaliar de novo e guardar a nota anterior</small></button>
         <button id="fedel" className="del" onClick={remove}><b>{armed ? 'Apagar mesmo?' : 'Apagar dos meus filmes'}</b><small>{armed ? 'Toque de novo para confirmar' : 'Tira a nota, a review e o ingresso'}</small></button>

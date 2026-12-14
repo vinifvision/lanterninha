@@ -11,7 +11,7 @@ import { ReviewEditor } from '../overlays/ReviewEditor';
 import { Details } from './Details';
 import { Quiz } from './Quiz';
 
-const m = vi.hoisted(() => ({ back: vi.fn(), replace: vi.fn(), close: vi.fn(), voltar: null as (() => boolean) | null, voltarTela: null as (() => boolean) | null }));
+const m = vi.hoisted(() => ({ back: vi.fn(), replace: vi.fn(), close: vi.fn(), open: vi.fn(), voltar: null as (() => boolean) | null, voltarTela: null as (() => boolean) | null }));
 vi.mock('../lib/api', () => ({ movieDetails: () => Promise.resolve({ director: '', release: '2019-08-29' }), posterUrl: () => '' }));
 vi.mock('../lib/cloud', () => ({ cloud: { setPaused: vi.fn(), syncTags: vi.fn(), dropInvites: vi.fn() } }));
 vi.mock('../lib/sfx', () => ({ sfx: { tick: vi.fn(), tap: vi.fn() } }));
@@ -19,7 +19,7 @@ vi.mock('../components/TicketEditor', () => ({ lastCinema: () => '', TicketEdito
 vi.mock('../components/WatchedWith', () => ({ WatchedWith: () => null }));
 vi.mock('../nav', () => ({
   nav: {
-    setProgress: vi.fn(), setBackHandler: (fn: (() => boolean) | null) => { m.voltarTela = fn; }, back: m.back, replace: m.replace, close: m.close,
+    setProgress: vi.fn(), setBackHandler: (fn: (() => boolean) | null) => { m.voltarTela = fn; }, back: m.back, replace: m.replace, close: m.close, open: m.open,
     setOverlayBackHandler: (fn: (() => boolean) | null) => { m.voltar = fn; },
   },
 }));
@@ -207,5 +207,22 @@ describe('Onde você viu', () => {
     detalhes();
     expect(botao('Continuar')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Salvar no diário' })).toBeNull();
+  });
+});
+
+describe('Editar do filme', () => {
+  it('mostra a sua review e tocar abre o editor', () => {
+    films.putRated({ ...INFO, s: 4, c: false, note: 'Que filme' });
+    render(<FilmEdit filmKey="m1" />);
+    expect(screen.getByText('Que filme')).toBeTruthy();
+    fireEvent.click(botao('Editar sua review'));
+    expect(m.open).toHaveBeenCalledWith({ k: 'editor', key: 'm1' });
+  });
+
+  it('sem review, mostra "Escrever review", que abre o mesmo editor', () => {
+    films.putRated({ ...INFO, s: 4, c: false });
+    render(<FilmEdit filmKey="m1" />);
+    fireEvent.click(screen.getByRole('button', { name: /Escrever review/ }));
+    expect(m.open).toHaveBeenCalledWith({ k: 'editor', key: 'm1' });
   });
 });

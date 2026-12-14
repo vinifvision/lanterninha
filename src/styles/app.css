@@ -2968,7 +2968,7 @@ body.rolling .top{opacity:0;transition:opacity .6s}
 .tkmini i{font-style:normal;color:var(--muted);font-size:18px}
 .rowb button{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* ---------- Editar filme */
-.feh{margin:4px 0 18px;font-size:22px}
+.feh{margin:4px 0 18px;font-family:var(--serif);font-weight:400;font-size:30px}
 .fesec{margin-bottom:22px}
 .fesec .when{margin:0}
 .felist{display:flex;flex-direction:column;gap:8px;margin-top:6px}

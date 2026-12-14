@@ -849,3 +849,62 @@
 @media (prefers-reduced-motion: reduce) {
   .nsoon .nbig { animation: none; }
 }
+
+/* Sua review num cartão (Editar do filme e Nota pronta). Tocar abre o editor. */
+.myrev {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  padding: 14px 16px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--card);
+  color: var(--text);
+  text-align: left;
+  font: inherit;
+}
+.myrevtop {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  color: var(--muted);
+}
+.myrevtop > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+.myrevtop u {
+  text-decoration: none;
+}
+.myrevtxt {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font: 18px/1.3 var(--serif);
+}
+.myrev .rvic {
+  width: 16px;
+  height: 16px;
+}
+/* Sem review: só uma linha pequena */
+.myrev.empty {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  font-size: 14px;
+  color: var(--muted);
+}
+/* Mudar nota com a nota atual à direita */
+#fest {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
