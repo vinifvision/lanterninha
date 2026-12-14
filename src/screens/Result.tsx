@@ -1,8 +1,10 @@
 // Nota pronta: o filme entrou no diário. O ingresso mostra a sessão, quem foi junto e a nota grande.
+// Embaixo do ingresso fica a sua review (tocar abre o editor); sem review, a linha "Escrever review".
 // Som só aqui (o rolo). "Pronto" vai para a página do filme (ou volta para ela, se a avaliação começou lá).
 import { useEffect } from 'react';
 import { Button } from '../components/ui/Button';
 import { ShareIcon } from '../components/icons';
+import { MyReview } from '../components/MyReview';
 import { Poster } from '../components/Poster';
 import { Stars } from '../components/Stars';
 import { useCloud } from '../lib/cloud';
@@ -78,6 +80,7 @@ export function Result({ info, filmKey, rewatch }: Props) {
         </div>
       </div>
 
+      <div className="prrev"><MyReview film={film} filmKey={filmKey} /></div>
       {rewatch && <p className="prseal">{diff > 0 ? 'Cresceu na revisão' : diff < 0 ? 'Caiu na revisão' : 'Continua igual'} (antes ★ {fmt(rewatch.s)})</p>}
       {friends.list.length > 0 && (
         <button type="button" className="prrec" onClick={() => nav.open({ k: 'recommend', info })}>

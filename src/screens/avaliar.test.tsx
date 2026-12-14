@@ -14,11 +14,17 @@ import { FilmEdit } from '../overlays/FilmEdit';
 import { ReviewEditor } from '../overlays/ReviewEditor';
 import { Details } from './Details';
 import { Quiz } from './Quiz';
+import { Result } from './Result';
 
 const m = vi.hoisted(() => ({ back: vi.fn(), replace: vi.fn(), close: vi.fn(), open: vi.fn(), voltar: null as (() => boolean) | null, voltarTela: null as (() => boolean) | null }));
 vi.mock('../lib/api', () => ({ movieDetails: () => Promise.resolve({ director: '', release: '2019-08-29' }), posterUrl: () => '' }));
-vi.mock('../lib/cloud', () => ({ cloud: { setPaused: vi.fn(), syncTags: vi.fn(), dropInvites: vi.fn() } }));
-vi.mock('../lib/sfx', () => ({ sfx: { tick: vi.fn(), tap: vi.fn() } }));
+vi.mock('../lib/cloud', () => ({
+  cloud: { setPaused: vi.fn(), syncTags: vi.fn(), dropInvites: vi.fn() },
+  useCloud: () => ({ friends: { list: [] }, sent: {}, withMe: {} }),
+}));
+vi.mock('../lib/share', () => ({ preloadCard: vi.fn() }));
+vi.mock('./RateHome', () => ({ clearRateDraft: vi.fn() }));
+vi.mock('../lib/sfx', () => ({ sfx: { tick: vi.fn(), tap: vi.fn(), reelLand: vi.fn() } }));
 vi.mock('../components/TicketEditor', () => ({ lastCinema: () => '', TicketEditor: () => null }));
 vi.mock('../components/WatchedWith', () => ({ WatchedWith: () => null }));
 vi.mock('../nav', () => ({
@@ -297,5 +303,24 @@ describe('Peças de editar só avisam, quem grava é a tela', () => {
     saveSession(atual(), { w: 'cine', tk: { cine: 'Cinema São Luiz' } });
     expect(atual()).toMatchObject({ w: 'cine', tk: { cine: 'Cinema São Luiz' } });
     expect(cloud.syncTags).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('Nota pronta', () => {
+  const pronta = () => render(<Result info={INFO} filmKey="m1" base={4} classic={false} rewatch={null} replaced={null} answers={[]} />);
+
+  it('mostra a sua review embaixo do ingresso, e tocar abre o editor', () => {
+    films.putRated({ ...INFO, s: 4, c: false, note: 'Saí do cinema pensando nele' });
+    pronta();
+    expect(screen.getByText('Saí do cinema pensando nele')).toBeTruthy();
+    fireEvent.click(botao('Editar sua review'));
+    expect(m.open).toHaveBeenCalledWith({ k: 'editor', key: 'm1' });
+  });
+
+  it('sem review, mostra "Escrever review", que abre o mesmo editor', () => {
+    films.putRated({ ...INFO, s: 4, c: false });
+    pronta();
+    fireEvent.click(screen.getByRole('button', { name: /Escrever review/ }));
+    expect(m.open).toHaveBeenCalledWith({ k: 'editor', key: 'm1' });
   });
 });

@@ -926,3 +926,12 @@
   font-size: 14px;
   font-weight: 600;
 }
+
+/* Nota pronta: sua review logo embaixo do ingresso */
+.prrev {
+  margin-top: 18px;
+}
+.prrev + .prseal,
+.prrev + .prrec {
+  margin-top: 14px;
+}
