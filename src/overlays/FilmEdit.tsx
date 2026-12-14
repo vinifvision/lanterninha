@@ -2,15 +2,13 @@
 // Também é onde ficam "Mudar nota", "Refazer as perguntas", "Reassisti" e "Apagar".
 import { useArmed } from '../components/hooks';
 import { Overlay, OverlayHeader } from '../components/Overlay';
-import { lastCinema, TicketEditor } from '../components/TicketEditor';
+import { TicketEditor } from '../components/TicketEditor';
 import { WatchedWith } from '../components/WatchedWith';
 import { WhenRow } from '../components/WhenRow';
+import { WherePicker } from '../components/WherePicker';
 import { drafts } from '../lib/draft';
 import { films, fkey, isRated, useFilms } from '../lib/films';
-import type { Where } from '../lib/types';
 import { nav } from '../nav';
-
-const WHERE: [Where | undefined, string][] = [['cine', 'Cinema'], ['casa', 'Em casa'], ['outro', 'Outro'], [undefined, 'Não sei']];
 
 export function FilmEdit({ filmKey }: { filmKey: string }) {
   const found = useFilms().find((h) => fkey(h) === filmKey);
@@ -18,11 +16,6 @@ export function FilmEdit({ filmKey }: { filmKey: string }) {
   const [armed, press] = useArmed(4000);
   if (!film) return null;
 
-  const setWhere = (w: Where | undefined) => {
-    film.w = w;
-    if (w === 'cine' && !film.tk) { const c = lastCinema(); if (c) film.tk = { cine: c }; }
-    films.save();
-  };
   const redo = (rewatch: boolean) => { nav.close(); nav.startQuiz(film, { rewatch: rewatch ? film : null, classic: film.c, help: !rewatch }); };
   const remove = () => { if (!press()) return; films.remove(film); drafts.clear(filmKey); nav.close(); nav.back(); };
 
@@ -37,11 +30,7 @@ export function FilmEdit({ filmKey }: { filmKey: string }) {
 
       <div className="fesec">
         <span className="lbl">Onde você viu</span>
-        <div className="seg four">
-          {WHERE.map(([w, label]) => (
-            <button key={label} data-w={w || 'none'} className={film.w === w ? 'on' : ''} onClick={() => setWhere(w)}>{label}</button>
-          ))}
-        </div>
+        <WherePicker film={film} />
         {film.w === 'cine' ? <TicketEditor film={film} /> : <WatchedWith film={film} />}
       </div>
 

@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { drafts } from '../lib/draft';
 import { films } from '../lib/films';
 import type { Film, RatedFilm } from '../lib/types';
+import { FilmEdit } from '../overlays/FilmEdit';
 import { ReviewEditor } from '../overlays/ReviewEditor';
 import { Details } from './Details';
 import { Quiz } from './Quiz';
@@ -105,12 +106,11 @@ describe('O X depois de a nota já estar salva', () => {
 });
 
 describe('Review e detalhes', () => {
-  it('o Pular some quando há texto, e o rascunho volta se o app fechar', () => {
+  it('sem o Pular, e o rascunho volta se o app fechar', () => {
     films.putRated({ ...INFO, s: 4, c: false });
     const tela = detalhes();
-    expect(document.getElementById('detskip')!.style.visibility).toBe('');
+    expect(screen.queryByRole('button', { name: 'Pular' })).toBeNull();
     escrever('rv2', 'No meio da frase');
-    expect(document.getElementById('detskip')!.style.visibility).toBe('hidden');
     tela.unmount();
     expect(atual().note).toBeUndefined();
     detalhes();
@@ -121,7 +121,7 @@ describe('Review e detalhes', () => {
     films.putRated({ ...INFO, s: 4, c: false });
     detalhes();
     escrever('rv2', 'Pronto');
-    fireEvent.click(botao('Salvar no diário'));
+    fireEvent.click(botao('Continuar'));
     expect(atual().note).toBe('Pronto');
     expect(drafts.get('m1')).toBeNull();
   });
@@ -175,5 +175,37 @@ describe('Um editor de review só', () => {
     expect(atual()).toMatchObject({ note: 'Final surpreendente', sp: true });
     expect(drafts.get('m1')).toBeNull();
     expect(m.close).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('Onde você viu', () => {
+  const opcoes = () => screen.getAllByRole('radio').map((b) => b.textContent);
+  const marcado = (name: string) => screen.getByRole('radio', { name }).getAttribute('aria-checked');
+
+  it('avaliar e Editar mostram as mesmas 3 opções, sem o "Não sei"', () => {
+    films.putRated({ ...INFO, s: 4, c: false });
+    const tela = detalhes();
+    expect(opcoes()).toEqual(['Cinema', 'Em casa', 'Outro lugar']);
+    tela.unmount();
+    render(<FilmEdit filmKey="m1" />);
+    expect(opcoes()).toEqual(['Cinema', 'Em casa', 'Outro lugar']);
+  });
+
+  it('tocar de novo desmarca', () => {
+    films.putRated({ ...INFO, s: 4, c: false });
+    detalhes();
+    fireEvent.click(screen.getByRole('radio', { name: 'Em casa' }));
+    expect(atual().w).toBe('casa');
+    expect(marcado('Em casa')).toBe('true');
+    fireEvent.click(screen.getByRole('radio', { name: 'Em casa' }));
+    expect(atual().w).toBeUndefined();
+    expect(marcado('Em casa')).toBe('false');
+  });
+
+  it('o botão de seguir diz "Continuar", porque a nota já está salva', () => {
+    films.putRated({ ...INFO, s: 4, c: false });
+    detalhes();
+    expect(botao('Continuar')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Salvar no diário' })).toBeNull();
   });
 });

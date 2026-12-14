@@ -404,17 +404,10 @@
   text-align: left;
 }
 .dettop {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: -8px;
-}
-.detskip {
-  min-height: 44px;
-  padding: 0 4px;
-  border: 0;
-  background: none;
-  color: #c9c0b2;
-  font: 500 15px Inter, sans-serif;
+  margin: -4px 0 14px;
+  text-align: center;
+  font-size: 13px;
+  color: #a8a094;
 }
 .dethead {
   display: flex;
@@ -509,6 +502,22 @@
 }
 .det2 .btn {
   margin-top: 26px;
+}
+.detnote u {
+  margin-left: 4px;
+  color: #c9c0b2;
+}
+/* Continuar preso embaixo, sempre visível, com um degradê para o conteúdo sumir por trás */
+.detbar {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  margin: 18px -22px 0;
+  padding: 18px 22px calc(12px + var(--sab));
+  background: linear-gradient(to bottom, rgba(11, 10, 13, 0), var(--bg) 40%);
+}
+.det2 .detbar .btn {
+  margin-top: 0;
 }
 
 /* Nota pronta com ingresso */

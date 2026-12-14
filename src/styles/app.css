@@ -2971,7 +2971,6 @@ body.rolling .top{opacity:0;transition:opacity .6s}
 .feh{margin:4px 0 18px;font-size:22px}
 .fesec{margin-bottom:22px}
 .fesec .when{margin:0}
-.seg.four button{font-size:13px;padding-left:4px;padding-right:4px}
 .felist{display:flex;flex-direction:column;gap:8px;margin-top:6px}
 .felist button{display:block;width:100%;padding:13px 16px;border:none;border-radius:14px;background:var(--card);color:var(--text);font:inherit;text-align:left}
 .felist b{display:block;font-size:15px;font-weight:600}

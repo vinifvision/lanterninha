@@ -1,30 +1,28 @@
 // Review e detalhes: tudo opcional. A nota já está salva; aqui entram a review, onde viu, quem foi junto e a data.
+// "Continuar" fica preso embaixo e sempre visível: leva para a Nota pronta.
 import { useEffect } from 'react';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
-import { ChipRow, Chip } from '../components/ui/Chip';
 import { Poster } from '../components/Poster';
 import { RatingChip } from '../components/RatingChip';
 import { ReviewField, useReview } from '../components/ReviewField';
-import { lastCinema, TicketEditor } from '../components/TicketEditor';
+import { TicketEditor } from '../components/TicketEditor';
 import { WatchedWith } from '../components/WatchedWith';
 import { WhenRow } from '../components/WhenRow';
-import { films, fkey, isRated, useFilms } from '../lib/films';
-import type { Film, FilmInfo, RatedFilm, Where } from '../lib/types';
+import { WherePicker } from '../components/WherePicker';
+import { fkey, isRated, useFilms } from '../lib/films';
+import type { Film, FilmInfo, RatedFilm } from '../lib/types';
 import { nav } from '../nav';
 
 interface Props { info: FilmInfo; filmKey: string; base: number; classic: boolean; rewatch: RatedFilm | null; replaced: Film | null; answers: number[] }
-
-const WHERE: [Where, string][] = [['cine', 'Cinema'], ['casa', 'Em casa'], ['outro', 'Em outro lugar']];
 
 export function Details({ info, filmKey, base, classic, rewatch, replaced, answers }: Props) {
   const found = useFilms().find((h) => fkey(h) === filmKey);
   const film = isRated(found) ? found : null;
   // A review e o rascunho ficam na mesma peça do editor de review
   const review = useReview(filmKey, film);
-  const saveNote = review.save;
   /** Mudar a nota: volta para as estrelas, já na nota salva. */
-  const change = () => { saveNote(); nav.replace({ k: 'quiz', info, classic, rewatch: null, direct: true, undo: { replaced } }); };
+  const change = () => { review.save(); nav.replace({ k: 'quiz', info, classic, rewatch: null, direct: true, undo: { replaced } }); };
 
   // Voltar (a seta e o botão do Android) leva de volta para as estrelas
   useEffect(() => {
@@ -33,26 +31,19 @@ export function Details({ info, filmKey, base, classic, rewatch, replaced, answe
   });
 
   if (!film) return null;
-  /** Escreveu ou mudou algo: o Pular some, para ninguém perder a review sem querer. */
-  const wrote = review.dirty;
   const go = () => {
-    saveNote();
+    review.save();
     nav.replace({ k: 'result', info, key: filmKey, base, classic, rewatch, replaced, answers });
-  };
-  const setWhere = (w: Where) => {
-    film.w = film.w === w ? undefined : w;
-    if (film.w === 'cine' && !film.tk) { const c = lastCinema(); if (c) film.tk = { cine: c }; }
-    films.save();
   };
 
   return (
     <div className="screen det2">
-      <div className="dettop"><button type="button" className="detskip" id="detskip" style={wrote ? { visibility: 'hidden' } : undefined} onClick={go}>Pular</button></div>
+      <p className="dettop">Tudo aqui é opcional</p>
       <div className="dethead">
         <span className="detp"><Poster img={info.img} title={info.t} size="w92" /></span>
         <div>
           <b>{info.t}</b>
-          <button type="button" className="detnote" onClick={change} aria-label="Mudar a nota"><RatingChip value={film.s} />mudar</button>
+          <button type="button" className="detnote" onClick={change} aria-label="Mudar a nota"><RatingChip value={film.s} />salva no seu diário<u>mudar</u></button>
         </div>
       </div>
 
@@ -60,11 +51,7 @@ export function Details({ info, filmKey, base, classic, rewatch, replaced, answe
       <ReviewField id="rv2" review={review} />
 
       <span className="lbl2">Onde você viu</span>
-      <ChipRow label="Onde você viu" kind="radiogroup">
-        {WHERE.map(([w, label]) => (
-          <Chip key={w} kind="radio" on={film.w === w} onClick={() => setWhere(w)}>{label}</Chip>
-        ))}
-      </ChipRow>
+      <WherePicker film={film} />
       {film.w === 'cine' && (
         <Card className="detcard">
           <b>Quem foi com você?</b>
@@ -76,7 +63,9 @@ export function Details({ info, filmKey, base, classic, rewatch, replaced, answe
       <Card className="detcard"><WhenRow film={film} /></Card>
 
       <div className="grow" />
-      <Button block id="detsave" onClick={go}>Salvar no diário</Button>
+      <div className="detbar">
+        <Button block id="detsave" onClick={go}>Continuar</Button>
+      </div>
     </div>
   );
 }
