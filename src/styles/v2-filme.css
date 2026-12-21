@@ -402,6 +402,86 @@
   color: var(--gold);
 }
 
+/* Minha nota inteira é um botão: tocar abre a folha de corrigir */
+button.rate {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  transition: transform 0.15s;
+}
+button.rate:active {
+  transform: scale(0.98);
+}
+.fact2 .avaliar.again svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* --- Suas sessões: uma para cada vez que você viu --- */
+.sess {
+  margin-top: 28px;
+}
+.sessh {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.sessh h2 {
+  margin: 0;
+  font: 400 24px/1.2 var(--serif);
+}
+.sessh span {
+  font-size: 13px;
+  color: var(--muted);
+}
+.sesc {
+  padding: 16px;
+  border-radius: 18px;
+  background: var(--card);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: transform 0.15s;
+}
+.sesc:active {
+  transform: scale(0.98);
+}
+.sesc + .sesc {
+  margin-top: 10px;
+}
+.sest {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.sest b {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--gold);
+}
+.sest small,
+.sesn {
+  font-size: 12px;
+  color: var(--muted);
+}
+.sesr {
+  font: 19px/1.35 var(--serif);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
 /* --- O que a galera disse --- */
 .disse {
   margin-top: 28px;

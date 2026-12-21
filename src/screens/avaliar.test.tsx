@@ -357,6 +357,51 @@ describe('Nota pronta', () => {
   });
 });
 
+describe('Editar uma sessão antiga', () => {
+  const revisto = (): RatedFilm => ({ ...INFO, s: 5, c: false, d: '2026-12-20', note: 'Segunda', n: 2, p: 4, old: [{ s: 4, d: '2024-03-14', w: 'cine', note: 'Primeira' }] });
+
+  it('mostra e grava só aquela vez', () => {
+    films.putRated(revisto());
+    render(<FilmEdit filmKey="m1" no={0} />);
+    expect(screen.getByText('Primeira vez, em março de 2024')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Vi de novo/ })).toBeNull();
+    escrever('ferv', 'Primeira, revisada');
+    fireEvent.click(screen.getByRole('radio', { name: 'Em casa' }));
+    fireEvent.click(botao('Pronto'));
+    expect(atual()).toMatchObject({ s: 5, note: 'Segunda', d: '2026-12-20' });
+    expect(atual().w).toBeUndefined();
+    expect(atual().old).toEqual([expect.objectContaining({ s: 4, d: '2024-03-14', w: 'casa', note: 'Primeira, revisada' })]);
+  });
+
+  it('corrige a nota só daquela vez', () => {
+    films.putRated(revisto());
+    render(<FilmEdit filmKey="m1" no={0} />);
+    fireEvent.click(screen.getByRole('button', { name: /Mudar nota/ }));
+    darNota();
+    fireEvent.click(botao('Salvar nota'));
+    expect(atual().s).toBe(5);
+    expect(atual().old?.[0].s).toBe(4.5);
+  });
+
+  it('apagar pede dois toques e a outra continua', () => {
+    films.putRated(revisto());
+    render(<FilmEdit filmKey="m1" no={0} />);
+    fireEvent.click(screen.getByRole('button', { name: /Apagar esta sessão/ }));
+    expect(atual().old).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: /Apagar mesmo/ }));
+    expect(atual()).toMatchObject({ s: 5, note: 'Segunda' });
+    expect(atual().old).toBeUndefined();
+    expect(m.close).toHaveBeenCalled();
+  });
+
+  it('quem viu uma vez só não vê nada de sessão', () => {
+    films.putRated(antigo());
+    render(<FilmEdit filmKey="m1" />);
+    expect(screen.queryByText(/Primeira vez/)).toBeNull();
+    expect(screen.queryByRole('button', { name: /Apagar esta sessão/ })).toBeNull();
+  });
+});
+
 describe('Corrigir só a nota', () => {
   const comTudo = (): RatedFilm => ({ ...INFO, s: 4, c: false, d: '2025-01-10', ts: 123, w: 'cine', tk: { cine: 'Cinema São Luiz' }, note: 'Gostei' });
   const abrirFolha = () => {

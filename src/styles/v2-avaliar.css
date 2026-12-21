@@ -920,6 +920,12 @@
   gap: 12px;
 }
 
+/* Editar de quem reviu: qual das vezes está aberta */
+.fenth {
+  margin: -12px 0 18px;
+  font-size: 13px;
+  color: var(--muted);
+}
 /* Editar do filme: aviso de mudanças guardadas */
 .fedraft {
   margin: -10px 0 16px;

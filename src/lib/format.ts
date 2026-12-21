@@ -17,6 +17,9 @@ export function sinceText(iso?: string): string {
   return `No Lanterninha desde ${MONTHS[d.getMonth()].toLowerCase()} de ${d.getFullYear()}`;
 }
 
+/** AAAA-MM-DD → "março de 2024" */
+export const monthYear = (iso: string) => `${MONTHS[+iso.slice(5, 7) - 1].toLowerCase()} de ${iso.slice(0, 4)}`;
+
 export const pad = (n: number) => String(n).padStart(2, '0');
 /** Nota com vírgula, do jeito brasileiro: 4,5 */
 export const fmt = (n: number) => String(n).replace('.', ',');

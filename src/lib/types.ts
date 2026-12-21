@@ -48,7 +48,7 @@ export interface Film {
 }
 
 /** Uma vez anterior em que o filme foi visto, com a nota, a data, o lugar e a review daquela vez. */
-export type PastSession = Pick<Film, 's' | 'ts' | 'd' | 'w' | 'tk' | 'com' | 'note' | 'sp'>;
+export type PastSession = Pick<Film, 'ts' | 'd' | 'w' | 'tk' | 'com' | 'note' | 'sp'> & { s: number };
 
 export type Where = 'cine' | 'casa' | 'outro';
 

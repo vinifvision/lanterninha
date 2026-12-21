@@ -10,7 +10,7 @@ import { TicketEditor } from '../components/TicketEditor';
 import { WatchedWith } from '../components/WatchedWith';
 import { WhenRow } from '../components/WhenRow';
 import { WherePicker } from '../components/WherePicker';
-import { fkey, isRated, useFilms } from '../lib/films';
+import { draftKey, fkey, isRated, useFilms } from '../lib/films';
 import { saveSession, type SessionPatch } from '../lib/session';
 import type { Film, FilmInfo, RatedFilm } from '../lib/types';
 import { nav } from '../nav';
@@ -21,7 +21,7 @@ export function Details({ info, filmKey, base, classic, rewatch, replaced, answe
   const found = useFilms().find((h) => fkey(h) === filmKey);
   const film = isRated(found) ? found : null;
   // A review e o rascunho ficam na mesma peça do editor de review
-  const review = useReview(filmKey, film);
+  const review = useReview(draftKey(filmKey, film), film);
   /** Mudar a nota: volta para as estrelas, já na nota salva. */
   const change = () => { review.save(); nav.replace({ k: 'quiz', info, classic, rewatch: null, direct: true, undo: { replaced } }); };
 

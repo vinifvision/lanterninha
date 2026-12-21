@@ -184,7 +184,7 @@ function overlayView(o: OverlayState, i: number) {
     case "ticket":
       return <TicketSheet key={i} filmKey={o.key} />;
     case "filmEdit":
-      return <FilmEdit key={i} filmKey={o.key} />;
+      return <FilmEdit key={i} filmKey={o.key} no={o.no} />;
     case "tonight":
       return <Tonight key={i} start={o.start} />;
     case "recommend":

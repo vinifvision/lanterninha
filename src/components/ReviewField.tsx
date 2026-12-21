@@ -2,8 +2,8 @@
 // Guarda cada letra no rascunho (lib/draft): se o app fechar no meio, o texto volta.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { drafts } from '../lib/draft';
-import { draftKey, films } from '../lib/films';
-import type { RatedFilm } from '../lib/types';
+import { films } from '../lib/films';
+import type { Film } from '../lib/types';
 import { SpoilerSwitch } from './Spoiler';
 
 export interface Review {
@@ -21,10 +21,9 @@ export interface Review {
   discard: () => void;
 }
 
-/** Estado da review de um filme: começa no rascunho (se houver) ou na review salva. */
-export function useReview(filmKey: string, film: RatedFilm | null): Review {
+/** Estado da review de uma sessão: começa no rascunho (se houver) ou na review salva. `dkey` é a chave do rascunho (draftKey). */
+export function useReview(dkey: string, film: Pick<Film, 'note' | 'sp'> | null): Review {
   const start = useRef({ note: film?.note || '', sp: !!film?.sp }).current;
-  const dkey = draftKey(filmKey, film);
   const [draft] = useState(() => drafts.get(dkey));
   const [text, setText] = useState(draft?.note ?? start.note);
   const [sp, setSp] = useState(draft?.sp ?? start.sp);

@@ -4,6 +4,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '../components/ui/Button';
 import { ChipRow, Chip } from '../components/ui/Chip';
+import { AgainIcon } from '../components/icons';
 import { Poster } from '../components/Poster';
 import { StarPicker } from '../components/StarPicker';
 import { lastCinema } from '../components/TicketEditor';
@@ -11,7 +12,7 @@ import { movieDetails } from '../lib/api';
 import { cloud } from '../lib/cloud';
 import { drafts } from '../lib/draft';
 import { draftKey, films, fkey, isRated, pastOf, pushPast } from '../lib/films';
-import { clamp, fd, fmt, LABELS, MONTHS, notOutYet, today } from '../lib/format';
+import { clamp, fd, fmt, LABELS, monthYear, notOutYet, today } from '../lib/format';
 import { buildQuestions, computeStars } from '../lib/quiz';
 import type { Film, FilmInfo, RatedFilm, Where } from '../lib/types';
 import { nav } from '../nav';
@@ -31,12 +32,12 @@ interface Props {
 
 /** "Da outra vez: ★ 4, em março de 2024": só um lembrete, a nota nova é outra. */
 const lastTime = (f: RatedFilm) =>
-  `Da outra vez: ★ ${fmt(f.s)}${f.d ? `, em ${MONTHS[+f.d.slice(5, 7) - 1].toLowerCase()} de ${f.d.slice(0, 4)}` : ''}`;
+  `Da outra vez: ★ ${fmt(f.s)}${f.d ? `, em ${monthYear(f.d)}` : ''}`;
 
 export function Quiz({ info, classic, rewatch, answers: initial, direct: editing, help, undo }: Props) {
   const prev = films.find(info);
   const prevRated = isRated(prev) ? prev : null;
-  // Revi: é uma sessão nova, e a anterior fica guardada inteira. Começa desligado (só corrige a nota, sem mexer na data e no ingresso), menos no "Reassisti".
+  // Revi: é uma sessão nova, e a anterior fica guardada inteira. Começa desligado (só corrige a nota, sem mexer na data e no ingresso), menos no "Vi de novo".
   const [rw, setRw] = useState<RatedFilm | null>(rewatch);
   // Onde viu é perguntado só em Review e detalhes. Aqui só se decide: corrigir a nota mantém o lugar; rever começa sem lugar.
   const where: Where | undefined = rw ? undefined : prev?.w;
@@ -246,7 +247,7 @@ export function Quiz({ info, classic, rewatch, answers: initial, direct: editing
         {prevRated && !editing && (
           <ChipRow label="Sobre esta sessão" kind="group" className="nchips">
             <Chip kind="toggle" on={!!rw} onClick={toggleRewatch}>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7" /><path d="M20 4v7h-7" /></svg>Revi
+              <AgainIcon />Revi
             </Chip>
           </ChipRow>
         )}

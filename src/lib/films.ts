@@ -9,9 +9,8 @@ const DAY = 86_400_000;
 const MAX_OLD = 30;
 
 /** Os dados de uma vez em que o filme foi visto, sem os do filme (título, pôster...). */
-function sessionPart(f: Film): PastSession {
-  const o: PastSession = {};
-  if (f.s != null) o.s = f.s;
+function sessionPart(f: RatedFilm): PastSession {
+  const o: PastSession = { s: f.s };
   if (f.ts) o.ts = f.ts;
   if (f.d) o.d = f.d;
   if (f.w) o.w = f.w;
@@ -25,18 +24,40 @@ function sessionPart(f: Film): PastSession {
 export const pastOf = (f: Film): PastSession[] => f.old || (f.p ? [{ s: f.p }] : []);
 
 /** Reassistiu: a vez que era a atual vai para o começo das anteriores. */
-export const pushPast = (f: Film): PastSession[] => [sessionPart(f), ...pastOf(f)].slice(0, MAX_OLD);
+export const pushPast = (f: RatedFilm): PastSession[] => [sessionPart(f), ...pastOf(f)].slice(0, MAX_OLD);
 
-/** Chave do rascunho: cada vez que você viu o filme tem o seu, para o texto de uma não aparecer na outra. */
-export const draftKey = (filmKey: string, film?: Pick<Film, 'old'> | null) => filmKey + (film?.old?.length ? '#' + film.old.length : '');
+// Cada sessão tem um número fixo: 0 é a mais antiga guardada, e a última (os dados do próprio filme) é pastOf(film).length.
+
+/** A sessão de um filme pelo número, pronta para editar. A última é o próprio filme. */
+export function sessionAt(film: RatedFilm, no: number): RatedFilm | PastSession {
+  const past = pastOf(film);
+  if (no >= past.length) return film;
+  if (!film.old) film.old = past; // vinha do "Revi" antigo (só a nota anterior): passa a existir de verdade
+  return past[past.length - 1 - no];
+}
+
+/** Quantas vezes você viu o filme. Pode ser mais do que as sessões guardadas, por causa do "Revi" antigo. */
+export const timesSeen = (film: Film) => Math.max(film.n || 1, pastOf(film).length + 1);
+
+/** "Primeira vez", "Segunda vez"... pelo número da sessão. */
+export function nthTime(film: Film, no: number): string {
+  const nth = timesSeen(film) - (pastOf(film).length - no);
+  return ['Primeira', 'Segunda', 'Terceira'][nth - 1]?.concat(' vez') ?? `${nth}ª vez`;
+}
+
+/** Chave do rascunho: cada sessão tem o seu, para o texto de uma não aparecer na outra. Sem número, é a última. */
+export const draftKey = (filmKey: string, film?: Film | null, no = film ? pastOf(film).length : 0) => filmKey + (no ? '#' + no : '');
 
 /** Todas as idas ao cinema para ver o filme com amigos marcados, da mais nova para a mais antiga. */
 export const cineSessions = (film: Film): (Film | PastSession)[] =>
   [film, ...(film.old || [])].filter((x) => x.w === 'cine' && !!x.tk?.with?.length);
 
-/** Amigos que marcaram você neste filme. O aviso é do filme, não da sessão: se você já tinha ido ao cinema antes, é daquela vez. */
-export const taggedBy = (film: Film | null | undefined, ids: string[] = []) =>
-  film?.old?.some((x) => x.w === 'cine') ? [] : ids;
+/** Amigos que marcaram você neste filme. O aviso é do filme, não da sessão: vale para a primeira ida ao cinema.
+ *  Sem número, confere a última sessão. */
+export const taggedBy = (film: Film | null | undefined, ids: string[] = [], no = film ? pastOf(film).length : 0) => {
+  const past = film ? pastOf(film) : [];
+  return past.slice(past.length - no).some((x) => x.w === 'cine') ? [] : ids;
+};
 
 /** Deixa passar só o que está no formato esperado. Tudo que entra no app (aparelho, nuvem, backup) passa por aqui. */
 export function cleanFilm(x: unknown): Film | null {
@@ -80,7 +101,7 @@ export function cleanFilm(x: unknown): Film | null {
   if (!st && Array.isArray(r.old)) {
     const old = r.old.slice(0, MAX_OLD)
       .map((x) => (x && typeof x === 'object' ? cleanFilm({ ...x, t: '-', st: undefined, old: undefined }) : null))
-      .filter((f): f is Film => !!f).map(sessionPart);
+      .filter(isRated).map(sessionPart);
     if (old.length) e.old = old;
   }
   return e;
@@ -135,6 +156,24 @@ export const films = {
   replaceAll(list: Film[]) { hist = list; persist(); emit(); },
 
   remove(film: Film) { hist = hist.filter((h) => h !== film); films.save(); },
+
+  /** Apaga uma sessão. Se for a última, a anterior volta a ser a que vale (nota, data, review...). */
+  removeSession(film: RatedFilm, no: number) {
+    const past = pastOf(film).slice();
+    if (!past.length) { films.remove(film); return; }
+    const gone = no >= past.length ? 0 : past.length - 1 - no;
+    if (no >= past.length) {
+      const back = past[0];
+      const { ts, d, w, tk, com, note, sp } = back;
+      Object.assign(film, { s: back.s, ts: ts ?? film.ts, d, w, tk, com, note, sp });
+    }
+    past.splice(gone, 1);
+    const n = timesSeen(film) - 1;
+    film.old = past.length ? past : undefined;
+    film.p = past[0]?.s;
+    film.n = n > 1 && past.length ? n : undefined;
+    films.save();
+  },
 
   /** Coloca um filme avaliado no topo, substituindo o registro anterior do mesmo filme. */
   putRated(entry: RatedFilm): Film | null {

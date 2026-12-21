@@ -4,13 +4,13 @@ import { LeaveWarning, Overlay, OverlayHeader } from '../components/Overlay';
 import { Poster } from '../components/Poster';
 import { RatingChip } from '../components/RatingChip';
 import { ReviewField, useReview } from '../components/ReviewField';
-import { fkey, isRated, useFilms } from '../lib/films';
+import { draftKey, fkey, isRated, useFilms } from '../lib/films';
 import { nav } from '../nav';
 
 export function ReviewEditor({ filmKey }: { filmKey: string }) {
   const found = useFilms().find((h) => fkey(h) === filmKey);
   const film = isRated(found) ? found : null;
-  const review = useReview(filmKey, film);
+  const review = useReview(draftKey(filmKey, film), film);
   const [armed, cancel] = useLeave(review.dirty, review.discard);
 
   if (!film) return null;

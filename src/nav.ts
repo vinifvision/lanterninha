@@ -39,7 +39,8 @@ export type Overlay =
   | { k: 'welcome' }
   | { k: 'novidades' }
   | { k: 'ticket'; key: string }
-  | { k: 'filmEdit'; key: string }
+  /** `no` é o número da sessão (sessionAt, em lib/films). Sem ele, edita a última */
+  | { k: 'filmEdit'; key: string; no?: number }
   | { k: 'tonight'; start?: 'queue' | 'taste' }
   | { k: 'recommend'; info: FilmInfo }
   | { k: 'guess'; friend: Profile; films: RatedFilm[] };

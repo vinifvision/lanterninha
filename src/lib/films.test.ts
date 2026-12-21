@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cineSessions, cleanFilm, draftKey, fhash, films, isRated, pastOf, pushPast, taggedBy } from './films';
+import { cineSessions, cleanFilm, draftKey, fhash, films, isRated, nthTime, pastOf, pushPast, sessionAt, taggedBy } from './films';
 import { today } from './format';
 import type { Film, RatedFilm } from './types';
 
@@ -298,8 +298,10 @@ describe('Vezes anteriores (Revi)', () => {
   });
 
   it('cada vez tem o seu rascunho', () => {
-    expect(draftKey('m1', { old: undefined })).toBe('m1');
-    expect(draftKey('m1', { old: [{ s: 4 }] })).toBe('m1#1');
+    const f: Film = { t: 'A', s: 5, c: false };
+    expect(draftKey('m1', f)).toBe('m1');
+    expect(draftKey('m1', { ...f, old: [{ s: 4 }] })).toBe('m1#1');
+    expect(draftKey('m1', { ...f, old: [{ s: 4 }] }, 0)).toBe('m1');
   });
 
   it('o ingresso da vez anterior continua valendo quando revi em casa', () => {
@@ -312,5 +314,33 @@ describe('Vezes anteriores (Revi)', () => {
     expect(taggedBy(f, [AMIGO])).toEqual([AMIGO]);
     expect(taggedBy({ ...f, old: [{ s: 4, w: 'cine' }] }, [AMIGO])).toEqual([]);
     expect(taggedBy({ ...f, old: [{ s: 4, w: 'casa' }] }, [AMIGO])).toEqual([AMIGO]);
+    expect(taggedBy({ ...f, old: [{ s: 4, w: 'cine' }] }, [AMIGO], 0)).toEqual([AMIGO]);
+  });
+
+  it('acha cada sessão pelo número, e a última é o próprio filme', () => {
+    const f: RatedFilm = { t: 'A', s: 5, c: false, n: 3, old: [{ s: 4 }, { s: 3 }] };
+    expect(sessionAt(f, 0)).toBe(f.old![1]);
+    expect(sessionAt(f, 1)).toBe(f.old![0]);
+    expect(sessionAt(f, 2)).toBe(f);
+    expect([0, 1, 2].map((n) => nthTime(f, n))).toEqual(['Primeira vez', 'Segunda vez', 'Terceira vez']);
+  });
+
+  it('a sessão do Revi antigo passa a existir quando é aberta', () => {
+    const f: RatedFilm = { t: 'A', s: 5, c: false, n: 3, p: 4 };
+    expect(nthTime(f, 0)).toBe('Segunda vez');
+    sessionAt(f, 0).note = 'Lembrei';
+    expect(f.old).toEqual([{ s: 4, note: 'Lembrei' }]);
+  });
+
+  it('apagar a última devolve a anterior inteira', () => {
+    films.putRated({ t: 'Bacurau', id: 1, c: false, s: 5, d: '2026-12-20', w: 'casa', note: 'Nova', n: 2, p: 4, old: [primeira] });
+    films.removeSession(films.all[0] as RatedFilm, 1);
+    expect(cleanFilm(films.all[0])).toEqual({ t: 'Bacurau', id: 1, c: false, ...primeira });
+  });
+
+  it('apagar uma antiga não mexe na última', () => {
+    films.putRated({ t: 'Bacurau', id: 1, c: false, s: 5, note: 'Nova', n: 3, p: 4, old: [{ s: 4 }, { s: 3 }] });
+    films.removeSession(films.all[0] as RatedFilm, 0);
+    expect(cleanFilm(films.all[0])).toMatchObject({ s: 5, note: 'Nova', n: 2, p: 4, old: [{ s: 4 }] });
   });
 });

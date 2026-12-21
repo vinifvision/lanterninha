@@ -16,15 +16,17 @@ interface Props {
   /** Chave do filme (fkey), para mostrar quem confirmou ou marcou você */
   filmKey: string;
   value: Session;
+  /** Número da sessão (sessionAt). Sem ele, é a última */
+  no?: number;
   onChange: (patch: SessionPatch) => void;
 }
 
-export function TicketEditor({ filmKey: key, value, onChange }: Props) {
+export function TicketEditor({ filmKey: key, value, no, onChange }: Props) {
   const all = useFilms();
   const { friends, sent, withMe } = useCloud();
   const tk = value.tk || {};
   // Quem marcou você nesta ida ao cinema
-  const tagged = taggedBy(all.find((h) => fkey(h) === key), withMe[key]);
+  const tagged = taggedBy(all.find((h) => fkey(h) === key), withMe[key], no);
   // Cinemas já usados em outros ingressos, para sugerir enquanto digita
   const known = [...new Set(all.map((h) => h.tk?.cine).filter((c): c is string => !!c))].slice(0, 20);
 
