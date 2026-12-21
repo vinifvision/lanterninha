@@ -643,6 +643,7 @@ button.rate:active {
   font: 400 22px/1.05 var(--serif);
 }
 .rv2 {
+  scroll-margin-top: 84px; /* não para embaixo do cabeçalho preso */
   margin-top: 12px;
   padding: 18px 16px;
   border-radius: 22px;

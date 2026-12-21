@@ -63,7 +63,7 @@ export function Details({ info, filmKey, base, classic, rewatch, replaced, answe
         </Card>
       )}
       {film.w !== 'cine' && <WatchedWith value={film} onChange={set} />}
-      <Card className="detcard"><WhenRow value={film} onChange={set} /></Card>
+      <WhenRow value={film} onChange={set} />
 
       <div className="grow" />
       <div className="detbar">

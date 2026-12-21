@@ -724,33 +724,6 @@ input[type="date"] {
   text-transform: uppercase;
   margin: 30px 0 12px;
 }
-.when {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-top: 22px;
-  padding: 6px 8px 6px 18px;
-  border-radius: 16px;
-  background: var(--card);
-  font-size: 16px;
-}
-.when div {
-  display: flex;
-  align-items: center;
-}
-.nodate {
-  background: none;
-  border: none;
-  color: var(--muted);
-  font: inherit;
-  font-size: 13px;
-  padding: 8px;
-  white-space: nowrap;
-}
-.when {
-  white-space: nowrap;
-}
 .hero.noimg {
   height: 96px;
 }
@@ -1254,12 +1227,29 @@ body.tinted::after {
   padding: 18px 22px 40px;
   animation: in 0.35s both;
 }
+/* Preso no topo: Fechar e Pronto ficam sempre à mão. As margens negativas cobrem o respiro da janela. */
 .ovh {
+  position: sticky;
+  top: 0;
+  z-index: 4;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 44px;
-  margin-bottom: 18px;
+  height: calc(62px + var(--sat));
+  margin: calc(-18px - var(--sat)) -22px 18px;
+  padding: calc(18px + var(--sat)) 22px 0;
+  background: #060607;
+}
+/* O conteúdo some suave embaixo do cabeçalho */
+.ovh::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 14px;
+  background: linear-gradient(#060607, transparent);
+  pointer-events: none;
 }
 .ovh b {
   font-size: 17px;
@@ -1684,10 +1674,6 @@ input.need {
   font-size: 52px;
   min-width: 74px;
 }
-.mybox .when {
-  background: var(--card2);
-  margin-top: 16px;
-}
 .mybox .state {
   margin: 0 0 4px;
 }
@@ -1735,15 +1721,6 @@ input.need {
 }
 .cast {
   color: var(--muted) !important;
-}
-.red .ovh {
-  position: sticky;
-  top: 0;
-  margin: -18px -22px 10px;
-  padding: 18px 22px 0;
-  height: 62px;
-  background: #060607;
-  z-index: 2;
 }
 /* Spoiler: chave no editor, review borrada para quem não viu */
 .spsw {
@@ -1957,22 +1934,6 @@ input.need {
   font-size: 14px;
   cursor: pointer;
 }
-.when {
-  padding-right: 6px;
-}
-.when input[type="date"] {
-  min-width: 0;
-  flex: 0 1 auto;
-  text-align: right;
-}
-.nodate {
-  display: block;
-  margin: 2px 0 0 auto;
-  padding: 8px 6px;
-}
-.nodate[hidden] {
-  display: none;
-}
 @media (max-width: 350px) {
   .mybox .rate {
     gap: 12px;
@@ -2083,11 +2044,6 @@ body.tabs-on .app {
 .ov > div {
   padding-top: calc(18px + var(--sat));
   padding-bottom: calc(40px + var(--sab));
-}
-.red .ovh {
-  margin-top: calc(-18px - var(--sat));
-  padding-top: calc(18px + var(--sat));
-  height: calc(62px + var(--sat));
 }
 .shr {
   padding-top: calc(18px + var(--sat));
@@ -2970,11 +2926,9 @@ body.rolling .top{opacity:0;transition:opacity .6s}
 /* ---------- Editar filme */
 .feh{margin:4px 0 18px;font-family:var(--serif);font-weight:400;font-size:30px}
 .fesec{margin-bottom:22px}
-.fesec .when{margin:0}
 .felist{display:flex;flex-direction:column;gap:8px;margin-top:6px}
-.felist button{display:block;width:100%;padding:13px 16px;border:none;border-radius:14px;background:var(--card);color:var(--text);font:inherit;text-align:left}
+.felist button{display:block;width:100%;min-height:48px;padding:0 16px;border:none;border-radius:14px;background:var(--card);color:var(--text);font:inherit;text-align:left}
 .felist b{display:block;font-size:15px;font-weight:600}
-.felist small{display:block;margin-top:2px;font-size:12.5px;color:var(--muted)}
 .felist .del b{color:#ff6b62}
 
 /* ---------- Ingresso com a cara do app: papel escuro, letras creme e detalhes dourados */

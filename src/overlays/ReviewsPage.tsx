@@ -53,12 +53,12 @@ function Clamp({ children, extra }: { children: ReactNode; extra?: ReactNode }) 
     return () => { mo.disconnect(); ro.disconnect(); };
   }, [open]);
   const expand = () => { sfx.tap(); setOpen(box.current?.scrollHeight || 9999); };
-  /** Fecha de novo e, se o começo do card ficou lá em cima, rola de volta até ele. */
+  /** Fecha de novo e, se o começo do card ficou atrás do cabeçalho, rola de volta até ele. */
   const collapse = () => {
     sfx.tap();
     setOpen(null);
     const card = box.current?.closest('article');
-    if (card && card.getBoundingClientRect().top < 0) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (card && card.getBoundingClientRect().top < 76) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
   return (
     <>

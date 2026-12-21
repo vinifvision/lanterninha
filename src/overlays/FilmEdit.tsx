@@ -9,7 +9,6 @@ import { LeaveWarning, Overlay, OverlayHeader } from '../components/Overlay';
 import { RatingChip } from '../components/RatingChip';
 import { ReviewField, useReview } from '../components/ReviewField';
 import { TicketEditor } from '../components/TicketEditor';
-import { Card } from '../components/ui/Card';
 import { WatchedWith } from '../components/WatchedWith';
 import { WhenRow } from '../components/WhenRow';
 import { WherePicker } from '../components/WherePicker';
@@ -87,26 +86,21 @@ export function FilmEdit({ filmKey, no }: { filmKey: string; no?: number }) {
         <span className="lbl">Onde você viu</span>
         <WherePicker value={form} onChange={set} />
         {form.w === 'cine' ? <TicketEditor filmKey={filmKey} value={form} no={num} onChange={set} /> : <WatchedWith value={form} onChange={set} />}
-        <Card className="detcard"><WhenRow value={form} onChange={set} /></Card>
+        <WhenRow value={form} onChange={set} />
       </div>
 
       <div className="felist">
-        <button id="fest" onClick={() => setFixing(true)}><span><b>Mudar nota</b><small>Só as estrelas, o resto fica</small></span><RatingChip value={film.s} /></button>
+        <button id="fest" onClick={() => setFixing(true)}><b>Mudar nota</b><RatingChip value={film.s} /></button>
         {num === last && (
           <>
-            <button id="feco" onClick={() => redo(false)}><b>Refazer as perguntas</b><small>Responder o quiz de novo</small></button>
-            <button id="fere" onClick={() => redo(true)}><b>Vi de novo</b><small>Avaliar de novo e guardar esta sessão</small></button>
+            <button id="feco" onClick={() => redo(false)}><b>Refazer as perguntas</b></button>
+            <button id="fere" onClick={() => redo(true)}><b>Vi de novo</b></button>
           </>
         )}
-        {last > 0 && (
-          <button id="feses" className="del" onClick={removeSession}>
-            <b>{sesArmed ? 'Apagar mesmo?' : 'Apagar esta sessão'}</b>
-            <small>{sesArmed ? 'Toque de novo para confirmar' : num === last ? 'Volta a valer a nota da vez anterior' : last > 1 ? 'As outras continuam' : 'A outra continua'}</small>
-          </button>
-        )}
-        {num === last && (
-          <button id="fedel" className="del" onClick={remove}><b>{delArmed ? 'Apagar mesmo?' : 'Apagar dos meus filmes'}</b><small>{delArmed ? 'Toque de novo para confirmar' : last > 0 ? 'Tira o filme e todas as sessões' : 'Tira a nota, a review e o ingresso'}</small></button>
-        )}
+        {/* Um "Apagar" só: com mais de uma sessão, apaga a que está aberta; na única, o filme sai da lista */}
+        {last > 0
+          ? <button id="feses" className="del" onClick={removeSession}><b>{sesArmed ? 'Apagar mesmo?' : 'Apagar esta sessão'}</b></button>
+          : <button id="fedel" className="del" onClick={remove}><b>{delArmed ? 'Apagar mesmo?' : 'Apagar dos meus filmes'}</b></button>}
       </div>
       {fixing && <FixRating film={film} title={owner.t} onClose={() => setFixing(false)} />}
     </Overlay>
