@@ -5,10 +5,11 @@ import { Poster } from '../components/Poster';
 import { ChipRow, Chip } from '../components/ui/Chip';
 import { isRated, useFilms } from '../lib/films';
 import { fmt, MONTHS } from '../lib/format';
-import { diaryYears, filmsOfYear, goalPace, marks, NOTES, useFacts, useGoal, yearStats, type Rank, type Ranks } from '../lib/stats';
+import { diaryYears, entriesOfYear, filmsOfYear, goalPace, marks, NOTES, useFacts, useGoal, yearStats, type Rank, type Ranks } from '../lib/stats';
 import type { Film } from '../lib/types';
 import { nav, useKept } from '../nav';
 import { byDiary } from './Diary';
+import { withReview } from './MyReviews';
 
 const WHERE = { cine: 'No cinema', casa: 'Em casa', outro: 'Outro lugar' } as const;
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -18,6 +19,9 @@ export function YearStats({ year }: { year: string }) {
   const years = diaryYears(all);
   const [y, setY] = useKept('ano', year);
   const films = filmsOfYear(all, y);
+  // Rever no mesmo ano é outra sessão: conta nas sequências e nas reviews, mas não como um filme a mais
+  const sessions = entriesOfYear(all, y);
+  const reviews = withReview(sessions).length;
   const ids = films.filter((h) => h.id).map((h) => h.id!);
   const { facts, done, total, loading } = useFacts(ids);
   const st = yearStats(films, facts);
@@ -67,8 +71,8 @@ export function YearStats({ year }: { year: string }) {
         <div>
           <b>{st.hours || (loading ? '…' : '–')}</b><span>{st.hours === 1 ? 'hora' : 'horas'}</span>
         </div>
-        <button type="button" disabled={!st.reviews} onClick={() => nav.push({ k: 'myReviews', year: y })}>
-          <b>{st.reviews}</b><span>{st.reviews === 1 ? 'review' : 'reviews'}</span>
+        <button type="button" disabled={!reviews} onClick={() => nav.push({ k: 'myReviews', year: y })}>
+          <b>{reviews}</b><span>{reviews === 1 ? 'review' : 'reviews'}</span>
         </button>
         <button type="button" disabled={!rated.length} onClick={() => show(`Suas notas em ${y}`, y, rated, { group: 'nota' })}>
           <b className="g">{st.avg ? '★ ' + fmt(Math.round(st.avg * 10) / 10) : '–'}</b><span>nota média</span>
@@ -103,7 +107,7 @@ export function YearStats({ year }: { year: string }) {
         </div>
       </section>
 
-      <Marks films={films} year={y} show={show} />
+      <Marks films={sessions} year={y} show={show} />
 
       {rated.length > 0 && (
         <section className="v2yc" aria-label="Suas notas">

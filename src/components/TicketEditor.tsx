@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { nearbyCinemas, type Cinema } from '../lib/api';
 import { useCloud } from '../lib/cloud';
-import { useFilms } from '../lib/films';
+import { fkey, taggedBy, useFilms } from '../lib/films';
 import { pname } from '../lib/format';
 import type { Session, SessionPatch } from '../lib/session';
 import type { Film } from '../lib/types';
@@ -16,13 +16,17 @@ interface Props {
   /** Chave do filme (fkey), para mostrar quem confirmou ou marcou você */
   filmKey: string;
   value: Session;
+  /** Número da sessão (sessionAt). Sem ele, é a última */
+  no?: number;
   onChange: (patch: SessionPatch) => void;
 }
 
-export function TicketEditor({ filmKey: key, value, onChange }: Props) {
+export function TicketEditor({ filmKey: key, value, no, onChange }: Props) {
   const all = useFilms();
   const { friends, sent, withMe } = useCloud();
   const tk = value.tk || {};
+  // Quem marcou você nesta ida ao cinema
+  const tagged = taggedBy(all.find((h) => fkey(h) === key), withMe[key], no);
   // Cinemas já usados em outros ingressos, para sugerir enquanto digita
   const known = [...new Set(all.map((h) => h.tk?.cine).filter((c): c is string => !!c))].slice(0, 20);
 
@@ -52,10 +56,10 @@ export function TicketEditor({ filmKey: key, value, onChange }: Props) {
           <span className="lbl">Quem foi junto <em className="lblhint">(a pessoa confirma)</em></span>
           <div className="tkfr">
             {friends.list.map((p) => (
-              <button key={p.id} type="button" className={(tk.with || []).includes(p.id!) || withMe[key]?.includes(p.id!) ? 'on' : ''} data-f={p.id}
-                disabled={withMe[key]?.includes(p.id!)} onClick={() => toggle(p.id!)}>
+              <button key={p.id} type="button" className={(tk.with || []).includes(p.id!) || tagged.includes(p.id!) ? 'on' : ''} data-f={p.id}
+                disabled={tagged.includes(p.id!)} onClick={() => toggle(p.id!)}>
                 <Avatar p={p} /><span>{pname(p)}</span>
-                <TagState s={withMe[key]?.includes(p.id!) ? 'tagged' : (tk.with || []).includes(p.id!) ? sent[key]?.[p.id!] : undefined} />
+                <TagState s={tagged.includes(p.id!) ? 'tagged' : (tk.with || []).includes(p.id!) ? sent[key]?.[p.id!] : undefined} />
               </button>
             ))}
           </div>

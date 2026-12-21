@@ -7,9 +7,11 @@ import { Avatar } from "../components/ui/Avatar";
 import { Card } from "../components/ui/Card";
 import { PersonLink, TapCard } from "../components/ui/Links";
 import { DiscoverRow } from "../components/DiscoverRow";
+import { FixRating } from "../components/FixRating";
 import { useArmed } from "../components/hooks";
-import { BookmarkIcon, PlayIcon, SendIcon, ShareIcon, StarIcon } from "../components/icons";
+import { AgainIcon, BookmarkIcon, PlayIcon, SendIcon, ShareIcon, StarIcon } from "../components/icons";
 import { Poster } from "../components/Poster";
+import { Sessions } from "../components/Sessions";
 import { useSeen } from "../components/Spoiler";
 import { Stars } from "../components/Stars";
 import { WhenRow } from "../components/WhenRow";
@@ -21,7 +23,7 @@ import { preloadCard } from "../lib/share";
 import { sfx } from "../lib/sfx";
 import { cloud, useCloud } from "../lib/cloud";
 import { posterColor, setTint } from "../lib/color";
-import { films, fkey, isRated, toInfo, useFilms } from "../lib/films";
+import { films, fkey, isRated, pastOf, toInfo, useFilms } from "../lib/films";
 import { compact, duration, fd, fmt, LABELS, nFriends, notOutYet, nVotes, pname } from "../lib/format";
 import { looksClassic } from "../lib/quiz";
 import type { Film, FilmInfo, FriendRating, MovieDetails } from "../lib/types";
@@ -71,6 +73,14 @@ export function FilmPage({ info: raw }: { info: FilmInfo }) {
   const [seenArmed, pressSeen] = useArmed();
   const [wantArmed, pressWant] = useArmed();
 
+  // Tocar na minha nota abre a folha de corrigir; o voltar fecha só a folha
+  const [fixing, setFixing] = useState(false);
+  useEffect(() => {
+    if (!fixing) return;
+    nav.setBackHandler(() => { setFixing(false); return true; });
+    return () => nav.setBackHandler(null);
+  }, [fixing]);
+
   // Fundo da página na cor do pôster; volta ao normal ao sair
   useEffect(() => {
     let alive = true;
@@ -111,8 +121,8 @@ export function FilmPage({ info: raw }: { info: FilmInfo }) {
   // Filme que ainda não estreou não pode ser avaliado: o botão vira a data de estreia.
   const soon = details && notOutYet(details.release) ? details.release : "";
   const startQuiz = () => nav.startQuiz(info, { classic });
-  // Corrige a nota sem mexer na data e no ingresso. Quem reviu o filme liga o "Revi" lá nas estrelas.
-  const rateAgain = () => rated && nav.startQuiz(info, { classic: rated.c });
+  // Vi de novo: outra sessão, com o "Revi" já ligado. Para só corrigir a nota, é tocar nas estrelas de "Minha nota".
+  const seenAgain = () => rated && nav.startQuiz(info, { classic: rated.c, rewatch: rated });
   const toggle = (st: "seen" | "want") => {
     sfx.tap();
     if (film?.st === "seen" && !(st === "seen" ? pressSeen() : pressWant())) return;
@@ -199,8 +209,8 @@ export function FilmPage({ info: raw }: { info: FilmInfo }) {
       <Scores id={info.id ?? undefined} />
 
       <div className="fact2">
-        <button className="avaliar" id="arate" disabled={!!soon} onClick={rated ? rateAgain : startQuiz}>
-          {soon ? `Estreia em ${fd(soon)}` : <><StarIcon />{rated ? "Avaliar de novo" : "Avaliar"}</>}
+        <button className={`avaliar${rated ? " again" : ""}`} id="arate" disabled={!!soon} onClick={rated ? seenAgain : startQuiz}>
+          {soon ? `Estreia em ${fd(soon)}` : rated ? <><AgainIcon />Vi de novo</> : <><StarIcon />Avaliar</>}
         </button>
         <div className="tri">
           {rated ? (
@@ -244,13 +254,13 @@ export function FilmPage({ info: raw }: { info: FilmInfo }) {
               Editar
             </button>
           </div>
-          <div className="rate">
+          <button type="button" className="rate" id="mfix" aria-label={`Corrigir a nota: ${fmt(rated.s)}`} onClick={() => setFixing(true)}>
             <b>{fmt(rated.s)}</b>
             <div>
               <Stars value={rated.s} anim />
               <span>{LABELS[rated.s]}</span>
             </div>
-          </div>
+          </button>
           <MyChips film={rated} />
           {rated.w === "cine" && (
             <button className="tkmini" id="tkb" onClick={() => nav.open({ k: "ticket", key })}>
@@ -267,8 +277,10 @@ export function FilmPage({ info: raw }: { info: FilmInfo }) {
               </button>
             </div>
           )}
+          {fixing && <FixRating film={rated} title={rated.t} onClose={() => setFixing(false)} />}
         </div>
       )}
+      {rated && <Sessions film={rated} />}
       {!rated && film?.st === "seen" && (
         <div className="mybox mine2">
           <WhenRow value={film} onChange={(patch) => saveSession(film, patch)} />
@@ -356,13 +368,13 @@ export function FilmPage({ info: raw }: { info: FilmInfo }) {
   );
 }
 
-/** Etiquetas da minha nota: clássico, onde vi, reassistido, data. */
+/** Etiquetas da minha nota: clássico, onde vi, data. Quem reviu vê o lugar e a data em "Suas sessões". */
 function MyChips({ film }: { film: Film }) {
+  const again = pastOf(film).length > 0;
   const chips = [
     film.c ? "Clássico" : "",
-    film.w === "cine" ? "No cinema" : film.w === "casa" ? "Em casa" : "",
-    (film.n || 0) > 1 ? `↻ ${film.n}ª vez${film.p ? " (antes ★ " + fmt(film.p) + ")" : ""}` : "",
-    film.d ? "Visto em " + fd(film.d) : "",
+    again ? "" : film.w === "cine" ? "No cinema" : film.w === "casa" ? "Em casa" : "",
+    film.d && !again ? "Visto em " + fd(film.d) : "",
   ].filter(Boolean);
   if (!chips.length) return null;
   return (

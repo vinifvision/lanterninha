@@ -8,7 +8,7 @@ interface Props {
   title: string;
   onClick: () => void;
   /** Linha de baixo, ex.: ano ou direção */
-  sub?: string;
+  sub?: ReactNode;
   /** Nota: aparece "★ 4,5" */
   note?: number | null;
   /** Texto no lugar da nota, ex.: "Já vi" */

@@ -4,14 +4,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '../components/ui/Button';
 import { ChipRow, Chip } from '../components/ui/Chip';
+import { AgainIcon } from '../components/icons';
 import { Poster } from '../components/Poster';
 import { StarPicker } from '../components/StarPicker';
 import { lastCinema } from '../components/TicketEditor';
 import { movieDetails } from '../lib/api';
 import { cloud } from '../lib/cloud';
 import { drafts } from '../lib/draft';
-import { films, fkey, isRated } from '../lib/films';
-import { clamp, fd, fmt, LABELS, notOutYet, today } from '../lib/format';
+import { draftKey, films, fkey, isRated, pastOf, pushPast } from '../lib/films';
+import { clamp, fd, fmt, LABELS, monthYear, notOutYet, today } from '../lib/format';
 import { buildQuestions, computeStars } from '../lib/quiz';
 import type { Film, FilmInfo, RatedFilm, Where } from '../lib/types';
 import { nav } from '../nav';
@@ -29,10 +30,14 @@ interface Props {
   undo?: { replaced: Film | null };
 }
 
+/** "Da outra vez: ★ 4, em março de 2024": só um lembrete, a nota nova é outra. */
+const lastTime = (f: RatedFilm) =>
+  `Da outra vez: ★ ${fmt(f.s)}${f.d ? `, em ${monthYear(f.d)}` : ''}`;
+
 export function Quiz({ info, classic, rewatch, answers: initial, direct: editing, help, undo }: Props) {
   const prev = films.find(info);
   const prevRated = isRated(prev) ? prev : null;
-  // Revi: guarda a nota anterior. Começa desligado (só corrige a nota, sem mexer na data e no ingresso), menos no "Reassisti".
+  // Revi: é uma sessão nova, e a anterior fica guardada inteira. Começa desligado (só corrige a nota, sem mexer na data e no ingresso), menos no "Vi de novo".
   const [rw, setRw] = useState<RatedFilm | null>(rewatch);
   // Onde viu é perguntado só em Review e detalhes. Aqui só se decide: corrigir a nota mantém o lugar; rever começa sem lugar.
   const where: Where | undefined = rw ? undefined : prev?.w;
@@ -91,7 +96,9 @@ export function Quiz({ info, classic, rewatch, answers: initial, direct: editing
     leaving.current = true;
     if (undo) {
       const cur = films.find(info);
-      if (cur?.note) drafts.keep(fkey(info), cur.note, !!cur.sp, undo.replaced || {});
+      // Desistiu de um Revi: o texto era da sessão nova e não pode aparecer na review antiga
+      const isNew = !undo.replaced || (!!cur && pastOf(cur).length > pastOf(undo.replaced).length);
+      if (cur?.note) drafts.keep(draftKey(fkey(info), cur), cur.note, !!cur.sp, isNew ? {} : undo.replaced!);
       films.undoRated(info, undo.replaced);
       if (!undo.replaced) void cloud.dropInvites([fkey(info)]);
       cloud.syncTags();
@@ -119,12 +126,15 @@ export function Quiz({ info, classic, rewatch, answers: initial, direct: editing
     saving.current = false;
     if (notOutYet(release)) { setSoon(release); return; }
     const old = films.find(info);
-    const keep = rw || old;
     const entry: RatedFilm = { t: info.t, s: note, c: classic, ts: Date.now(), d: (!rw && old?.d) || today() };
-    if (keep?.note) { entry.note = keep.note; if (keep.sp) entry.sp = true; }
+    // Rever começa com a review vazia: a antiga continua na sessão antiga
+    if (!rw && old?.note) { entry.note = old.note; if (old.sp) entry.sp = true; }
     if (info.id) { entry.id = info.id; if (info.y) entry.y = info.y; if (info.o) entry.o = info.o; if (info.img) entry.img = info.img; }
-    if (rw) { entry.p = rw.s; entry.n = (rw.n || 1) + 1; }
-    else if (old?.n) { entry.p = old.p; entry.n = old.n; }
+    if (rw) { entry.p = rw.s; entry.n = (rw.n || 1) + 1; entry.old = pushPast(rw); }
+    else if (old) {
+      if (old.n) { entry.p = old.p; entry.n = old.n; }
+      if (old.old) entry.old = old.old;
+    }
     if (where) entry.w = where;
     // Corrigindo a nota: continua marcado com quem você viu. Reassistir é outra sessão, então começa sem ninguém.
     if (!rw && old?.com) entry.com = old.com;
@@ -237,10 +247,11 @@ export function Quiz({ info, classic, rewatch, answers: initial, direct: editing
         {prevRated && !editing && (
           <ChipRow label="Sobre esta sessão" kind="group" className="nchips">
             <Chip kind="toggle" on={!!rw} onClick={toggleRewatch}>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7" /><path d="M20 4v7h-7" /></svg>Revi
+              <AgainIcon />Revi
             </Chip>
           </ChipRow>
         )}
+        {rw && <p className="nhint nlast">{lastTime(rw)}</p>}
         <div className="grow" />
         <Button block id="dok" disabled={!note} onClick={() => void finish()}>Continuar</Button>
         <button type="button" className="nhelp" id="helpme" onClick={openHelp}>Na dúvida? <span>Me ajuda a decidir</span></button>

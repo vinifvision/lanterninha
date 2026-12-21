@@ -3,7 +3,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { useSyncExternalStore } from 'react';
 import { API_BASE, isNativeApp, SITE_URL, SUPABASE_KEY, SUPABASE_URL } from './config';
 import { drafts } from './draft';
-import { cleanFilm, fhash, films, fkey, isRated } from './films';
+import { cineSessions, cleanFilm, fhash, films, fkey, isRated } from './films';
 import { pastDate, pname, POSTER_PATH, UUID } from './format';
 import type { CineTag, Film, FilmInfo, FriendRating, Friends, Profile, RatedFilm, Rec, TagStatus, TopItem } from './types';
 import { queryClient } from './query';
@@ -266,14 +266,15 @@ async function syncTags(): Promise<void> {
     const friendIds = new Set(friends.list.map((p) => p.id));
     const local = new Map(films.all.map((h) => [fkey(h), h] as const));
     for (const h of films.all) {
-      if (h.w !== 'cine' || !h.tk?.with?.length) continue;
-      const key = fkey(h);
-      for (const id of h.tk.with) {
+      const key = fkey(h), done = new Set<string>();
+      // O aviso é um por amigo e por filme: se foram juntos mais de uma vez, vai o da mais nova
+      for (const x of cineSessions(h)) for (const id of x.tk!.with!) {
         // Não manda de volta para quem me marcou nesse filme
-        if (!friendIds.has(id) || sent[key]?.[id] || withMe[key]?.includes(id)) continue;
+        if (done.has(id) || !friendIds.has(id) || sent[key]?.[id] || withMe[key]?.includes(id)) continue;
+        done.add(id);
         const info: FilmInfo = { t: h.t };
         if (h.id) { info.id = h.id; if (h.y) info.y = h.y; if (h.o) info.o = h.o; if (h.img) info.img = h.img; }
-        const { error } = await sb.from('cine_tags').insert({ to_id: id, film_key: key, film: info, cine: h.tk.cine || null, seen: h.d || null });
+        const { error } = await sb.from('cine_tags').insert({ to_id: id, film_key: key, film: info, cine: x.tk!.cine || null, seen: x.d || null });
         if (!error || error.code === '23505') changed = true;
       }
     }
@@ -282,7 +283,7 @@ async function syncTags(): Promise<void> {
       const h = local.get(key);
       if (!h) continue;
       for (const id of Object.keys(who)) {
-        if (h.w === 'cine' && h.tk?.with?.includes(id)) continue;
+        if (cineSessions(h).some((x) => x.tk!.with!.includes(id))) continue; // vale também o ingresso de uma vez anterior
         await sb.from('cine_tags').delete().eq('from_id', user.id).eq('to_id', id).eq('film_key', key);
         changed = true;
       }

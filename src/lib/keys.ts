@@ -20,6 +20,8 @@ export const keys = {
   extRatings: (id: number | null | undefined) => ['tmdb', 'notas', id ?? null] as const,
   /** As notas dos seus amigos para um filme. */
   filmRatings: (filmKey: string, friendIds: string) => ['filme', filmKey, 'amigos', friendIds] as const,
+  /** Quem curtiu cada review de um filme. */
+  reviewLikes: (filmKey: string) => ['filme', filmKey, 'curtidas'] as const,
   /** A média do Lanterninha para um filme. Muda quando a sua nota muda. */
   filmStats: (filmKey: string, mine: number | undefined) => ['filme', filmKey, 'media', mine ?? null] as const,
   /** Página de uma pessoa (diretor, ator) ou produtora no TMDB. */

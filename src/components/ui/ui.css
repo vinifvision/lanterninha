@@ -250,6 +250,19 @@
   white-space: nowrap;
 }
 
+/* Ícone pequeno no começo da linha de baixo, ex.: o de "Revi" no Diário */
+.ui-frtxt small svg {
+  width: 12px;
+  height: 12px;
+  margin-right: var(--sp-1);
+  vertical-align: -2px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 /* Cartão */
 .ui-card {
   display: block;

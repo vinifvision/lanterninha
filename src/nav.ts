@@ -28,7 +28,8 @@ export type Screen =
   | { k: 'result'; info: FilmInfo; key: string; base: number; classic: boolean; rewatch: RatedFilm | null; replaced: Film | null; answers: number[] };
 
 export type Overlay =
-  | { k: 'reviews'; info: FilmInfo; focusId?: string; known?: FriendRating }
+  /** `no`: já abre a review de uma sessão antiga do amigo em foco (número de sessionAt, em lib/films) */
+  | { k: 'reviews'; info: FilmInfo; focusId?: string; known?: FriendRating; no?: number }
   | { k: 'editor'; key: string }
   | { k: 'share'; key: string }
   | { k: 'editProfile' }
@@ -39,7 +40,8 @@ export type Overlay =
   | { k: 'welcome' }
   | { k: 'novidades' }
   | { k: 'ticket'; key: string }
-  | { k: 'filmEdit'; key: string }
+  /** `no` é o número da sessão (sessionAt, em lib/films). Sem ele, edita a última */
+  | { k: 'filmEdit'; key: string; no?: number }
   | { k: 'tonight'; start?: 'queue' | 'taste' }
   | { k: 'recommend'; info: FilmInfo }
   | { k: 'guess'; friend: Profile; films: RatedFilm[] };

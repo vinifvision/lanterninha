@@ -24,8 +24,8 @@ export const sameSession = (a: Session, b: Session) => {
   return norm(a) === norm(b);
 };
 
-/** Grava as mudanças direto no filme. Mexeu no lugar ou no ingresso: confere os convites dos amigos. */
-export function saveSession(film: Film, patch: SessionPatch) {
+/** Grava as mudanças direto no filme (ou numa sessão antiga dele). Mexeu no lugar ou no ingresso: confere os convites dos amigos. */
+export function saveSession(film: Session, patch: SessionPatch) {
   Object.assign(film, patch);
   films.save();
   if ('w' in patch || 'tk' in patch) cloud.syncTags();

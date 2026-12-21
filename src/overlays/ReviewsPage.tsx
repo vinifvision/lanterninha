@@ -1,4 +1,5 @@
 // Reviews de um filme (redesign v2): primeiro a minha, depois as dos amigos, numa tela só.
+// Quem reviu o filme mostra a review mais nova; as antigas ficam recolhidas em "Da outra vez" (OtherTimes).
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Avatar } from '../components/ui/Avatar';
@@ -6,11 +7,13 @@ import { useArmed } from '../components/hooks';
 import { Overlay, OverlayHeader } from '../components/Overlay';
 import { Poster } from '../components/Poster';
 import { SpoilerText } from '../components/Spoiler';
+import { AgainIcon } from '../components/icons';
 import { LikeButton, LikedBy } from '../components/LikeButton';
+import { OtherTimes } from '../components/OtherTimes';
 import { FilmLink, PersonLink } from '../components/ui/Links';
 import { movieDetails } from '../lib/api';
 import { cloud, useCloud } from '../lib/cloud';
-import { films, fkey, isRated, toInfo, useFilms } from '../lib/films';
+import { films, fkey, isRated, pastOf, timesSeen, toInfo, useFilms } from '../lib/films';
 import { fd, fmt, notOutYet, pname, STATE } from '../lib/format';
 import { keys } from '../lib/keys';
 import { looksClassic } from '../lib/quiz';
@@ -18,14 +21,17 @@ import { sfx } from '../lib/sfx';
 import type { Film, FilmInfo, FriendRating, MovieDetails } from '../lib/types';
 import { nav, useNav } from '../nav';
 
-interface Props { info: FilmInfo; focusId?: string; known?: FriendRating }
+interface Props { info: FilmInfo; focusId?: string; known?: FriendRating; no?: number }
+
+/** Escreveu alguma coisa, na última vez ou numa anterior? */
+const hasText = (f: Film) => !!f.note || pastOf(f).some((x) => x.note);
 
 /** "viu no cinema, 12/11/2026" */
 const when = (f: Film) => [f.w === 'cine' ? 'viu no cinema' : '', f.d ? fd(f.d) : ''].filter(Boolean).join(', ');
 /** Nota pequena com o "quando" ao lado. */
 const Meta = ({ f }: { f: Film & { s: number } }) => {
   const w = when(f);
-  return <small><i>★ {fmt(f.s)}</i>{w && ' — ' + w}{f.note && f.sp && <em className="sptag">spoiler</em>}</small>;
+  return <small><i>★ {fmt(f.s)}</i>{w && ' — ' + w}{timesSeen(f) > 1 && <span className="rvagain"><AgainIcon />reviu</span>}{f.note && f.sp && <em className="sptag">spoiler</em>}</small>;
 };
 
 /** Review longa aparece cortada (~7 linhas, com fade), abre suave no "Ler mais" e fecha no "Ler menos".
@@ -69,7 +75,7 @@ function Clamp({ children, extra }: { children: ReactNode; extra?: ReactNode }) 
   );
 }
 
-export function ReviewsPage({ info: raw, focusId, known }: Props) {
+export function ReviewsPage({ info: raw, focusId, known, no }: Props) {
   const info = toInfo(raw);
   const key = fkey(info);
   const account = useCloud();
@@ -113,11 +119,11 @@ export function ReviewsPage({ info: raw, focusId, known }: Props) {
   const onFilmPage = top?.k === 'film' && fkey(top.info) === key;
   const focused = focusId ? friends.find((r) => r.p.id === focusId) : undefined;
   const list = friends.slice().sort((a, b) =>
-    (a.p.id === focusId ? -1 : b.p.id === focusId ? 1 : 0) || (+!!b.f.note - +!!a.f.note) || (b.f.ts || 0) - (a.f.ts || 0));
+    (a.p.id === focusId ? -1 : b.p.id === focusId ? 1 : 0) || (+hasText(b.f) - +hasText(a.f)) || (b.f.ts || 0) - (a.f.ts || 0));
   /** Quem escreveu vira card; quem só deu nota fica numa lista compacta no fim (o amigo em foco sempre vira card). */
-  const cards = list.filter((r) => r.f.note || r.p.id === focusId);
-  const onlyRate = list.filter((r) => !r.f.note && r.p.id !== focusId);
-  const nText = list.filter((r) => r.f.note).length;
+  const cards = list.filter((r) => hasText(r.f) || r.p.id === focusId);
+  const onlyRate = list.filter((r) => !hasText(r.f) && r.p.id !== focusId);
+  const nText = list.filter((r) => hasText(r.f)).length;
 
   return (
     <Overlay>
@@ -148,6 +154,7 @@ export function ReviewsPage({ info: raw, focusId, known }: Props) {
               )
               : <p className="hint">Você deu a nota, mas ainda não escreveu nada. Uma frase já basta.</p>}
             {rated.note && myLikes.length > 0 && <p className="rvlikes"><b>♥</b> Curtida por <LikedBy ids={myLikes} friends={account.friends.list} /></p>}
+            <OtherTimes film={rated} hide={false} />
           </>
         ) : (
           <>
@@ -177,12 +184,13 @@ export function ReviewsPage({ info: raw, focusId, known }: Props) {
               <PersonLink id={r.p.id} label={`Perfil de ${pname(r.p)}`} className="lnpic"><Avatar p={r.p} /></PersonLink>
               <div><b><PersonLink id={r.p.id}>{pname(r.p)}</PersonLink></b><Meta f={r.f} /></div>
             </div>
-            {r.f.note ? <Clamp><SpoilerText text={r.f.note} hide={!!r.f.sp && !seen} /></Clamp> : <p className="hint">Só deu a nota.</p>}
+            {r.f.note ? <Clamp><SpoilerText text={r.f.note} hide={!!r.f.sp && !seen} /></Clamp> : <p className="hint">{pastOf(r.f).length ? 'Dessa vez, só deu a nota.' : 'Só deu a nota.'}</p>}
             {r.f.note && likes && r.p.id && (
               <div className="rvfoot">
                 <LikeButton n={(likes[r.p.id] || []).length} on={(likes[r.p.id] || []).includes(me)} onClick={() => toggleLike(r.p.id!)} />
               </div>
             )}
+            <OtherTimes film={r.f} hide={!seen} openNo={r.p.id === focusId ? no : undefined} />
           </article>
         ))}
         {onlyRate.length > 0 && (

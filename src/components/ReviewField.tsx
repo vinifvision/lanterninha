@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { drafts } from '../lib/draft';
 import { films } from '../lib/films';
-import type { RatedFilm } from '../lib/types';
+import type { Film } from '../lib/types';
 import { SpoilerSwitch } from './Spoiler';
 
 export interface Review {
@@ -21,14 +21,14 @@ export interface Review {
   discard: () => void;
 }
 
-/** Estado da review de um filme: começa no rascunho (se houver) ou na review salva. */
-export function useReview(filmKey: string, film: RatedFilm | null): Review {
+/** Estado da review de uma sessão: começa no rascunho (se houver) ou na review salva. `dkey` é a chave do rascunho (draftKey). */
+export function useReview(dkey: string, film: Pick<Film, 'note' | 'sp'> | null): Review {
   const start = useRef({ note: film?.note || '', sp: !!film?.sp }).current;
-  const [draft] = useState(() => drafts.get(filmKey));
+  const [draft] = useState(() => drafts.get(dkey));
   const [text, setText] = useState(draft?.note ?? start.note);
   const [sp, setSp] = useState(draft?.sp ?? start.sp);
   useEffect(() => {
-    if (film) drafts.keep(filmKey, text, sp, film);
+    if (film) drafts.keep(dkey, text, sp, film);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [text, sp]);
 
@@ -38,9 +38,9 @@ export function useReview(filmKey: string, film: RatedFilm | null): Review {
     const v = text.trim() || undefined;
     const s = v && sp ? true : undefined;
     if (film.note !== v || film.sp !== s) { film.note = v; film.sp = s; films.save(); }
-    drafts.clear(filmKey);
+    drafts.clear(dkey);
   };
-  return { text, setText, sp, setSp, restored: !!draft, dirty, save, discard: () => drafts.clear(filmKey) };
+  return { text, setText, sp, setSp, restored: !!draft, dirty, save, discard: () => drafts.clear(dkey) };
 }
 
 interface Props {
