@@ -15,7 +15,7 @@ flowchart LR
   D -- Pronto --> E[Página do filme]
 ```
 
-1. **Dar a nota** (`screens/Quiz.tsx`): estrelas e o chip "Revi" (só se o filme já tinha nota). Não pergunta onde você viu.
+1. **Dar a nota** (`screens/Quiz.tsx`): estrelas e o chip "Revi" (só se o filme já tinha nota). Não pergunta onde você viu. Com o "Revi" ligado, mostra a nota da outra vez.
 2. Ao tocar em **Continuar**, a nota já é gravada (`films.putRated`). Daqui em diante ela existe, mesmo que a pessoa saia.
 3. **Review e detalhes** (`screens/Details.tsx`): tudo opcional. Cada mudança grava na hora. O botão "Continuar" fica preso embaixo.
 4. **Nota pronta** (`screens/Result.tsx`): o ingresso, a sua review (ou "Escrever review") e o som do rolo.
@@ -25,9 +25,26 @@ flowchart LR
 - Voltando de Review e detalhes, as estrelas aparecem **só com o X** (sem a seta). O X, o voltar do Android e o do navegador **desfazem** a nota (`films.undoRated`) e devolvem a avaliação que existia antes.
 - A review que já estava escrita não se perde: vira rascunho.
 
+## Ver de novo
+
+**"Vi de novo"** (página do filme e Editar) abre as estrelas com o "Revi" ligado. É uma sessão nova:
+
+```mermaid
+flowchart LR
+  A[Vi de novo] --> B[pushPast:<br/>a sessão atual vai<br/>para o começo de old]
+  B --> C[O filme recebe a nota,<br/>a data e a review novas]
+  C --> D[Suas sessões, Diário,<br/>Reviews e estatísticas]
+```
+
+- A review, o lugar e o ingresso começam vazios. Nada da sessão antiga é apagado.
+- Sem o "Revi", muda só a nota da última sessão.
+- **Suas sessões** (`components/Sessions.tsx`) aparece na página do filme com 2 sessões ou mais. Tocar abre o Editar daquela sessão.
+- **Apagar uma sessão** (`films.removeSession`): se for a última, a anterior volta a valer.
+- Em **Reviews**, as antigas ficam recolhidas em "Da outra vez" (`components/OtherTimes.tsx`), a sua e a dos amigos.
+
 ## Corrigir só a nota
 
-No **Editar do filme**, "Mudar nota" abre uma folha só com as estrelas (`components/FixRating.tsx`).
+Tocar nas estrelas de "Minha nota" (página do filme) ou em "Mudar nota" (Editar) abre uma folha só com as estrelas (`components/FixRating.tsx`).
 
 - Muda só o campo `s`. Data, ingresso e review continuam.
 - Não passa por Review e detalhes nem pela Nota pronta.
@@ -36,12 +53,12 @@ No **Editar do filme**, "Mudar nota" abre uma folha só com as estrelas (`compon
 
 ## Editar do filme
 
-`overlays/FilmEdit.tsx` trabalha numa **cópia**:
+`overlays/FilmEdit.tsx` edita uma sessão: a última ou, com `no`, uma antiga. Trabalha numa **cópia**:
 
 - Review, onde viu, ingresso, com quem viu e data só são gravados no **Pronto**. Os convites do ingresso só saem nessa hora.
 - **Fechar** (e os dois voltar) com mudanças: o primeiro toque avisa ("Descartar?"), o segundo descarta.
 - Enquanto está aberto, a sincronização não traz nada da nuvem (`cloud.setPaused`).
-- "Refazer as perguntas" e "Reassisti" gravam o que foi ajeitado antes de começar.
+- "Refazer as perguntas" e "Vi de novo" gravam o que foi ajeitado antes de começar.
 
 ## Peças reaproveitadas
 
@@ -68,17 +85,35 @@ Cada filme é um registro (`Film`, em `lib/types.ts`), salvo no aparelho e na ta
 | `tk` | Ingresso: cinema e amigos que foram junto (eles confirmam) |
 | `com` | Com quem viu fora do cinema (só uma anotação sua) |
 | `note`, `sp` | Review e se tem spoiler |
-| `p`, `n` | Nota anterior e quantas vezes viu (no "Revi") |
+| `p`, `n` | Nota anterior e quantas vezes viu |
+| `old` | As sessões anteriores, da mais nova para a mais antiga (no máximo 30). Cada uma tem `s`, `ts`, `d`, `w`, `tk`, `com`, `note` e `sp` |
+
+Os campos de cima são sempre os da **última** sessão. Por isso a média, os amigos e o resto do app não precisam saber que existem sessões antigas.
+
+**Por que dentro do filme, e não numa tabela nova?** A sincronização, o uso sem internet, o backup e as regras de acesso (RLS) já funcionam por filme. Uma tabela só de sessões pediria refazer tudo isso. O custo é o tamanho: o limite de um filme subiu de 32 KB para 256 KB (`supabase-sessoes.sql`).
+
+**Funções de sessão** (`lib/films.ts`):
+
+| Função | Para quê |
+| --- | --- |
+| `pastOf(film)` | As sessões anteriores |
+| `sessionAt(film, no)` | Uma sessão para editar. `no` 0 é a mais antiga |
+| `entriesOf(films)` | Todas as sessões no formato de filme (Diário, reviews, estatísticas). São cópias |
+| `draftKey(key, film, no)` | A chave do rascunho daquela sessão |
+
+**Como conta um filme revisto:** 1 filme no total, na meta e na média do ano, com a nota mais recente daquele ano. Cada sessão conta no Diário, nas reviews e na sequência de dias.
 
 **Rascunhos** (`lib/draft.ts`), só no aparelho, apagados ao sair da conta:
 
 - `lantRascunhos`: texto de review ainda não salvo.
 - `lantEdicoes`: mudanças do Editar ainda sem Pronto.
 
-## Limite conhecido
+## Limites conhecidos
 
-Hoje existe **um registro por filme**. Com o "Revi", a sessão nova substitui a antiga: a data, o ingresso e a review antigos se perdem (fica só a nota anterior, em `p`). Guardar cada sessão está planejado na 2.5.
+- O convite do ingresso é **um por amigo e por filme**: ir de novo ao cinema com o mesmo amigo não manda outro convite.
+- As curtidas são do filme: aparecem na review mais nova.
+- Antes da 2.5, o "Revi" guardava só a nota anterior (`p`). Nesses filmes, a sessão antiga aparece sem data e sem review, e dá para preencher.
 
 ## Testes
 
-`src/screens/avaliar.test.tsx` cobre este fluxo. Rodar: `npx vitest run src/screens/avaliar.test.tsx`.
+`src/screens/avaliar.test.tsx` cobre este fluxo. As sessões também estão em `films.test.ts`, `stats.test.ts`, `diario.test.tsx` e `ReviewsPage.test.tsx`. Rodar tudo: `npm test`.
