@@ -394,6 +394,16 @@ describe('Editar uma sessão antiga', () => {
     expect(m.close).toHaveBeenCalled();
   });
 
+  it('só há um Apagar por vez: a sessão ou, na única, o filme', () => {
+    films.putRated(revisto());
+    const tela = render(<FilmEdit filmKey="m1" />);
+    expect(screen.getAllByRole('button', { name: /^Apagar/ }).map((b) => b.textContent)).toEqual(['Apagar esta sessão']);
+    tela.unmount();
+    films.replaceAll([antigo()]);
+    render(<FilmEdit filmKey="m1" />);
+    expect(screen.getAllByRole('button', { name: /^Apagar/ }).map((b) => b.textContent)).toEqual(['Apagar dos meus filmes']);
+  });
+
   it('quem viu uma vez só não vê nada de sessão', () => {
     films.putRated(antigo());
     render(<FilmEdit filmKey="m1" />);
