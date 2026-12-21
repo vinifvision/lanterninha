@@ -161,6 +161,7 @@ function overlayView(o: OverlayState, i: number) {
           info={o.info}
           focusId={o.focusId}
           known={o.known}
+          no={o.no}
         />
       );
     case "editor":

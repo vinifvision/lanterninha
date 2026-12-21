@@ -58,6 +58,8 @@ export type Entry = Film & {
   again?: boolean;
   /** É uma vez anterior, e não a última */
   past?: boolean;
+  /** O filme inteiro, com todas as sessões. Só em filme revisto */
+  film?: Film;
 };
 
 export type Where = 'cine' | 'casa' | 'outro';

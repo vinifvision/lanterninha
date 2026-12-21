@@ -767,6 +767,92 @@ button.rate:active {
   color: var(--muted);
 }
 
+/* Quem reviu: símbolo ao lado da data */
+.rvagain {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 8px;
+}
+.rvagain svg,
+.rvoldh svg {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* "Da outra vez": as sessões antigas, recolhidas. Abre suave até a altura do texto. */
+.rvolds {
+  margin-top: 14px;
+  border-top: 1px solid rgba(244, 238, 227, 0.08);
+  padding-top: 4px;
+}
+.rvoldh {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font:
+    400 13px Inter,
+    sans-serif;
+  text-align: left;
+}
+.rvoldh span {
+  flex: 1;
+  min-width: 0;
+}
+.rvoldh i {
+  font-style: normal;
+  font-weight: 500;
+  color: var(--gold);
+}
+.rvoldh svg {
+  width: 14px;
+  height: 14px;
+  transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.rvold.open .rvoldh svg {
+  transform: rotate(180deg);
+}
+.rvoldb {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    grid-template-rows 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 0.25s,
+    visibility 0.35s;
+}
+.rvold.open .rvoldb {
+  grid-template-rows: 1fr;
+  visibility: visible;
+  opacity: 1;
+}
+.rvoldb > div {
+  min-height: 0;
+  overflow: hidden;
+}
+.rv2 .rvoldb .txt {
+  margin: 2px 0 10px;
+  font-size: 17px;
+  color: #cfc7ba;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rvoldb,
+  .rvoldh svg {
+    transition: none;
+  }
+}
+
 /* Review longa: corta em ~7 linhas com fade e abre suave no "Ler mais" */
 .rvclamp {
   position: relative;

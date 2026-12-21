@@ -54,7 +54,7 @@ export const entriesOf = (list: Film[]): Entry[] => list.flatMap((f): Entry[] =>
   const { t, c, id, y, o, img, col } = f;
   const seen = timesSeen(f);
   return [f, ...past].map((x, i) => ({
-    ...(i ? { t, c, id, y, o, img, col, ...x } : f), no: past.length - i, again: seen - i > 1, past: i > 0,
+    ...(i ? { t, c, id, y, o, img, col, ...x } : f), no: past.length - i, again: seen - i > 1, past: i > 0, film: f,
   }));
 });
 

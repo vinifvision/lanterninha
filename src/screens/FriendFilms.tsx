@@ -24,11 +24,11 @@ const STEP = 60;
 /** Texto sem acento e em minúsculas, para a busca achar "acao" em "Ação". */
 const fold = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
-/** Abre a review do amigo para um filme. Sem nota, não há review: abre a página do filme. */
-export function openFriendReview(id: string, h: Film) {
+/** Abre a review do amigo para um filme. Sem nota, não há review: abre a página do filme. `no` já abre a de uma sessão antiga. */
+export function openFriendReview(id: string, h: Film, no?: number) {
   const { friends } = cloud.state;
   const p = friends.list.find((x) => x.id === id);
-  if (p && isRated(h)) nav.open({ k: 'reviews', info: h, focusId: id, known: { p, f: h } });
+  if (p && isRated(h)) nav.open({ k: 'reviews', info: h, focusId: id, known: { p, f: h }, no });
   else nav.openFilm(h);
 }
 
