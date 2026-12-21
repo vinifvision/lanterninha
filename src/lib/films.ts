@@ -1,10 +1,42 @@
 // Guarda os filmes no aparelho (localStorage) e avisa a interface quando algo muda.
 import { useSyncExternalStore } from 'react';
 import { pastDate, POSTER_PATH, today, UUID } from './format';
-import type { Film, FilmInfo, FilmState, RatedFilm, Ticket } from './types';
+import type { Film, FilmInfo, FilmState, PastSession, RatedFilm, Ticket } from './types';
 
 const KEY = 'notaFilmeV2';
 const DAY = 86_400_000;
+/** Quantas vezes anteriores um filme guarda. Com review grande em todas, ainda cabe no limite do banco (supabase-sessoes.sql). */
+const MAX_OLD = 30;
+
+/** Os dados de uma vez em que o filme foi visto, sem os do filme (título, pôster...). */
+function sessionPart(f: Film): PastSession {
+  const o: PastSession = {};
+  if (f.s != null) o.s = f.s;
+  if (f.ts) o.ts = f.ts;
+  if (f.d) o.d = f.d;
+  if (f.w) o.w = f.w;
+  if (f.tk) o.tk = f.tk;
+  if (f.com) o.com = f.com;
+  if (f.note) { o.note = f.note; if (f.sp) o.sp = true; }
+  return o;
+}
+
+/** As vezes anteriores de um filme. O "Revi" antigo só guardava a nota anterior: ela vira uma sessão só com a nota. */
+export const pastOf = (f: Film): PastSession[] => f.old || (f.p ? [{ s: f.p }] : []);
+
+/** Reassistiu: a vez que era a atual vai para o começo das anteriores. */
+export const pushPast = (f: Film): PastSession[] => [sessionPart(f), ...pastOf(f)].slice(0, MAX_OLD);
+
+/** Chave do rascunho: cada vez que você viu o filme tem o seu, para o texto de uma não aparecer na outra. */
+export const draftKey = (filmKey: string, film?: Pick<Film, 'old'> | null) => filmKey + (film?.old?.length ? '#' + film.old.length : '');
+
+/** Todas as idas ao cinema para ver o filme com amigos marcados, da mais nova para a mais antiga. */
+export const cineSessions = (film: Film): (Film | PastSession)[] =>
+  [film, ...(film.old || [])].filter((x) => x.w === 'cine' && !!x.tk?.with?.length);
+
+/** Amigos que marcaram você neste filme. O aviso é do filme, não da sessão: se você já tinha ido ao cinema antes, é daquela vez. */
+export const taggedBy = (film: Film | null | undefined, ids: string[] = []) =>
+  film?.old?.some((x) => x.w === 'cine') ? [] : ids;
 
 /** Deixa passar só o que está no formato esperado. Tudo que entra no app (aparelho, nuvem, backup) passa por aqui. */
 export function cleanFilm(x: unknown): Film | null {
@@ -43,6 +75,13 @@ export function cleanFilm(x: unknown): Film | null {
   if (Array.isArray(r.com)) {
     const com = r.com.filter((x): x is string => typeof x === 'string' && UUID.test(x)).slice(0, 12);
     if (com.length) e.com = com;
+  }
+  // As vezes anteriores passam pelas mesmas regras de um filme avaliado. Fica por último: a ordem dos campos entra no fhash.
+  if (!st && Array.isArray(r.old)) {
+    const old = r.old.slice(0, MAX_OLD)
+      .map((x) => (x && typeof x === 'object' ? cleanFilm({ ...x, t: '-', st: undefined, old: undefined }) : null))
+      .filter((f): f is Film => !!f).map(sessionPart);
+    if (old.length) e.old = old;
   }
   return e;
 }
@@ -151,13 +190,15 @@ export const films = {
   },
 
   /** Junta um backup aos filmes atuais. Devolve quantos entraram e quantos foram atualizados.
-   *  Nunca rebaixa um filme já avaliado (um backup antigo com ele no "Quero ver" não apaga a nota). */
+   *  Nunca rebaixa um filme já avaliado (um backup antigo com ele no "Quero ver" não apaga a nota)
+   *  nem troca por uma versão com menos vezes vistas (um backup de antes de você rever). */
   merge(incoming: Film[]): { added: number; updated: number } {
     let added = 0, updated = 0;
     incoming.slice().reverse().forEach((f) => {
       if (!f.ts) f.ts = Date.now();
       const i = hist.findIndex((h) => fkey(h) === fkey(f));
       if (i >= 0 && isRated(hist[i]) && !isRated(f)) return;
+      if (i >= 0 && pastOf(hist[i]).length > pastOf(f).length) return;
       if (i >= 0) { hist[i] = f; updated++; } else { hist.unshift(f); added++; }
     });
     films.save();

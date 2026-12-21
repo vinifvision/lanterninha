@@ -84,6 +84,38 @@ describe('Avaliar de novo', () => {
     expect(atual()).toMatchObject({ n: 2, p: 4 });
     expect(atual().w).toBeUndefined();
   });
+
+  it('com o Revi, a sessão antiga fica guardada inteira e a review começa vazia', async () => {
+    films.putRated({ ...antigo(), note: 'Primeira vez', sp: true });
+    render(<Quiz info={INFO} classic={false} rewatch={null} />);
+    expect(screen.queryByText(/Da outra vez/)).toBeNull();
+    fireEvent.click(botao('Revi'));
+    expect(screen.getByText('Da outra vez: ★ 4, em janeiro de 2025')).toBeTruthy();
+    darNota();
+    fireEvent.click(botao('Continuar'));
+    await waitFor(() => expect(m.replace).toHaveBeenCalled());
+    expect(atual().note).toBeUndefined();
+    expect(atual().old).toEqual([{ s: 4, ts: 1, d: '2025-01-10', w: 'cine', tk: { cine: 'Cinema São Luiz' }, note: 'Primeira vez', sp: true }]);
+  });
+
+  it('corrigir a nota de um filme já revisto não mexe nas sessões antigas', async () => {
+    films.putRated({ ...antigo(), n: 2, p: 3, old: [{ s: 3, note: 'Primeira vez' }] });
+    render(<Quiz info={INFO} classic={false} rewatch={null} />);
+    darNota();
+    fireEvent.click(botao('Continuar'));
+    await waitFor(() => expect(m.replace).toHaveBeenCalled());
+    expect(atual()).toMatchObject({ s: 0.5, n: 2, p: 3, old: [{ s: 3, note: 'Primeira vez' }] });
+  });
+
+  it('desistir do Revi devolve o filme como era, e o texto novo não vai para a review antiga', () => {
+    const velho = { ...antigo(), note: 'Primeira vez' };
+    films.putRated({ ...INFO, s: 5, c: false, n: 2, p: 4, note: 'Segunda vez', old: [{ s: 4, note: 'Primeira vez' }] });
+    render(<Quiz info={INFO} classic={false} rewatch={null} direct undo={{ replaced: velho }} />);
+    fireEvent.click(botao('Cancelar e fechar'));
+    expect(atual()).toEqual(velho);
+    expect(drafts.get('m1')).toBeNull();
+    expect(drafts.get('m1#1')?.note).toBe('Segunda vez');
+  });
 });
 
 describe('O X depois de a nota já estar salva', () => {

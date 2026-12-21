@@ -213,6 +213,17 @@
   font-size: 13px;
   color: #8a8378;
 }
+/* Com o Revi ligado: a nota da outra vez, embaixo do chip */
+.nlast {
+  animation: nlast-in .28s cubic-bezier(.2, .8, .2, 1) both;
+}
+@keyframes nlast-in {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nlast { animation: none; }
+}
 /* Chip Revi: centralizado, com ícone */
 .ui-chips.nchips {
   margin-top: 24px;

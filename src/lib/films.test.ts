@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanFilm, films, isRated } from './films';
+import { cineSessions, cleanFilm, draftKey, fhash, films, isRated, pastOf, pushPast, taggedBy } from './films';
 import { today } from './format';
 import type { Film, RatedFilm } from './types';
 
@@ -213,6 +213,12 @@ describe('films.merge', () => {
     expect(films.all[0].s).toBe(4.5);
   });
 
+  it('backup de antes de rever não apaga as vezes anteriores', () => {
+    films.putRated({ ...avaliado(5), n: 2, p: 3, old: [{ s: 3, note: 'Primeira vez' }] });
+    expect(films.merge([avaliado(3)])).toEqual({ added: 0, updated: 0 });
+    expect(films.all[0].old).toEqual([{ s: 3, note: 'Primeira vez' }]);
+  });
+
   it('troca a nota quando o backup também tem nota', () => {
     films.putRated(avaliado(3));
     films.merge([avaliado(5)]);
@@ -255,5 +261,56 @@ describe('films.fromTag', () => {
   it('data do amigo no futuro vira hoje', () => {
     vi.useFakeTimers({ now: new Date(2026, 11, 4, 12) });
     expect(films.fromTag({ t: 'Bacurau', id: 1 }, 'Cinema São Luiz', '2027-03-01').d).toBe('2026-12-04');
+  });
+});
+
+describe('Vezes anteriores (Revi)', () => {
+  const primeira = { s: 4, ts: 10, d: '2024-03-14', w: 'cine' as const, tk: { cine: 'São Luiz', with: [AMIGO] }, note: 'Chorei', sp: true };
+
+  it('guarda tudo da vez anterior, sem repetir os dados do filme', () => {
+    expect(pushPast({ t: 'Bacurau', id: 1, c: false, img: '/a.jpg', ...primeira })).toEqual([primeira]);
+  });
+
+  it('a mais nova fica na frente', () => {
+    expect(pushPast({ t: 'A', c: false, s: 5, old: [{ s: 4 }, { s: 3 }] })).toEqual([{ s: 5 }, { s: 4 }, { s: 3 }]);
+  });
+
+  it('o Revi antigo só tinha a nota anterior: ela não se perde', () => {
+    expect(pastOf({ t: 'A', c: false, s: 5, p: 3, n: 2 })).toEqual([{ s: 3 }]);
+    expect(pushPast({ t: 'A', c: false, s: 5, p: 3, n: 2 })).toEqual([{ s: 5 }, { s: 3 }]);
+  });
+
+  it('cleanFilm confere cada vez com as regras de um filme avaliado', () => {
+    const f = cleanFilm({ t: 'A', s: 5, old: [primeira, { s: 9 }, null, 'x', { s: 3, d: '2024-02-31', w: 'lua', invasor: 1, note: 'b'.repeat(6000) }] });
+    expect(f?.old).toHaveLength(2);
+    expect(f?.old?.[0]).toEqual(primeira);
+    expect(f?.old?.[1]).toEqual({ s: 3, note: 'b'.repeat(5000) });
+    expect(cleanFilm({ t: 'A', s: 5, old: Array(50).fill({ s: 3 }) })?.old).toHaveLength(30);
+  });
+
+  it('mudar uma vez anterior conta como mudança para a sincronização', () => {
+    const f: Film = { t: 'A', s: 5, c: false, old: [{ s: 3 }] };
+    expect(fhash(f)).not.toBe(fhash({ ...f, old: [{ s: 3, note: 'Agora com texto' }] }));
+  });
+
+  it('filme sem vezes anteriores continua com a mesma impressão digital', () => {
+    expect(fhash({ t: 'A', s: 5, c: false })).toBe(fhash({ t: 'A', s: 5, c: false, old: [] }));
+  });
+
+  it('cada vez tem o seu rascunho', () => {
+    expect(draftKey('m1', { old: undefined })).toBe('m1');
+    expect(draftKey('m1', { old: [{ s: 4 }] })).toBe('m1#1');
+  });
+
+  it('o ingresso da vez anterior continua valendo quando revi em casa', () => {
+    const f: Film = { t: 'A', s: 5, c: false, w: 'casa', old: [primeira] };
+    expect(cineSessions(f).flatMap((x) => x.tk!.with!)).toEqual([AMIGO]);
+  });
+
+  it('quem marcou você na vez anterior não aparece na nova', () => {
+    const f: Film = { t: 'A', s: 5, c: false };
+    expect(taggedBy(f, [AMIGO])).toEqual([AMIGO]);
+    expect(taggedBy({ ...f, old: [{ s: 4, w: 'cine' }] }, [AMIGO])).toEqual([]);
+    expect(taggedBy({ ...f, old: [{ s: 4, w: 'casa' }] }, [AMIGO])).toEqual([AMIGO]);
   });
 });

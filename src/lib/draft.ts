@@ -28,9 +28,11 @@ function store(list: Draft[]) {
 }
 
 export const drafts = {
-  /** O rascunho de um filme (a chave é a do fkey), se houver. */
+  /** O rascunho de um filme (a chave é a do draftKey, em lib/films), se houver. */
   get(key: string): Draft | null { return load().find((d) => d.key === key) || null; },
   clear(key: string) { store(load().filter((d) => d.key !== key)); },
+  /** Filme apagado: somem os rascunhos de todas as vezes em que ele foi visto. */
+  clearFilm(key: string) { store(load().filter((d) => d.key !== key && !d.key.startsWith(key + '#'))); },
   /** Sair da conta: os rascunhos não podem aparecer para outra pessoa no mesmo aparelho. */
   clearAll() { store([]); try { localStorage.removeItem(EDITS); } catch { /* ok */ } },
   /** Guarda o texto se ele for diferente da review já salva. Se ficou igual, não há o que guardar. */
@@ -86,4 +88,5 @@ export const editDrafts = {
   get(key: string): Session | null { return loadEdits().find((d) => d.key === key)?.s || null; },
   keep(key: string, s: Session) { storeEdits([{ key, s: cleanSession(s) }, ...loadEdits().filter((d) => d.key !== key)]); },
   clear(key: string) { storeEdits(loadEdits().filter((d) => d.key !== key)); },
+  clearFilm(key: string) { storeEdits(loadEdits().filter((d) => d.key !== key && !d.key.startsWith(key + '#'))); },
 };

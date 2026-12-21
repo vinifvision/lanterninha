@@ -43,7 +43,12 @@ export interface Film {
   tk?: Ticket;
   /** Amigos com quem viu fora do cinema (ids). É só uma anotação sua: o amigo não recebe aviso. */
   com?: string[];
+  /** As vezes anteriores em que você viu este filme, da mais nova para a mais antiga. Os campos acima são os da última vez. */
+  old?: PastSession[];
 }
+
+/** Uma vez anterior em que o filme foi visto, com a nota, a data, o lugar e a review daquela vez. */
+export type PastSession = Pick<Film, 's' | 'ts' | 'd' | 'w' | 'tk' | 'com' | 'note' | 'sp'>;
 
 export type Where = 'cine' | 'casa' | 'outro';
 

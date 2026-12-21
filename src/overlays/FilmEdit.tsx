@@ -15,18 +15,19 @@ import { WhenRow } from '../components/WhenRow';
 import { WherePicker } from '../components/WherePicker';
 import { cloud } from '../lib/cloud';
 import { drafts, editDrafts } from '../lib/draft';
-import { films, fkey, isRated, useFilms } from '../lib/films';
+import { draftKey, films, fkey, isRated, useFilms } from '../lib/films';
 import { sameSession, saveSession, sessionOf, type Session, type SessionPatch } from '../lib/session';
 import { nav } from '../nav';
 
 export function FilmEdit({ filmKey }: { filmKey: string }) {
   const found = useFilms().find((h) => fkey(h) === filmKey);
   const film = isRated(found) ? found : null;
-  const [saved] = useState<Session | null>(() => editDrafts.get(filmKey));
+  const dkey = draftKey(filmKey, film);
+  const [saved] = useState<Session | null>(() => editDrafts.get(dkey));
   const [form, setForm] = useState<Session>(() => saved || sessionOf(film || {}));
   const review = useReview(filmKey, film);
   const dirty = !!film && (!sameSession(form, sessionOf(film)) || review.dirty);
-  const discard = () => { editDrafts.clear(filmKey); review.discard(); };
+  const discard = () => { editDrafts.clear(dkey); review.discard(); };
   // "Mudar nota" abre a folha das estrelas por cima; o voltar fecha a folha antes do Editar
   const [fixing, setFixing] = useState(false);
   const [armed, close] = useLeave(dirty, discard, () => { if (!fixing) return false; setFixing(false); return true; });
@@ -37,8 +38,8 @@ export function FilmEdit({ filmKey }: { filmKey: string }) {
   // Cada mudança vai para o rascunho; voltou a ficar igual ao salvo, o rascunho some
   useEffect(() => {
     if (!film) return;
-    if (sameSession(form, sessionOf(film))) editDrafts.clear(filmKey);
-    else editDrafts.keep(filmKey, form);
+    if (sameSession(form, sessionOf(film))) editDrafts.clear(dkey);
+    else editDrafts.keep(dkey, form);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [form]);
 
@@ -48,12 +49,12 @@ export function FilmEdit({ filmKey }: { filmKey: string }) {
   const commit = () => {
     if (!sameSession(form, sessionOf(film))) saveSession(film, { w: form.w, tk: form.tk, com: form.com, d: form.d });
     review.save();
-    editDrafts.clear(filmKey);
+    editDrafts.clear(dkey);
   };
   const done = () => { commit(); nav.close(); };
   // Mudar a nota ou avaliar de novo: o que foi ajeitado aqui é guardado antes
   const redo = (rewatch: boolean) => { commit(); nav.close(); nav.startQuiz(film, { rewatch: rewatch ? film : null, classic: film.c, help: !rewatch }); };
-  const remove = () => { if (!press()) return; films.remove(film); drafts.clear(filmKey); editDrafts.clear(filmKey); nav.close(); nav.back(); };
+  const remove = () => { if (!press()) return; films.remove(film); drafts.clearFilm(filmKey); editDrafts.clearFilm(filmKey); nav.close(); nav.back(); };
 
   return (
     <Overlay>
@@ -77,7 +78,7 @@ export function FilmEdit({ filmKey }: { filmKey: string }) {
       <div className="felist">
         <button id="fest" onClick={() => setFixing(true)}><span><b>Mudar nota</b><small>Só as estrelas, o resto fica</small></span><RatingChip value={film.s} /></button>
         <button id="feco" onClick={() => redo(false)}><b>Refazer as perguntas</b><small>Responder o quiz de novo</small></button>
-        <button id="fere" onClick={() => redo(true)}><b>Reassisti</b><small>Avaliar de novo e guardar a nota anterior</small></button>
+        <button id="fere" onClick={() => redo(true)}><b>Reassisti</b><small>Avaliar de novo e guardar esta sessão</small></button>
         <button id="fedel" className="del" onClick={remove}><b>{delArmed ? 'Apagar mesmo?' : 'Apagar dos meus filmes'}</b><small>{delArmed ? 'Toque de novo para confirmar' : 'Tira a nota, a review e o ingresso'}</small></button>
       </div>
       {fixing && <FixRating film={film} onClose={() => setFixing(false)} />}

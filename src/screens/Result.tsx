@@ -8,7 +8,7 @@ import { MyReview } from '../components/MyReview';
 import { Poster } from '../components/Poster';
 import { Stars } from '../components/Stars';
 import { useCloud } from '../lib/cloud';
-import { fkey, isRated, useFilms } from '../lib/films';
+import { fkey, isRated, taggedBy, useFilms } from '../lib/films';
 import { fmt, LABELS, MONTHS, pname } from '../lib/format';
 import { preloadCard } from '../lib/share';
 import { sfx } from '../lib/sfx';
@@ -47,7 +47,7 @@ export function Result({ info, filmKey, rewatch }: Props) {
   // Conta igual ao Perfil: todos os vistos no ano, com ou sem nota
   const nYear = all.filter((h) => h.st !== 'want' && h.d?.startsWith(year)).length;
   // Quem foi junto: quem eu marquei (menos quem disse que não foi) e quem me marcou
-  const ids = [...new Set([...(film.tk?.with || []).filter((id) => sent[filmKey]?.[id] !== 'declined'), ...(withMe[filmKey] || [])])];
+  const ids = [...new Set([...(film.tk?.with || []).filter((id) => sent[filmKey]?.[id] !== 'declined'), ...taggedBy(film, withMe[filmKey])])];
   const names = ids.map((id) => friends.list.find((p) => p.id === id)).filter(Boolean).map((p) => pname(p!));
   const diff = rewatch ? film.s - rewatch.s : 0;
 
