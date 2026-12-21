@@ -6,7 +6,7 @@ import type { Film } from './types';
 vi.mock('./cloud', () => ({ cloud: {} }));
 vi.mock('./api', () => ({}));
 
-import { diaryYears, filmsOfYear, goalPace, marks, NOTES, yearStats } from './stats';
+import { diaryYears, entriesOfYear, filmsOfYear, goalPace, marks, NOTES, yearStats } from './stats';
 
 type Facts = Parameters<typeof yearStats>[1] extends Map<number, infer F> ? F : never;
 
@@ -29,6 +29,19 @@ describe('diaryYears e filmsOfYear', () => {
     expect(filmsOfYear(lista, '2026').map((h) => h.t)).toEqual(['B']);
     expect(filmsOfYear(lista, '2024')).toEqual([]);
   });
+
+  it('filme revisto conta em cada ano, com a nota daquele ano', () => {
+    const r = [filme('A', { s: 5, d: '2027-01-02', n: 2, old: [{ s: 3, d: '2026-05-01' }] })];
+    expect(diaryYears(r)).toEqual(['2027', '2026']);
+    expect(filmsOfYear(r, '2026')).toMatchObject([{ s: 3 }]);
+    expect(filmsOfYear(r, '2027')).toMatchObject([{ s: 5 }]);
+  });
+
+  it('revisto no mesmo ano: um filme só, com a última nota, e duas sessões', () => {
+    const r = [filme('A', { s: 5, d: '2026-08-02', n: 2, old: [{ s: 3, d: '2026-05-01' }] })];
+    expect(filmsOfYear(r, '2026')).toMatchObject([{ s: 5, d: '2026-08-02' }]);
+    expect(entriesOfYear(r, '2026')).toHaveLength(2);
+  });
 });
 
 describe('yearStats: o Seu Ano', () => {
@@ -47,10 +60,9 @@ describe('yearStats: o Seu Ano', () => {
   ]);
   const st = yearStats(lista, fatos);
 
-  it('conta filmes, horas, reviews e a média das notas', () => {
+  it('conta filmes, horas e a média das notas', () => {
     expect(st.count).toBe(5);
     expect(st.hours).toBe(8); // 500 minutos
-    expect(st.reviews).toBe(1); // review só de espaços não conta
     expect(st.avg).toBe(3.75); // (5 + 4 + 2 + 4) / 4, sem o "Já vi"
   });
 

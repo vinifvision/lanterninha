@@ -1,7 +1,7 @@
 // Guarda os filmes no aparelho (localStorage) e avisa a interface quando algo muda.
 import { useSyncExternalStore } from 'react';
 import { pastDate, POSTER_PATH, today, UUID } from './format';
-import type { Film, FilmInfo, FilmState, PastSession, RatedFilm, Ticket } from './types';
+import type { Entry, Film, FilmInfo, FilmState, PastSession, RatedFilm, Ticket } from './types';
 
 const KEY = 'notaFilmeV2';
 const DAY = 86_400_000;
@@ -44,6 +44,19 @@ export function nthTime(film: Film, no: number): string {
   const nth = timesSeen(film) - (pastOf(film).length - no);
   return ['Primeira', 'Segunda', 'Terceira'][nth - 1]?.concat(' vez') ?? `${nth}ª vez`;
 }
+
+/** Todas as sessões dos filmes já vistos, cada uma no formato de um filme, com a sua nota, data, lugar e review.
+ *  É a base do Diário, das reviews e das estatísticas. São cópias: para mudar uma sessão, use sessionAt. */
+export const entriesOf = (list: Film[]): Entry[] => list.flatMap((f): Entry[] => {
+  if (f.st === 'want') return [];
+  const past = pastOf(f);
+  if (!past.length) return [f];
+  const { t, c, id, y, o, img, col } = f;
+  const seen = timesSeen(f);
+  return [f, ...past].map((x, i) => ({
+    ...(i ? { t, c, id, y, o, img, col, ...x } : f), no: past.length - i, again: seen - i > 1, past: i > 0,
+  }));
+});
 
 /** Chave do rascunho: cada sessão tem o seu, para o texto de uma não aparecer na outra. Sem número, é a última. */
 export const draftKey = (filmKey: string, film?: Film | null, no = film ? pastOf(film).length : 0) => filmKey + (no ? '#' + no : '');

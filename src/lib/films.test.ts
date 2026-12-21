@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cineSessions, cleanFilm, draftKey, fhash, films, isRated, nthTime, pastOf, pushPast, sessionAt, taggedBy } from './films';
+import { cineSessions, cleanFilm, draftKey, entriesOf, fhash, films, isRated, nthTime, pastOf, pushPast, sessionAt, taggedBy } from './films';
 import { today } from './format';
 import type { Film, RatedFilm } from './types';
 
@@ -323,6 +323,16 @@ describe('Vezes anteriores (Revi)', () => {
     expect(sessionAt(f, 1)).toBe(f.old![0]);
     expect(sessionAt(f, 2)).toBe(f);
     expect([0, 1, 2].map((n) => nthTime(f, n))).toEqual(['Primeira vez', 'Segunda vez', 'Terceira vez']);
+  });
+
+  it('entriesOf abre cada sessão no formato de um filme', () => {
+    const f: Film = { t: 'A', id: 1, img: '/a.jpg', s: 5, c: false, n: 2, p: 4, d: '2026-12-20', note: 'Nova', old: [{ s: 4, d: '2024-03-14', w: 'cine' }] };
+    const [nova, velha] = entriesOf([f, { t: 'Fila', st: 'want', c: false }]);
+    expect(nova).toMatchObject({ s: 5, d: '2026-12-20', no: 1, again: true });
+    expect(velha).toMatchObject({ t: 'A', id: 1, img: '/a.jpg', s: 4, d: '2024-03-14', w: 'cine', no: 0, again: false });
+    expect(velha.note).toBeUndefined(); // não herda a review da outra
+    const uma: Film = { t: 'B', s: 3, c: false };
+    expect(entriesOf([uma])[0]).toBe(uma);
   });
 
   it('a sessão do Revi antigo passa a existir quando é aberta', () => {

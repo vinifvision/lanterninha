@@ -50,6 +50,16 @@ export interface Film {
 /** Uma vez anterior em que o filme foi visto, com a nota, a data, o lugar e a review daquela vez. */
 export type PastSession = Pick<Film, 'ts' | 'd' | 'w' | 'tk' | 'com' | 'note' | 'sp'> & { s: number };
 
+/** Uma sessão no formato de um filme, para listas e contas (entriesOf, em lib/films). */
+export type Entry = Film & {
+  /** Número da sessão (sessionAt). Só em filme revisto */
+  no?: number;
+  /** Não foi a primeira vez */
+  again?: boolean;
+  /** É uma vez anterior, e não a última */
+  past?: boolean;
+};
+
 export type Where = 'cine' | 'casa' | 'outro';
 
 export interface Ticket {
