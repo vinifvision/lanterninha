@@ -137,3 +137,93 @@ describe('Compartilhar com review', () => {
     expect(estilo('Só a review').disabled).toBe(true);
   });
 });
+
+describe('Sair sem compartilhar depois de mexer na review', () => {
+  const pergunta = () => screen.queryByRole('dialog', { name: /Guardar/ });
+  const aberto = () => nav.state.overlays.some((o) => o.k === 'share');
+  const escrever = (texto: string) => {
+    fireEvent.click(screen.getByRole('button', { name: /Escrever review|Editar sua review/ }));
+    escreverNoEditor(texto);
+  };
+
+  it('pergunta, e Descartar apaga a review nova', async () => {
+    films.putRated(filme());
+    await abrir();
+    escrever('Só para a imagem');
+    fireEvent.click(botao('Fechar'));
+    expect(pergunta()).toBeTruthy();
+    expect(aberto()).toBe(true);
+    fireEvent.click(botao('Descartar'));
+    expect(nota()).toBeUndefined();
+    expect(aberto()).toBe(false);
+  });
+
+  it('Guardar sai e a review fica', async () => {
+    films.putRated(filme());
+    await abrir();
+    escrever('Que filme');
+    fireEvent.click(botao('Fechar'));
+    fireEvent.click(botao('Guardar'));
+    expect(nota()).toBe('Que filme');
+    expect(aberto()).toBe(false);
+  });
+
+  it('numa review que já existia, Descartar volta o texto e o spoiler de antes', async () => {
+    films.putRated(filme({ note: 'Antiga', sp: true }));
+    await abrir();
+    fireEvent.click(estilo('Ingresso'));
+    await waitFor(() => expect(previa()).toBe('blob:2'));
+    escrever('Nova');
+    fireEvent.click(botao('Fechar'));
+    fireEvent.click(botao('Descartar'));
+    expect(films.find({ id: 1, t: 'Bacurau' })).toMatchObject({ note: 'Antiga', sp: true });
+  });
+
+  it('o voltar do celular também pergunta; voltar de novo só fecha a pergunta', async () => {
+    films.putRated(filme());
+    await abrir();
+    escrever('Que filme');
+    act(() => { nav.back(); });
+    expect(pergunta()).toBeTruthy();
+    act(() => { nav.back(); });
+    expect(pergunta()).toBeNull();
+    expect(aberto()).toBe(true);
+  });
+
+  it('com o editor aberto, o voltar é do editor, mesmo se a lista de filmes mudar por baixo', async () => {
+    films.putRated(filme());
+    await abrir();
+    fireEvent.click(slot()!);
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Pela metade' } });
+    act(() => films.save());
+    act(() => { nav.back(); });
+    expect(screen.getByText('Descartar?')).toBeTruthy(); // o aviso do editor
+    expect(pergunta()).toBeNull();
+  });
+
+  it('não pergunta se compartilhou, nem se não mexeu na review', async () => {
+    films.putRated(filme());
+    await abrir();
+    escrever('Que filme');
+    await enviada();
+    await act(async () => {});
+    fireEvent.click(botao('Fechar'));
+    expect(aberto()).toBe(false);
+    expect(nota()).toBe('Que filme');
+
+    act(() => nav.open({ k: 'share', key: 'm1' }));
+    fireEvent.click(botao('Fechar'));
+    expect(aberto()).toBe(false);
+  });
+
+  it('desistir na tela de compartilhar do aparelho não conta: continua perguntando', async () => {
+    films.putRated(filme());
+    await abrir();
+    escrever('Que filme');
+    m.share.mockRejectedValue(Object.assign(new Error('x'), { name: 'AbortError' }));
+    await enviada();
+    await act(async () => {});
+    fireEvent.click(botao('Fechar'));
+    expect(pergunta()).toBeTruthy();
+  });
+});
