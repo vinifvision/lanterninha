@@ -73,6 +73,7 @@ Tocar nas estrelas de "Minha nota" (página do filme) ou em "Mudar nota" (Editar
 - O texto é a review da **última** sessão, a mesma do app. Longa demais, termina em reticências.
 - **Sem review**, "Escrever review" abre o mesmo editor. **Com review**, tocar no texto da prévia também abre. São botões por cima da prévia: nunca saem na imagem.
 - **Ao voltar do editor**, a prévia se refaz sozinha: cada imagem é guardada com uma chave feita do que aparece nela. Mudou algo, a chave muda e a imagem é feita de novo.
+- **Sair sem compartilhar** depois de mexer na review ali pergunta se guarda ou descarta (`components/KeepReview.tsx`). Descartar volta a review de quando a tela abriu. Quem compartilhou ou salvou a imagem não vê a pergunta.
 - Review marcada com spoiler mostra um aviso em destaque nos dois estilos que levam o texto.
 
 ## Peças reaproveitadas

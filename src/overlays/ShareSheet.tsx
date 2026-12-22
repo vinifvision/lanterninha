@@ -2,15 +2,17 @@
 // O Pôster nunca leva a review. Nos outros dois, o texto é a sua review do filme (a da última sessão).
 // Sem review, "Escrever review" abre o mesmo editor do app; com review, tocar no texto da prévia também abre.
 // Ao voltar, a prévia se refaz sozinha. Os botões ficam por cima da prévia, nunca na imagem.
+// Mexeu na review aqui e saiu sem compartilhar nem salvar a imagem: pergunta se guarda ou descarta.
 // No app de celular: "Compartilhar imagem" abre a tela de compartilhar do Android (WhatsApp, Status, Instagram…) e "Salvar na galeria" grava na galeria.
 // No site: usa o compartilhar do navegador e o download.
 import { useEffect, useRef, useState } from 'react';
 import { ReviewIcon } from '../components/icons';
+import { KeepReview } from '../components/KeepReview';
 import { MyReview } from '../components/MyReview';
 import { Overlay, OverlayHeader } from '../components/Overlay';
 import { Button } from '../components/ui/Button';
 import { Chip, ChipRow } from '../components/ui/Chip';
-import { fkey, isRated, useFilms } from '../lib/films';
+import { films, fkey, isRated, useFilms } from '../lib/films';
 import { isNativeApp } from '../lib/config';
 import { canNativeSave, canNativeShare, isCancel, saveNative, shareNative } from '../lib/nativeShare';
 import { cardFileName, makeCard, slotStyle, type CardStyle } from '../lib/share';
@@ -56,7 +58,29 @@ export function ShareSheet({ filmKey }: { filmKey: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 
+  // A review de quando a tela abriu (ou da última vez que a imagem foi compartilhada): é para ela que o Descartar volta
+  const kept = useRef({ note: film?.note, sp: film?.sp });
+  const [asking, setAsking] = useState(false);
+  const settle = () => { kept.current = { note: film?.note, sp: film?.sp }; };
+  const leave = () => {
+    if (film && (film.note !== kept.current.note || film.sp !== kept.current.sp)) setAsking(true);
+    else nav.close();
+  };
+  // O voltar do celular faz o mesmo que o Fechar. Com o editor aberto por cima, quem cuida do voltar é ele.
+  useEffect(() => {
+    const { overlays } = nav.state;
+    if (overlays[overlays.length - 1]?.k !== 'share') return;
+    nav.setOverlayBackHandler(() => { if (asking) setAsking(false); else leave(); return true; });
+    return () => nav.setOverlayBackHandler(null);
+  });
+
   if (!film) return null;
+  const discard = () => {
+    film.note = kept.current.note;
+    film.sp = kept.current.sp;
+    films.save();
+    nav.close();
+  };
   const name = cardFileName(film.t);
   const current = () => made.current.get(key)?.blob || null;
 
@@ -71,11 +95,12 @@ export function ShareSheet({ filmKey }: { filmKey: string }) {
   const save = async () => {
     const blob = current();
     if (!blob || busy) return;
-    if (!isNativeApp) { download(blob); setMsg('Imagem baixada.'); return; }
+    if (!isNativeApp) { download(blob); settle(); setMsg('Imagem baixada.'); return; }
     if (!canNativeSave()) { setMsg(OLD_APP); return; }
     setBusy(true); setMsg('Salvando…');
     try {
       await saveNative(blob, name);
+      settle();
       setMsg('Salva na galeria, no álbum Lanterninha.');
     } catch {
       setMsg('Não consegui salvar na galeria. Tente de novo.');
@@ -88,7 +113,7 @@ export function ShareSheet({ filmKey }: { filmKey: string }) {
     if (isNativeApp) {
       if (!canNativeShare()) { setMsg(OLD_APP); return; }
       setBusy(true);
-      try { await shareNative(blob, name); setMsg(''); }
+      try { await shareNative(blob, name); settle(); setMsg(''); }
       catch (e) { if (!isCancel(e)) setMsg('Não consegui abrir o compartilhar. Tente de novo.'); }
       finally { setBusy(false); }
       return;
@@ -96,16 +121,16 @@ export function ShareSheet({ filmKey }: { filmKey: string }) {
     // Site: compartilhar do navegador; se não existir, baixa a imagem
     try {
       const f = new File([blob], name, { type: blob.type || 'image/jpeg' });
-      if (navigator.canShare?.({ files: [f] })) { await navigator.share({ files: [f] }); return; }
+      if (navigator.canShare?.({ files: [f] })) { await navigator.share({ files: [f] }); settle(); return; }
     } catch (e) { if ((e as Error)?.name === 'AbortError') return; }
-    download(blob);
+    download(blob); settle();
     setMsg('Este navegador não abre o compartilhar. A imagem foi baixada.');
   };
 
   const ready = !!url && msg !== 'Gerando…';
   return (
     <Overlay className="shrov">
-      <OverlayHeader left={<button onClick={() => nav.close()}>Fechar</button>} title="Compartilhar" />
+      <OverlayHeader left={<button onClick={leave}>Fechar</button>} title="Compartilhar" />
 
       <ChipRow label="Estilo da imagem" kind="radiogroup" className="shrst">
         {STYLES.map(([k, label]) => (
@@ -132,6 +157,7 @@ export function ShareSheet({ filmKey }: { filmKey: string }) {
         <Button block disabled={!ready || busy} onClick={() => void send()}>Compartilhar imagem</Button>
         <Button block variant="secondary" disabled={!ready || busy} onClick={() => void save()}>{isNativeApp ? 'Salvar na galeria' : 'Baixar imagem'}</Button>
       </div>
+      {asking && <KeepReview title={film.t} edited={!!kept.current.note} onKeep={() => nav.close()} onDiscard={discard} onClose={() => setAsking(false)} />}
     </Overlay>
   );
 }
