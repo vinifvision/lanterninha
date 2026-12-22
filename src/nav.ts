@@ -28,7 +28,7 @@ export type Screen =
   | { k: 'result'; info: FilmInfo; key: string; base: number; classic: boolean; rewatch: RatedFilm | null; replaced: Film | null; answers: number[] };
 
 export type Overlay =
-  /** `no`: já abre a review de uma sessão antiga do amigo em foco (número de sessionAt, em lib/films) */
+  /** `no`: já abre a review de uma sessão antiga, do amigo em foco ou, sem ele, a sua (número de sessionAt, em lib/films) */
   | { k: 'reviews'; info: FilmInfo; focusId?: string; known?: FriendRating; no?: number }
   | { k: 'editor'; key: string }
   | { k: 'share'; key: string }

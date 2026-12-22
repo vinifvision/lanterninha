@@ -20,6 +20,12 @@ export function sinceText(iso?: string): string {
 /** AAAA-MM-DD → "março de 2024" */
 export const monthYear = (iso: string) => `${MONTHS[+iso.slice(5, 7) - 1].toLowerCase()} de ${iso.slice(0, 4)}`;
 
+/** AAAA-MM-DD → "11 dez", com o ano quando não é o atual: "14 mar 2024" */
+export const dayMonth = (iso: string) => {
+  const y = iso.slice(0, 4);
+  return `${+iso.slice(8, 10)} ${MONTHS[+iso.slice(5, 7) - 1].slice(0, 3).toLowerCase()}${y === today().slice(0, 4) ? '' : ` ${y}`}`;
+};
+
 export const pad = (n: number) => String(n).padStart(2, '0');
 /** Nota com vírgula, do jeito brasileiro: 4,5 */
 export const fmt = (n: number) => String(n).replace('.', ',');
