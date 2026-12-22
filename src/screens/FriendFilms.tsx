@@ -110,7 +110,7 @@ export function FriendFilms({ id, only }: { id: string; only?: 'unseen' }) {
     return (
       <PosterCell
         key={fkey(h)} img={h.img} title={h.t} index={i} onClick={() => nav.openFilm(h)}
-        note={isRated(h) ? h.s : null} label="Já vi"
+        note={isRated(h) ? h.s : null} seen
         badge={m && (
           <i className={`v2ffme${same ? ' eq' : ''}`} aria-label={isRated(m) ? `Sua nota: ${fmt(m.s)}` : 'Você viu'}>
             {isRated(m) ? <>Você <b>★ {fmt(m.s)}</b></> : 'Você viu'}

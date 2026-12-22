@@ -19,6 +19,7 @@ import { fd, fmt, notOutYet, pname, STATE } from '../lib/format';
 import { keys } from '../lib/keys';
 import { looksClassic } from '../lib/quiz';
 import { markLikesSeen, markSeen } from '../lib/seen';
+import { seenToast } from '../lib/seenToast';
 import { sfx } from '../lib/sfx';
 import type { Film, FilmInfo, FriendRating, MovieDetails } from '../lib/types';
 import { nav, useNav } from '../nav';
@@ -195,7 +196,7 @@ export function ReviewsPage({ info: raw, focusId, known, no }: Props) {
               <button className="pill gold" id="rvgo" disabled={!!soon} onClick={() => nav.startQuiz(info, { classic: looksClassic(info.y) })}>{soon ? `Estreia em ${fd(soon)}` : 'Avaliar'}</button>
             </div>
             <div className="acts2">
-              <button className="pill" id="rvseen" aria-pressed={mine?.st === 'seen'} disabled={!!soon && mine?.st !== 'seen'} onClick={() => { films.setStatus(info, 'seen'); }}>Já vi</button>
+              <button className="pill" id="rvseen" aria-pressed={mine?.st === 'seen'} disabled={!!soon && mine?.st !== 'seen'} onClick={() => { if (mine?.st === 'seen') return; films.setStatus(info, 'seen'); seenToast.show(info); }}>Já vi</button>
               <button className="pill" id="rvwant" aria-pressed={mine?.st === 'want'} onClick={() => { if (!seen || pressWant()) films.setStatus(info, 'want', focused ? pname(focused.p) : '', true); }}>{wantArmed ? 'Trocar mesmo?' : 'Quero ver'}</button>
             </div>
           </>

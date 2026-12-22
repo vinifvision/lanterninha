@@ -2407,6 +2407,16 @@ html.native {
   height: 11px;
   fill: currentColor;
 }
+.hp .mk.seen svg,
+.ui-pcell .mk.seen svg {
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 .hp .mk.want svg,
 .ui-pcell .mk.want svg {
   width: 12px;

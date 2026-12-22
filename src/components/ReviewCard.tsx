@@ -4,6 +4,7 @@ import { fmt, MONTHS } from '../lib/format';
 import { isRated } from '../lib/films';
 import type { Entry } from '../lib/types';
 import { Poster } from './Poster';
+import { SeenMark } from './SeenMark';
 import { FilmLink, TapCard } from './ui/Links';
 
 const when = (d: string) => `${+d.slice(8, 10)} de ${MONTHS[+d.slice(5, 7) - 1].toLowerCase()} de ${d.slice(0, 4)}`;
@@ -22,7 +23,7 @@ export function ReviewCard({ h, onOpen, hide }: Props) {
       <span className="v2revt">
         <b><FilmLink film={h}>{h.t}</FilmLink></b>
         <span>
-          <em>{isRated(h) ? '★ ' + fmt(h.s) : 'Já vi'}</em>
+          <em>{isRated(h) ? '★ ' + fmt(h.s) : <SeenMark />}</em>
           {h.d && <small>{when(h.d)}</small>}
         </span>
         {hide && h.sp ? <q className="v2ffsp">Tem spoiler. Toque para ler.</q> : <q>{h.note!.trim()}</q>}

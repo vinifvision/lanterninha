@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { fmt } from '../../lib/format';
 import { ReviewIcon } from '../icons';
 import { Poster } from '../Poster';
+import { SeenMark } from '../SeenMark';
 import { TapCard, TapLink } from './Links';
 
 /** Só os primeiros pôsteres entram com animação, para a rolagem não pesar. */
@@ -18,8 +19,10 @@ interface CellProps {
   onClick: () => void;
   /** Nota: aparece "★ 4,5" embaixo do pôster */
   note?: number | null;
-  /** Texto no lugar da nota, ex.: "Já vi" ou "Quero ver" */
+  /** Texto no lugar da nota, ex.: "Quero ver" */
   label?: string;
+  /** Viu e não deu nota: o ✓ de "Já vi" no lugar da nota */
+  seen?: boolean;
   /** Posição na grade, para a animação de entrada em cascata */
   index?: number;
   /** Selo no canto do pôster, ex.: o MineBadge (★ nota, ✓ ou Quero ver) */
@@ -35,9 +38,10 @@ interface CellProps {
 }
 
 /** Um pôster da grade: sempre 2:3, com a nota ou um texto curto embaixo. */
-export function PosterCell({ img, title, onClick, note, label, index = 0, badge, extra, review, onReview, className = '' }: CellProps) {
+export function PosterCell({ img, title, onClick, note, label, seen, index = 0, badge, extra, review, onReview, className = '' }: CellProps) {
   const anim = index < ANIMATED;
-  const under = note != null ? `★ ${fmt(note)}` : label;
+  const check = !!seen && note == null;
+  const under = note != null ? `★ ${fmt(note)}` : check ? 'Já vi' : label;
   const name = under ? `${title}, ${under}` : title;
   const cls = ['ui-pcell', anim && 'in', className].filter(Boolean).join(' ');
   const body = (
@@ -45,7 +49,7 @@ export function PosterCell({ img, title, onClick, note, label, index = 0, badge,
       <span className="ui-poster"><Poster img={img} title={title} />{badge}</span>
       {(under || extra || review) && (
         <small className={note != null ? 'ui-note' : 'ui-note off'}>
-          {under}{extra}
+          {check ? <SeenMark /> : under}{extra}
           {review && (onReview ? <TapLink label={`Ler a review de ${title}`} onOpen={onReview}><ReviewIcon /></TapLink> : <ReviewIcon />)}
         </small>
       )}

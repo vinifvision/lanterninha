@@ -121,14 +121,14 @@ export function Search() {
     setRecent(next); saveRecent(next);
     nav.openFilm(f);
   };
-  /** Linha de filme com a sua situação: ★ nota, "Quero ver" ou "Já vi". */
+  /** Linha de filme com a sua situação: ★ nota, "Quero ver" ou o ✓ de "Já vi". */
   const row = (f: FilmInfo, sub: string) => {
     const h = mine.get(fkey(f));
-    const label = h?.st === 'want' ? 'Quero ver' : h?.st === 'seen' ? 'Já vi' : undefined;
+    const label = h?.st === 'want' ? 'Quero ver' : undefined;
     return (
       <FilmRow
         key={fkey(f)} img={f.img} title={f.t} sub={sub || undefined}
-        note={isRated(h) ? h.s : null} label={label} onClick={() => open(f)}
+        note={isRated(h) ? h.s : null} label={label} seen={h?.st === 'seen'} onClick={() => open(f)}
       />
     );
   };
