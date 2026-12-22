@@ -58,6 +58,7 @@ import { fkey } from "./lib/films";
 import { Analytics } from "@vercel/analytics/react";
 import { UpdateSheet } from "./components/UpdateSheet";
 import { PullRefresh } from "./components/PullRefresh";
+import { SeenToast } from "./components/SeenToast";
 import { Bell, NoticesDot } from "./components/Bell";
 
 // Ordem da barra flutuante.
@@ -430,6 +431,7 @@ export function App() {
       {/* Puxar para recarregar: nas telas que mostram coisas da internet */}
       <PullRefresh enabled={PULL_MODES.has(mode) && !overlays.length} />
       <OverlayLayer render={(o) => overlayView(o, 0)} />
+      <SeenToast />
       <UpdateSheet />
       <Analytics />
     </>

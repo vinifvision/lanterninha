@@ -9,7 +9,9 @@ import { Poster } from '../components/Poster';
 import { useAsync } from '../components/hooks';
 import { movieDetails } from '../lib/api';
 import { cloud, useCloud } from '../lib/cloud';
+import { CheckIcon } from '../components/icons';
 import { films, fkey, useFilms } from '../lib/films';
+import { seenToast } from '../lib/seenToast';
 import { fd, notOutYet, pad, pname } from '../lib/format';
 import { keys } from '../lib/keys';
 import { sfx } from '../lib/sfx';
@@ -79,7 +81,7 @@ export function Library() {
     setOut(how); setDragging(false);
     sfx.swipe(how === 'seen' ? 'seen' : 'no');
     setTimeout(() => {
-      if (how === 'seen') films.setStatus(top, 'seen');
+      if (how === 'seen') { films.setStatus(top, 'seen'); seenToast.show(top); }
       else { gen.current.set(k, (gen.current.get(k) || 0) + 1); setSkipped((s) => [...s.filter((x) => x !== k), k]); }
       setOut(''); setDx(0);
     }, 420);
@@ -193,7 +195,7 @@ export function Library() {
             </button>
             <Button onClick={() => top && nav.openFilm(top)}>Ver hoje</Button>
             <button className="v2act" aria-label={soon ? 'Ainda não estreou' : 'Já vi esse'} disabled={!!soon} onClick={() => next('seen')}>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
+              <CheckIcon />
             </button>
           </div>
         </>

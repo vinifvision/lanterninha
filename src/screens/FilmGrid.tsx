@@ -27,7 +27,7 @@ export function FilmGrid({ title, em, sub, films, group }: Props) {
       {list.map((h, i) => (
         <PosterCell
           key={`${fkey(h)}|${i}`} img={h.img} title={h.t} index={i} onClick={() => nav.openFilm(h)}
-          note={isRated(h) ? h.s : null} label="Já vi"
+          note={isRated(h) ? h.s : null} seen
         />
       ))}
     </PosterGrid>

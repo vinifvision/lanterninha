@@ -107,7 +107,7 @@ export function Diary({ seenOnly = false }: { seenOnly?: boolean } = {}) {
     return (
       <FilmRow
         key={rowKey(h)} img={h.img} title={h.t} sub={x || undefined} onClick={() => nav.openFilm(h)}
-        note={isRated(h) ? h.s : null} label="Já vi" review={!!h.note}
+        note={isRated(h) ? h.s : null} seen review={!!h.note}
         lead={
           <span className={`v2day${byNote ? ' wide' : ''}`}>
             <b>{h.d ? String(+h.d.slice(8, 10)) : '–'}</b>
@@ -125,7 +125,7 @@ export function Diary({ seenOnly = false }: { seenOnly?: boolean } = {}) {
     return (
     <PosterCell
       key={rowKey(h)} img={h.img} title={h.t} index={i} onClick={() => nav.openFilm(h)}
-      note={isRated(h) ? h.s : null} label="Já vi" review={!!h.note}
+      note={isRated(h) ? h.s : null} seen review={!!h.note}
       badge={h.d && <i className="v2dcday"><b>{+h.d.slice(8, 10)}</b><small>{dayNote(h.d)}</small></i>}
       extra={(h.w === 'cine' || h.again) && (
         <>

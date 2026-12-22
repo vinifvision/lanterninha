@@ -24,10 +24,20 @@ describe('PosterGrid', () => {
   });
 
   it('mostra o texto quando não tem nota, e nada quando não tem nenhum dos dois', () => {
-    const { rerender } = render(<PosterCell title="Bacurau" label="Já vi" onClick={() => {}} />);
-    expect(screen.getByText('Já vi').className).toBe('ui-note off');
+    const { rerender } = render(<PosterCell title="Bacurau" label="Quero ver" onClick={() => {}} />);
+    expect(screen.getByText('Quero ver').className).toBe('ui-note off');
     rerender(<PosterCell title="Bacurau" onClick={() => {}} />);
     expect(document.querySelector('.ui-note')).toBeNull();
+  });
+
+  it('quem viu sem dar nota ganha o ✓ no lugar da palavra, e a nota vence o ✓', () => {
+    const { rerender } = render(<PosterCell title="Bacurau" seen onClick={() => {}} />);
+    expect(screen.getByRole('button', { name: 'Bacurau, Já vi' })).toBeTruthy();
+    expect(document.querySelector('.seenmk')).toBeTruthy();
+    expect(document.body.textContent).not.toContain('Já vi');
+    rerender(<PosterCell title="Bacurau" seen note={4} onClick={() => {}} />);
+    expect(document.querySelector('.seenmk')).toBeNull();
+    expect(screen.getByText('★ 4')).toBeTruthy();
   });
 
   it('abre o filme no clique e só anima os primeiros', () => {
@@ -74,9 +84,10 @@ describe('FilmRow', () => {
 
   it('mostra o que vier antes e depois, e abre o filme', () => {
     const fn = vi.fn();
-    render(<FilmRow title="Aquarius" label="Já vi" lead={<span>12</span>} trail={<span>›</span>} onClick={fn} />);
+    render(<FilmRow title="Aquarius" seen lead={<span>12</span>} trail={<span>›</span>} onClick={fn} />);
     expect(screen.getByText('12')).toBeTruthy();
     expect(screen.getByText('›')).toBeTruthy();
+    expect(screen.getByRole('img', { name: 'Já vi' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button'));
     expect(fn).toHaveBeenCalledOnce();
   });

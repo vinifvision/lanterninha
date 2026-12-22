@@ -5,6 +5,7 @@ import { Button } from "../components/ui/Button";
 import { Banner } from "../components/Banner";
 import { useAsync } from "../components/hooks";
 import { ReviewIcon } from "../components/icons";
+import { SeenMark } from "../components/SeenMark";
 import { Poster } from "../components/Poster";
 import { Since } from "../components/Since";
 import { movieDetails } from "../lib/api";
@@ -277,7 +278,7 @@ function Account() {
             {recent.map((h) => (
               <button key={fkey(h)} onClick={() => nav.openFilm(h)}>
                 <span className="v2rpos"><Poster img={h.img} title={h.t} /></span>
-                <small>{isRated(h) ? "★ " + fmt(h.s) : "Já vi"}{h.note && <ReviewIcon />}</small>
+                <small>{isRated(h) ? "★ " + fmt(h.s) : <SeenMark />}{h.note && <ReviewIcon />}</small>
               </button>
             ))}
           </div>

@@ -8,7 +8,7 @@ import { Card } from "../components/ui/Card";
 import { PersonLink, TapCard } from "../components/ui/Links";
 import { DiscoverRow } from "../components/DiscoverRow";
 import { useArmed } from "../components/hooks";
-import { AgainIcon, BellIcon, BookmarkIcon, PlayIcon, SendIcon, ShareIcon, StarIcon } from "../components/icons";
+import { AgainIcon, BellIcon, BookmarkIcon, CheckIcon, PlayIcon, SendIcon, ShareIcon, StarIcon } from "../components/icons";
 import { MyRating } from "../components/MyRating";
 import { Poster } from "../components/Poster";
 import { useSeen } from "../components/Spoiler";
@@ -25,13 +25,10 @@ import { posterColor, setTint } from "../lib/color";
 import { films, fkey, isRated, toInfo, useFilms } from "../lib/films";
 import { compact, duration, fd, fmt, nFriends, notOutYet, nVotes, pname } from "../lib/format";
 import { looksClassic } from "../lib/quiz";
+import { seenToast } from "../lib/seenToast";
 import type { Film, FilmInfo, FriendRating, MovieDetails } from "../lib/types";
 import { nav } from "../nav";
 import "../styles/v2-filme.css";
-
-const EyeIcon = () => (
-  <svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
-);
 
 /** Nota pequena: uma estrela e o número, "★ 4,5". */
 const star = (s: number) => "★ " + fmt(s);
@@ -115,7 +112,10 @@ export function FilmPage({ info: raw }: { info: FilmInfo }) {
     sfx.tap();
     if (film?.st === "seen" && !(st === "seen" ? pressSeen() : pressWant())) return;
     if (film && film.st === st) films.remove(film);
-    else films.setStatus(info, st, undefined, true);
+    else {
+      films.setStatus(info, st, undefined, true);
+      if (st === "seen") seenToast.show(info);
+    }
   };
   const remove = () => {
     if (press() && film) {
@@ -221,7 +221,7 @@ export function FilmPage({ info: raw }: { info: FilmInfo }) {
                 {wantArmed ? "Trocar mesmo?" : "Quero ver"}
               </button>
               <button id="aseen" aria-pressed={film?.st === "seen"} disabled={!!soon && film?.st !== "seen"} onClick={() => toggle("seen")}>
-                <EyeIcon />
+                <CheckIcon />
                 {seenArmed ? "Tirar mesmo?" : "Já vi"}
               </button>
             </>
