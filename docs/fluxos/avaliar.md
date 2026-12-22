@@ -60,14 +60,29 @@ Tocar nas estrelas de "Minha nota" (página do filme) ou em "Mudar nota" (Editar
 - Enquanto está aberto, a sincronização não traz nada da nuvem (`cloud.setPaused`).
 - "Refazer as perguntas" e "Vi de novo" gravam o que foi ajeitado antes de começar.
 
+## Compartilhar
+
+`overlays/ShareSheet.tsx` mostra a prévia, e `lib/share.ts` desenha a imagem.
+
+| Estilo | O que leva |
+| --- | --- |
+| Pôster | Só o pôster, o nome e as estrelas. **Nunca** a review |
+| Ingresso | O filme num ingresso, com até 2 linhas da review |
+| Só a review | A review (até 11 linhas), as estrelas e o nome. Só liga quando há texto |
+
+- O texto é a review da **última** sessão, a mesma do app. Longa demais, termina em reticências.
+- **Sem review**, "Escrever review" abre o mesmo editor. **Com review**, tocar no texto da prévia também abre. São botões por cima da prévia: nunca saem na imagem.
+- **Ao voltar do editor**, a prévia se refaz sozinha: cada imagem é guardada com uma chave feita do que aparece nela. Mudou algo, a chave muda e a imagem é feita de novo.
+- Review marcada com spoiler mostra um aviso em destaque nos dois estilos que levam o texto.
+
 ## Peças reaproveitadas
 
 | Peça | O que faz | Onde aparece |
 | --- | --- | --- |
-| `ReviewField` + `useReview` | Caixa de review, spoiler e rascunho | Detalhes, Editar, editor de review |
+| `ReviewField` + `useReview` | Caixa de review, spoiler e rascunho | Detalhes, Editar, editor de review (aberto também pelo Compartilhar) |
 | `WherePicker` | Cinema, Em casa, Outro lugar (tocar de novo desmarca) | Detalhes, Editar |
 | `TicketEditor`, `WatchedWith`, `WhenRow` | Ingresso, com quem viu, data | Detalhes, Editar, ingresso aberto |
-| `MyReview` | Cartão "Sua review" ou "Escrever review" | Nota pronta |
+| `MyReview` | Cartão "Sua review" ou "Escrever review" | Nota pronta, Compartilhar |
 | `StarPicker` | Estrelas de meia em meia | Dar a nota, Corrigir a nota |
 
 As peças de editar a sessão **não gravam sozinhas**: recebem `value` e avisam pelo `onChange`. Quem decide quando gravar é a tela. Detalhes grava na hora com `saveSession` (`lib/session.ts`), e o Editar espera o Pronto.
@@ -116,4 +131,4 @@ Os campos de cima são sempre os da **última** sessão. Por isso a média, os a
 
 ## Testes
 
-`src/screens/avaliar.test.tsx` cobre este fluxo. As sessões também estão em `films.test.ts`, `stats.test.ts`, `diario.test.tsx` e `ReviewsPage.test.tsx`. Rodar tudo: `npm test`.
+`src/screens/avaliar.test.tsx` cobre este fluxo. As sessões também estão em `films.test.ts`, `stats.test.ts`, `diario.test.tsx` e `ReviewsPage.test.tsx`, e o Compartilhar em `ShareSheet.test.tsx`. Rodar tudo: `npm test`.

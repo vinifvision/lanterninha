@@ -1,4 +1,4 @@
-// A caixa de review do app: a mesma ao avaliar (Review e detalhes), no editor de review e, depois, no Compartilhar.
+// A caixa de review do app: a mesma ao avaliar (Review e detalhes), no Editar do filme e no editor de review (que o Compartilhar também abre).
 // Guarda cada letra no rascunho (lib/draft): se o app fechar no meio, o texto volta.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { drafts } from '../lib/draft';

@@ -1,5 +1,6 @@
 // Monta a imagem de compartilhar (vertical, 1080×1920, boa para Status e Stories) num canvas.
-// Três estilos: Pôster (pôster grande e estrelas), Ingresso (o filme num ingresso) e Só a review.
+// Três estilos: Pôster (só o pôster e as estrelas, nunca a review), Ingresso (o filme num ingresso) e Só a review.
+// A review entra curta: se for longa, termina em reticências.
 import { loadImage, proxiedPoster } from './api';
 import { fd, STAR_PATH } from './format';
 import type { RatedFilm } from './types';
@@ -26,6 +27,26 @@ const SANS = 'Inter,-apple-system,BlinkMacSystemFont,"Helvetica Neue",Roboto,Ari
 const SERIF = '"Instrument Serif",Georgia,serif';
 const W = 1080, H = 1920;
 
+/** O ingresso: tamanho, topo na imagem, altura do picote e giro. */
+const TK = { w: 880, h: 1240, y: (H - 1240) / 2 - 60, cut: 760, tilt: -0.03 };
+
+/**
+ * Onde a review fica em cada estilo que tem texto (em pixels da imagem). A prévia põe um botão por cima deste lugar:
+ * "Escrever review" quando ainda não há texto, ou o toque no texto para editar.
+ */
+const SLOTS = {
+  ticket: { x: (W - TK.w) / 2 + 60, y: TK.y + 608, w: TK.w - 120, h: 132 },
+  review: { x: 70, y: 240, w: W - 140, h: 1380 },
+};
+/** O lugar da review em porcentagem, para o botão da prévia. No ingresso, gira em volta do centro dele, como no desenho. */
+export function slotStyle(style: keyof typeof SLOTS) {
+  const s = SLOTS[style], pc = (v: number, of: number) => `${(v / of) * 100}%`;
+  return {
+    left: pc(s.x, W), top: pc(s.y, H), width: pc(s.w, W), height: pc(s.h, H),
+    ...(style === 'ticket' ? { transform: `rotate(${TK.tilt}rad)`, transformOrigin: `50% ${pc(TK.y + TK.h / 2 - s.y, s.h)}` } : {}),
+  };
+}
+
 /** Garante que a Instrument Serif já carregou antes de desenhar (senão o canvas usa a reserva). */
 const fontsReady = () => Promise.all([
   document.fonts?.load(`80px ${SERIF}`),
@@ -45,7 +66,8 @@ function wrapText(ctx: CanvasRenderingContext2D, text: string, maxW: number, max
   if (lines.length > maxLines) {
     lines.length = maxLines;
     let l = lines[maxLines - 1];
-    while (l.length > 1 && ctx.measureText(l + '…').width > maxW) l = l.slice(0, -1);
+    // Tira palavras inteiras até caber; letra por letra só se for uma palavra só, maior que a linha
+    while (l.length > 1 && ctx.measureText(l + '…').width > maxW) l = l.includes(' ') ? l.slice(0, l.lastIndexOf(' ')) : l.slice(0, -1);
     lines[maxLines - 1] = l.replace(/[\s,.;:]+$/, '') + '…';
   }
   return lines;
@@ -126,7 +148,7 @@ function posterCard(c: CanvasRenderingContext2D, h: RatedFilm, poster: HTMLImage
 }
 
 function ticketCard(c: CanvasRenderingContext2D, h: RatedFilm, poster: HTMLImageElement | null) {
-  const tw = 880, th = 1240, ty = (H - th) / 2 - 60, cut = 760;
+  const { w: tw, h: th, y: ty, cut } = TK;
   // O ingresso é desenhado à parte para recortar os furos laterais
   const t = document.createElement('canvas'); t.width = tw; t.height = th;
   const k = t.getContext('2d'); if (!k) return;
@@ -156,7 +178,7 @@ function ticketCard(c: CanvasRenderingContext2D, h: RatedFilm, poster: HTMLImage
   k.fillText('SUA NOTA', tw / 2, cut + 230);
 
   c.save(); c.shadowColor = 'rgba(0,0,0,.6)'; c.shadowBlur = 80; c.shadowOffsetY = 36;
-  c.translate(W / 2, ty + th / 2); c.rotate(-0.03); c.drawImage(t, -tw / 2, -th / 2); c.restore();
+  c.translate(W / 2, ty + th / 2); c.rotate(TK.tilt); c.drawImage(t, -tw / 2, -th / 2); c.restore();
 }
 
 function reviewCard(c: CanvasRenderingContext2D, h: RatedFilm) {
