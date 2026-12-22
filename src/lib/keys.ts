@@ -12,6 +12,8 @@ export const keys = {
   guessed: (id: string) => ['amigo', id, 'palpites'] as const,
   /** O filme do Palpite escolhido para o Início, a partir do diário. */
   guessPick: (activityKey: string) => ['inicio', 'palpite', activityKey] as const,
+  /** O mesmo, de qualquer diário: para escolher outro filme depois do chute. */
+  guessPicks: ['inicio', 'palpite'] as const,
   /** Detalhes do filme no TMDB (sinopse, duração, onde assistir...). */
   details: (id: number | null | undefined) => ['tmdb', 'filme', id ?? null] as const,
   /** Os 4 primeiros do elenco, para o cartão da página do filme. */
@@ -34,4 +36,6 @@ export const keys = {
   discover: (list: DiscoverList, id?: number) => ['tmdb', 'lista', list, id ?? null] as const,
   /** Até quando você já viu as reviews de cada amigo (o anel dos rostos no Início). */
   friendSeen: (userId: string) => ['amigos', 'vistos', userId] as const,
+  /** As curtidas nas suas reviews e até quando você já viu (o aviso no Início). */
+  myLikes: (userId: string) => ['amigos', 'curtidas', userId] as const,
 };

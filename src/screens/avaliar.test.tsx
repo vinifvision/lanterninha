@@ -447,3 +447,43 @@ describe('Corrigir só a nota', () => {
     expect(m.close).not.toHaveBeenCalled();
   });
 });
+
+describe('O que acende o anel dos amigos', () => {
+  const editor = (texto: string) => {
+    render(<ReviewEditor filmKey="m1" />);
+    escrever('rt', texto);
+    fireEvent.click(botao('Salvar'));
+    cleanup();
+  };
+
+  it('corrigir a nota pelas estrelas ou pelas perguntas não muda a hora da avaliação', async () => {
+    films.putRated({ ...antigo(), note: 'Oi', nts: 5 });
+    render(<Quiz info={INFO} classic={false} rewatch={null} />);
+    darNota();
+    fireEvent.click(botao('Continuar'));
+    await waitFor(() => expect(m.replace).toHaveBeenCalled());
+    expect(atual()).toMatchObject({ s: 0.5, ts: 1, nts: 5 });
+  });
+
+  it('rever é uma novidade: a hora é a de agora', async () => {
+    films.putRated(antigo());
+    render(<Quiz info={INFO} classic={false} rewatch={antigo()} />);
+    darNota();
+    fireEvent.click(botao('Continuar'));
+    await waitFor(() => expect(m.replace).toHaveBeenCalled());
+    expect(atual().ts).toBeGreaterThan(1);
+  });
+
+  it('escrever a review depois guarda a hora; editar o texto não muda; apagar tira', () => {
+    films.putRated(antigo());
+    editor('Gostei muito');
+    const hora = atual().nts!;
+    expect(hora).toBeGreaterThan(1);
+    expect(atual().ts).toBe(1);
+    atual().nts = 7;
+    editor('Gostei demais');
+    expect(atual()).toMatchObject({ note: 'Gostei demais', nts: 7 });
+    editor('');
+    expect(atual().nts).toBeUndefined();
+  });
+});

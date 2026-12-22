@@ -1,6 +1,6 @@
 // Amigos: pedidos de amizade, a lista de amigos e o botão de adicionar. Abre pelo perfil.
-import { useState } from "react";
 import { FriendRow } from "../components/FriendRow";
+import { useAct } from "../components/hooks";
 import { SentRequest } from "../components/SentRequest";
 import { Button } from "../components/ui/Button";
 import { cloud, useCloud } from "../lib/cloud";
@@ -8,14 +8,7 @@ import { nav } from "../nav";
 
 export function Friends() {
   const { friends } = useCloud();
-  const [busy, setBusy] = useState("");
-  const [err, setErr] = useState("");
-  const act = async (fn: (id: string) => Promise<string>, id: string) => {
-    setBusy(id);
-    const e = await fn(id);
-    setBusy("");
-    setErr(e || "");
-  };
+  const { busy, err, setErr, act } = useAct();
   const empty = !friends.list.length && !friends.outgoing.length;
   return (
     <div className="screen v2diary">

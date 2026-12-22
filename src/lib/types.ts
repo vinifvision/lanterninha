@@ -35,6 +35,8 @@ export interface Film {
   note?: string;
   /** A review tem spoiler */
   sp?: boolean;
+  /** Quando a review foi escrita (só a da última sessão). É o que acende o anel dos amigos se o texto veio depois da nota */
+  nts?: number;
   /** Quem indicou (só na fila) */
   by?: string;
   /** Onde viu: cinema, em casa ou outro lugar */

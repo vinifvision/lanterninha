@@ -59,9 +59,9 @@ export function ShareSheet({ filmKey }: { filmKey: string }) {
   }, [key]);
 
   // A review de quando a tela abriu (ou da última vez que a imagem foi compartilhada): é para ela que o Descartar volta
-  const kept = useRef({ note: film?.note, sp: film?.sp });
+  const kept = useRef({ note: film?.note, sp: film?.sp, nts: film?.nts });
   const [asking, setAsking] = useState(false);
-  const settle = () => { kept.current = { note: film?.note, sp: film?.sp }; };
+  const settle = () => { kept.current = { note: film?.note, sp: film?.sp, nts: film?.nts }; };
   const leave = () => {
     if (film && (film.note !== kept.current.note || film.sp !== kept.current.sp)) setAsking(true);
     else nav.close();
@@ -78,6 +78,7 @@ export function ShareSheet({ filmKey }: { filmKey: string }) {
   const discard = () => {
     film.note = kept.current.note;
     film.sp = kept.current.sp;
+    film.nts = kept.current.nts;
     films.save();
     nav.close();
   };

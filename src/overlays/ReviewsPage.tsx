@@ -18,6 +18,7 @@ import { films, fkey, isRated, pastOf, timesSeen, toInfo, useFilms } from '../li
 import { fd, fmt, notOutYet, pname, STATE } from '../lib/format';
 import { keys } from '../lib/keys';
 import { looksClassic } from '../lib/quiz';
+import { markLikesSeen, markSeen } from '../lib/seen';
 import { sfx } from '../lib/sfx';
 import type { Film, FilmInfo, FriendRating, MovieDetails } from '../lib/types';
 import { nav, useNav } from '../nav';
@@ -114,6 +115,11 @@ export function ReviewsPage({ info: raw, focusId, known, no }: Props) {
     void cloud.reviewLikes(key).then((l) => { if (alive) setLikes(l); });
     return () => { alive = false; };
   }, [key, account.user]);
+
+  // Ler aqui apaga o anel dos amigos que estão na tela e o aviso de curtida da sua review, venha de onde vier
+  useEffect(() => { friends.forEach((r) => void markSeen(me, r)); }, [friends, me]);
+  const mineText = !!rated?.note;
+  useEffect(() => { if (mineText) void markLikesSeen(me, key); }, [mineText, me, key]);
 
   /** Curte ou descurte na hora; se o banco recusar, recarrega do jeito que está lá. */
   const toggleLike = (author: string) => {

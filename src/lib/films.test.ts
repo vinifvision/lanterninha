@@ -354,3 +354,27 @@ describe('Vezes anteriores (Revi)', () => {
     expect(cleanFilm(films.all[0])).toMatchObject({ s: 5, note: 'Nova', n: 2, p: 4, old: [{ s: 4 }] });
   });
 });
+
+describe('hora da review e nota pelo convite', () => {
+  it('guarda a hora da review só quando há texto e a hora é real', () => {
+    const f = { t: 'Aquarius', id: 1, s: 4, c: false, note: 'Oi', nts: 1000 };
+    expect(cleanFilm(f)?.nts).toBe(1000);
+    expect(cleanFilm({ ...f, note: '' })?.nts).toBeUndefined();
+    expect(cleanFilm({ ...f, nts: Date.now() * 2 })?.nts).toBeUndefined();
+  });
+
+  it('rateSeen dá a nota e mantém data, lugar e ingresso', () => {
+    films.replaceAll([{ t: 'Bacurau', id: 2, st: 'seen', c: false, ts: 1, d: '2026-12-01', w: 'cine', tk: { cine: 'São Luiz' } }]);
+    films.rateSeen(films.all[0], 4.5, false);
+    expect(films.all).toHaveLength(1);
+    expect(films.all[0]).toMatchObject({ s: 4.5, d: '2026-12-01', w: 'cine', tk: { cine: 'São Luiz' } });
+    expect(films.all[0].st).toBeUndefined();
+    expect(films.all[0].ts).toBeGreaterThan(1);
+  });
+
+  it('rateSeen não mexe em filme que já tem nota', () => {
+    films.replaceAll([{ t: 'Bacurau', id: 2, s: 3, c: false }]);
+    films.rateSeen(films.all[0], 5, false);
+    expect(films.all[0].s).toBe(3);
+  });
+});

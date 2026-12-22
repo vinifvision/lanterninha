@@ -22,6 +22,7 @@ export type Screen =
   | { k: 'year'; year: string }
   | { k: 'filmGrid'; title: string; em?: string; sub?: string; films: Film[]; group?: 'nota' }
   | { k: 'friends' }
+  | { k: 'notices' }
   | { k: 'guide' }
   | { k: 'quiz'; info: FilmInfo; classic: boolean; rewatch: RatedFilm | null; answers?: number[]; direct?: boolean; help?: boolean; undo?: { replaced: Film | null } }
   | { k: 'details'; info: FilmInfo; key: string; base: number; classic: boolean; rewatch: RatedFilm | null; replaced: Film | null; answers: number[] }

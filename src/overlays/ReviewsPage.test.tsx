@@ -16,6 +16,8 @@ vi.mock('../lib/cloud', () => ({
   cloud: { filmRatings: () => Promise.resolve(m.notas), reviewLikes: () => Promise.resolve(null) },
   useCloud: () => m.conta,
 }));
+const visto = vi.hoisted(() => ({ markSeen: vi.fn(), markLikesSeen: vi.fn() }));
+vi.mock('../lib/seen', () => visto);
 
 const INFO = { id: 1, t: 'Aquarius' };
 const daAna = (extra: object): FriendRating => ({ p: ANA, f: { ...INFO, c: false, s: 5, n: 2, p: 4, note: 'Agora sim', ...extra } }) as unknown as FriendRating;
@@ -25,6 +27,7 @@ const abrir = (known?: FriendRating, no?: number) => render(
 
 beforeEach(() => {
   m.notas = [];
+  vi.clearAllMocks();
   films.replaceAll([]);
   vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
 });
@@ -97,5 +100,22 @@ describe('Quem vem primeiro', () => {
     films.replaceAll([{ ...minha, n: 2, old: [{ s: 4, note: 'Primeira' }] }]);
     abrir(undefined, 0);
     expect(screen.getByRole('button', { name: /Da outra vez/ }).getAttribute('aria-expanded')).toBe('true');
+  });
+});
+
+describe('O que ler aqui apaga', () => {
+  it('o anel do amigo, de qualquer tela que tenha aberto a review', () => {
+    const r = daAna({ ts: 5 });
+    abrir(r);
+    expect(visto.markSeen).toHaveBeenCalledWith('eu', r);
+  });
+
+  it('o aviso de curtida, só se há review minha', () => {
+    abrir();
+    expect(visto.markLikesSeen).not.toHaveBeenCalled();
+    cleanup();
+    films.replaceAll([{ ...INFO, s: 4, c: false, note: 'A minha' }]);
+    abrir();
+    expect(visto.markLikesSeen).toHaveBeenCalledWith('eu', 'm1');
   });
 });

@@ -7,7 +7,7 @@ import { cineSessions, cleanFilm, fhash, films, fkey, isRated } from './films';
 import { pastDate, pname, POSTER_PATH, UUID } from './format';
 import type { CineTag, Film, FilmInfo, FriendRating, Friends, Profile, RatedFilm, Rec, TagStatus, TopItem } from './types';
 import { queryClient } from './query';
-import type { SeenMap } from './avisos';
+import { newsAt, type MyLikes, type SeenMap } from './avisos';
 
 export type SyncState = 'off' | 'busy' | 'ok' | 'err';
 export interface CloudUser { id: string; email: string }
@@ -440,6 +440,7 @@ export const cloud = {
   /** Guarda dados na conta. O Supabase junta com o que já existe (não apaga o resto). */
   saveAccountData(data: Record<string, unknown>) {
     accountMeta = { ...accountMeta, ...data };
+    emit(); // quem mostra algo daqui (a bolinha do sininho) se atualiza na hora
     if (!sb || !user) return;
     void sb.auth.updateUser({ data }).catch(() => undefined);
   },
@@ -575,7 +576,7 @@ export const cloud = {
         .filter((x): x is { p: Profile; f: Film } => !!x.p && x.f?.st === 'want');
     } catch { return []; }
   },
-  /** As avaliações mais recentes dos amigos, da mais nova para a mais antiga. */
+  /** As novidades dos amigos (nota nova ou review escrita depois), da mais nova para a mais antiga. */
   async friendsActivity(limit = 30): Promise<FriendRating[]> {
     if (!sb || !user || !friends.list.length) return [];
     try {
@@ -586,7 +587,7 @@ export const cloud = {
       return (data || [])
         .map((r) => ({ p: friends.list.find((f) => f.id === r.user_id), f: cleanFilm(r.data) }))
         .filter((x): x is FriendRating => !!x.p && isRated(x.f))
-        .sort((a, b) => (b.f.ts || 0) - (a.f.ts || 0))
+        .sort((a, b) => newsAt(b.f) - newsAt(a.f))
         .slice(0, limit);
     } catch { return []; }
   },
@@ -717,6 +718,34 @@ export const cloud = {
         : await sb.from('review_likes').delete().eq('author_id', author).eq('film_key', key).eq('user_id', user.id);
       return !error || (on && error.code === '23505');
     } catch { return false; }
+  },
+
+  /** As últimas curtidas nas suas reviews e até quando você já viu as de cada filme (tabela likes_seen, script supabase-curtidas-vistas.sql).
+   *  Sem a tabela ou sem internet dá erro, e quem pediu fica sem aviso: melhor do que avisar de novo o que já foi visto. */
+  async myLikes(): Promise<MyLikes> {
+    if (!sb || !user) return { likes: [], seen: {} };
+    const [l, s] = await Promise.all([
+      sb.from('review_likes').select('film_key,user_id,created_at').eq('author_id', user.id).order('created_at', { ascending: false }).limit(100),
+      sb.from('likes_seen').select('film_key,seen_until').eq('user_id', user.id),
+    ]);
+    if (l.error || s.error) throw l.error || s.error;
+    const out: MyLikes = { likes: [], seen: {} };
+    (l.data as Record<string, unknown>[]).forEach((r) => {
+      const at = Date.parse(String(r.created_at));
+      if (typeof r.film_key === 'string' && typeof r.user_id === 'string' && Number.isFinite(at)) out.likes.push({ key: r.film_key, by: r.user_id, at });
+    });
+    (s.data as Record<string, unknown>[]).forEach((r) => {
+      const t = Date.parse(String(r.seen_until));
+      if (typeof r.film_key === 'string' && Number.isFinite(t)) out.seen[r.film_key] = t;
+    });
+    return out;
+  },
+  /** Marca até quando você viu as curtidas de cada review sua (chave do filme → data em ms). */
+  async markLikesSeen(seen: SeenMap): Promise<void> {
+    if (!sb || !user) return;
+    const me = user.id;
+    const rows = Object.entries(seen).map(([key, ts]) => ({ user_id: me, film_key: key, seen_until: new Date(ts).toISOString() }));
+    try { await sb.from('likes_seen').upsert(rows); } catch { /* o aviso volta na próxima carga */ }
   },
 
   /** Até quando você já viu as reviews de cada amigo (tabela friend_seen, script supabase-avisos.sql).

@@ -8,7 +8,7 @@ import { Card } from "../components/ui/Card";
 import { PersonLink, TapCard } from "../components/ui/Links";
 import { DiscoverRow } from "../components/DiscoverRow";
 import { useArmed } from "../components/hooks";
-import { AgainIcon, BookmarkIcon, PlayIcon, SendIcon, ShareIcon, StarIcon } from "../components/icons";
+import { AgainIcon, BellIcon, BookmarkIcon, PlayIcon, SendIcon, ShareIcon, StarIcon } from "../components/icons";
 import { MyRating } from "../components/MyRating";
 import { Poster } from "../components/Poster";
 import { useSeen } from "../components/Spoiler";
@@ -18,6 +18,7 @@ import { keys } from "../lib/keys";
 import { refresh } from "../lib/refresh";
 import { saveSession } from "../lib/session";
 import { preloadCard } from "../lib/share";
+import { markSeen } from "../lib/seen";
 import { sfx } from "../lib/sfx";
 import { cloud, useCloud } from "../lib/cloud";
 import { posterColor, setTint } from "../lib/color";
@@ -30,9 +31,6 @@ import "../styles/v2-filme.css";
 
 const EyeIcon = () => (
   <svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
-);
-const BellIcon = () => (
-  <svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z" /><path d="M10 21h4" /></svg>
 );
 
 /** Nota pequena: uma estrela e o número, "★ 4,5". */
@@ -61,6 +59,9 @@ export function FilmPage({ info: raw }: { info: FilmInfo }) {
     enabled: hasFriends,
   });
   const crowd: FriendRating[] | undefined = hasFriends ? crowdQ.data : [];
+  // Amigo que só deu a nota: ela já aparece inteira aqui, então o anel dele apaga. Com review, apaga ao abrir o texto.
+  const uid = account.user?.id ?? "";
+  useEffect(() => { crowdQ.data?.forEach((r) => { if (!r.f.note) void markSeen(uid, r); }); }, [crowdQ.data, uid]);
   const [backdropReady, setBackdropReady] = useState(false);
   const [moreText, setMoreText] = useState(false);
   const [armed, press] = useArmed();

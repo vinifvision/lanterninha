@@ -72,6 +72,9 @@ export const taggedBy = (film: Film | null | undefined, ids: string[] = [], no =
   return past.slice(past.length - no).some((x) => x.w === 'cine') ? [] : ids;
 };
 
+/** Momento real: nem infinito, nem mais de um dia no futuro (o que prenderia o filme no topo da lista). */
+const isMoment = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v > 0 && v <= Date.now() + DAY;
+
 /** Deixa passar só o que está no formato esperado. Tudo que entra no app (aparelho, nuvem, backup) passa por aqui. */
 export function cleanFilm(x: unknown): Film | null {
   const r = x as Record<string, unknown> | null;
@@ -92,10 +95,10 @@ export function cleanFilm(x: unknown): Film | null {
   const d = pastDate(r.d);
   if (d) e.d = d;
   if (typeof r.col === 'string' && /^#[0-9a-f]{6}$/.test(r.col)) e.col = r.col;
-  // Momento real: nem infinito, nem mais de um dia no futuro (o que prenderia o filme no topo da lista).
-  if (typeof r.ts === 'number' && Number.isFinite(r.ts) && r.ts > 0 && r.ts <= Date.now() + DAY) e.ts = Math.round(r.ts);
+  if (isMoment(r.ts)) e.ts = Math.round(r.ts);
   if (typeof r.note === 'string' && r.note.trim()) e.note = r.note.trim().slice(0, 5000);
   if (e.note && r.sp === true) e.sp = true;
+  if (e.note && isMoment(r.nts)) e.nts = Math.round(r.nts);
   if (r.w === 'cine' || r.w === 'casa' || r.w === 'outro') e.w = r.w;
   if (e.w === 'cine' && r.tk && typeof r.tk === 'object') {
     const t = r.tk as Record<string, unknown>, tk: Ticket = {};
@@ -178,7 +181,7 @@ export const films = {
     if (no >= past.length) {
       const back = past[0];
       const { ts, d, w, tk, com, note, sp } = back;
-      Object.assign(film, { s: back.s, ts: ts ?? film.ts, d, w, tk, com, note, sp });
+      Object.assign(film, { s: back.s, ts: ts ?? film.ts, d, w, tk, com, note, sp, nts: undefined });
     }
     past.splice(gone, 1);
     const n = timesSeen(film) - 1;
@@ -220,6 +223,13 @@ export const films = {
     hist.unshift(e);
     films.save();
     return e;
+  },
+
+  /** Dá a nota a um filme marcado só como visto, sem passar pela tela de avaliar. A data, o lugar e o ingresso continuam. */
+  rateSeen(film: Film, s: number, classic: boolean) {
+    if (film.st !== 'seen') return;
+    const { st: _st, by: _by, ...rest } = film;
+    films.putRated({ ...rest, s, c: classic, ts: Date.now() });
   },
 
   /** O amigo confirmou que viu junto: o filme entra como visto no cinema (a nota, se houver, fica como está). */

@@ -21,6 +21,8 @@ vi.mock('../lib/cloud', () => ({
   cloud: { filmRatings: () => Promise.resolve(m.notas), reviewLikes: () => Promise.resolve(m.curtidas), filmStats: () => Promise.resolve(null) },
   useCloud: () => ({ user: { id: 'eu' }, profile: null, friends: { list: m.amigos } }),
 }));
+const visto = vi.hoisted(() => ({ markSeen: vi.fn() }));
+vi.mock('../lib/seen', () => visto);
 
 const INFO = { id: 1, t: 'Aquarius' };
 const TETEUS = amigo(2, 'Teteus'), VANESSA = amigo(3, 'Vanessa'), PEDRO = amigo(4, 'Pedro');
@@ -113,6 +115,15 @@ describe('Reviews dos amigos', () => {
     expect(c.queryByText(/Ver todas/)).toBeNull();
     fireEvent.click(c.getByRole('button', { name: 'Ler a review de Teteus' }));
     expect(nav.state.overlays.slice(-1)[0]).toMatchObject({ k: 'reviews', focusId: TETEUS.id, known: { p: TETEUS } });
+  });
+
+  it('só a nota do amigo já conta como vista; a review, só ao abrir', async () => {
+    visto.markSeen.mockClear();
+    m.notas = [nota(TETEUS, 'Um'), nota(VANESSA)];
+    abrir();
+    await screen.findByText('Teteus');
+    expect(visto.markSeen).toHaveBeenCalledTimes(1);
+    expect(visto.markSeen).toHaveBeenCalledWith('eu', m.notas[1]);
   });
 
   it('com mais de duas, mostra duas e o "Ver todas"', async () => {
