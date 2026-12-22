@@ -2,17 +2,20 @@ import type { ReactNode } from 'react';
 import { fmt } from '../../lib/format';
 import { ReviewIcon } from '../icons';
 import { Poster } from '../Poster';
+import { SeenMark } from '../SeenMark';
 
 interface Props {
   img?: string;
   title: string;
   onClick: () => void;
   /** Linha de baixo, ex.: ano ou direção */
-  sub?: string;
+  sub?: ReactNode;
   /** Nota: aparece "★ 4,5" */
   note?: number | null;
-  /** Texto no lugar da nota, ex.: "Já vi" */
+  /** Texto no lugar da nota, ex.: "Quero ver" */
   label?: string;
+  /** Viu e não deu nota: o ✓ de "Já vi" no lugar da nota */
+  seen?: boolean;
   /** Tem review: o símbolo aparece ao lado da nota */
   review?: boolean;
   /** Algo antes do pôster, ex.: o dia no diário */
@@ -24,8 +27,8 @@ interface Props {
 }
 
 /** Linha de filme: pôster pequeno, nome na serifada e a nota pequena. */
-export function FilmRow({ img, title, onClick, sub, note, label, review, lead, trail, pic }: Props) {
-  const mark = note != null ? `★ ${fmt(note)}` : label;
+export function FilmRow({ img, title, onClick, sub, note, label, seen, review, lead, trail, pic }: Props) {
+  const mark = note != null ? `★ ${fmt(note)}` : seen ? <SeenMark /> : label;
   return (
     <button type="button" className="ui-frow" onClick={onClick}>
       {lead}

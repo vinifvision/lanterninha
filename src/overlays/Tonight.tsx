@@ -2,10 +2,9 @@
 // De onde sortear: sua fila (Quero ver), só os indicados por amigos, ou uma surpresa no seu estilo.
 // Filtro de tempo com um toque, aviso de continuação, "Esse não" (veta da rodada) e Duelo (sorteia 2, você escolhe).
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { Button } from '../components/ui/Button';
 import { ChipRow, Chip } from '../components/ui/Chip';
-import { Overlay } from '../components/Overlay';
+import { Overlay, OverlayPortal } from '../components/Overlay';
 import { Poster } from '../components/Poster';
 import { movieDetails, posterUrl } from '../lib/api';
 import { films, fkey, isRated, useFilms } from '../lib/films';
@@ -260,8 +259,9 @@ export function Tonight({ start }: { start?: 'queue' | 'taste' }) {
         <p className="v2tnveto">{vetoCount === 1 ? '1 filme vetado' : `${vetoCount} filmes vetados`}. <button onClick={clearVetoes}>Limpar</button></p>
       )}
 
-      {/* O popup vai direto no corpo da página, para ficar centralizado por cima de tudo */}
-      {pick && createPortal(
+      {/* O popup vai direto no corpo da página, para ficar centralizado por cima de tudo (e some se o Sorteio for guardado) */}
+      {pick && (
+        <OverlayPortal>
         <div className="tnpop" id="tnpick" role="dialog" aria-label={duel ? 'Duelo de filmes' : `Filme sorteado: ${pick.info.t}`}>
           <div className="v2tncard">
             <button className="v2round v2tnclose" aria-label="Fechar" onClick={() => { setDuel(null); setPhase('idle'); }}>
@@ -313,8 +313,8 @@ export function Tonight({ start }: { start?: 'queue' | 'taste' }) {
               </>
             )}
           </div>
-        </div>,
-        document.body,
+        </div>
+        </OverlayPortal>
       )}
     </Overlay>
   );

@@ -2,11 +2,12 @@
 // É só uma anotação sua: o amigo não recebe aviso e nada muda na conta dele.
 // No cinema quem cuida disso é o ingresso (TicketEditor), que tem confirmação.
 // Fica fechado numa linha discreta; ao tocar, a lista de amigos abre logo embaixo.
+// Não grava sozinha: avisa a tela pelo onChange.
 import { useState } from 'react';
 import { useCloud } from '../lib/cloud';
-import { films } from '../lib/films';
 import { pname } from '../lib/format';
-import type { Film, Profile } from '../lib/types';
+import type { Session, SessionPatch } from '../lib/session';
+import type { Profile } from '../lib/types';
 import { Avatar } from './ui/Avatar';
 
 const first = (p: Profile) => pname(p).split(' ')[0];
@@ -15,18 +16,17 @@ const first = (p: Profile) => pname(p).split(' ')[0];
 export const withNames = (names: string[]) =>
   names.length <= 2 ? names.join(' e ') : `${names[0]} e mais ${names.length - 1}`;
 
-export function WatchedWith({ film }: { film: Film }) {
+export function WatchedWith({ value, onChange }: { value: Session; onChange: (patch: SessionPatch) => void }) {
   const { friends } = useCloud();
   const [open, setOpen] = useState(false);
   if (!friends.list.length) return null;
 
-  const ids = film.com || [];
+  const ids = value.com || [];
   // Só aparece quem ainda é seu amigo
   const picked = friends.list.filter((p) => p.id && ids.includes(p.id));
   const toggle = (id: string) => {
     const next = ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id];
-    film.com = next.length ? next : undefined;
-    films.save();
+    onChange({ com: next.length ? next : undefined });
   };
 
   return (

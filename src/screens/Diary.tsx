@@ -1,15 +1,17 @@
 // Diário: os filmes vistos, mês a mês (o antigo "Meus filmes"). Abre pelo perfil.
+// Filme revisto aparece no dia de cada sessão, com a nota daquela vez. Em "Maior nota", cada filme aparece uma vez só.
 // Tem busca por nome, filtros (ano em que viu, nota, década do filme, só cinema), dá para ordenar por "Mais recentes" (mês a mês)
 // ou "Maior nota" e ver em lista (padrão) ou em grade de pôsteres, que continua separada por mês.
 // A tela "Só vi" do perfil é este mesmo diário, só com os filmes sem nota (seenOnly).
 import { ChipMenu } from '../components/ChipMenu';
+import { AgainIcon } from '../components/icons';
 import { Chip, ChipRow } from '../components/ui/Chip';
 import { FilmRow } from '../components/ui/FilmRow';
 import { PosterCell, PosterGrid } from '../components/ui/PosterGrid';
 import { useCloud } from '../lib/cloud';
-import { fkey, isRated, useFilms } from '../lib/films';
+import { entriesOf, fkey, isRated, useFilms } from '../lib/films';
 import { decade, decadeName, fmt, MONTHS, pname } from '../lib/format';
-import type { Film } from '../lib/types';
+import type { Entry, Film } from '../lib/types';
 import { nav, useKept } from '../nav';
 
 /** Ordem do diário: o visto mais recente primeiro. */
@@ -30,7 +32,8 @@ const MON = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out
 export function Diary({ seenOnly = false }: { seenOnly?: boolean } = {}) {
   const all = useFilms();
   const { friends } = useCloud();
-  const watched = all.filter((h) => h.st !== 'want' && (!seenOnly || !isRated(h))).sort(byDiary);
+  // Sessão antiga sem data (do "Revi" antigo, que só guardava a nota) não tem dia no diário: fica só na página do filme
+  const watched = entriesOf(all).filter((h) => (h.d || !h.past) && (!seenOnly || !isRated(h))).sort(byDiary);
   const years = [...new Set(watched.map((h) => (h.d || '').slice(0, 4)).filter(Boolean))];
   // Notas que existem no diário (da maior para a menor), para o filtro só mostrar o que tem
   const scores = [...new Set(watched.filter(isRated).map((h) => h.s))].sort((a, b) => b - a);
@@ -45,16 +48,20 @@ export function Diary({ seenOnly = false }: { seenOnly?: boolean } = {}) {
   const [grid, setGrid] = useKept('grid', false);
 
   const term = fold(q.trim());
-  const list = watched.filter((h) =>
+  let list = watched.filter((h) =>
     (!year || (h.d || '').startsWith(year)) &&
     (!nota || (nota === 'none' ? !isRated(h) : isRated(h) && String(h.s) === nota)) &&
     (!dec || decade(h.y) === dec) &&
     (!cine || h.w === 'cine') &&
     (!term || fold(h.t).includes(term) || fold(h.o || '').includes(term)));
   const byNote = sort === 'nota';
-  if (byNote) list.sort(byScore);
+  // Em "Maior nota", vale a sessão mais nova de cada filme (a lista já vem da mais nova para a mais antiga)
+  if (byNote) {
+    const once = new Set<string>();
+    list = list.filter((h) => !once.has(fkey(h)) && once.add(fkey(h))).sort(byScore);
+  }
   // "Mais recentes": um bloco por mês. "Maior nota": um bloco só, sem os meses.
-  const groups: { key: string; items: Film[] }[] = [];
+  const groups: { key: string; items: Entry[] }[] = [];
   if (byNote) { if (list.length) groups.push({ key: 'nota', items: list }); } else list.forEach((h) => {
     const k = h.d ? h.d.slice(0, 7) : '';
     const last = groups[groups.length - 1];
@@ -73,7 +80,7 @@ export function Diary({ seenOnly = false }: { seenOnly?: boolean } = {}) {
     .map((id) => friends.list.find((p) => p.id === id))
     .filter(Boolean)
     .map((p) => pname(p).split(' ')[0]);
-  const extra = (h: Film) => {
+  const extra = (h: Entry) => {
     const parts: string[] = [];
     if (h.w === 'cine') {
       const names = firstNames(h.tk?.with);
@@ -82,8 +89,8 @@ export function Diary({ seenOnly = false }: { seenOnly?: boolean } = {}) {
       const names = firstNames(h.com);
       if (names.length) parts.push(`Com ${names.join(', ')}`);
     }
-    if ((h.n || 1) > 1) parts.push('Revi');
-    return parts.join(' — ');
+    if (!h.again) return parts.join(' — ');
+    return <><AgainIcon />{['Revi', ...parts].join(' — ')}</>;
   };
   const empty = !watched.length
     ? seenOnly
@@ -91,12 +98,16 @@ export function Diary({ seenOnly = false }: { seenOnly?: boolean } = {}) {
       : 'Seu diário começa quando você avalia um filme ou marca "Já vi".'
     : term ? 'Nenhum filme com esse nome.' : 'Nenhum filme com esse filtro.';
 
-  const row = (h: Film) => {
+  /** Chave de cada linha: o mesmo filme pode aparecer em mais de um dia. */
+  const rowKey = (h: Entry) => fkey(h) + '|' + (h.no ?? 0);
+  /** Quantos filmes diferentes há no mês. */
+  const nFilms = (items: Entry[]) => new Set(items.map(fkey)).size;
+  const row = (h: Entry) => {
     const x = extra(h);
     return (
       <FilmRow
-        key={fkey(h)} img={h.img} title={h.t} sub={x || undefined} onClick={() => nav.openFilm(h)}
-        note={isRated(h) ? h.s : null} label="Já vi" review={!!h.note}
+        key={rowKey(h)} img={h.img} title={h.t} sub={x || undefined} onClick={() => nav.openFilm(h)}
+        note={isRated(h) ? h.s : null} seen review={!!h.note}
         lead={
           <span className={`v2day${byNote ? ' wide' : ''}`}>
             <b>{h.d ? String(+h.d.slice(8, 10)) : '–'}</b>
@@ -109,15 +120,18 @@ export function Diary({ seenOnly = false }: { seenOnly?: boolean } = {}) {
   // Na grade, o dia fica num selinho em cima do pôster, para continuar com cara de diário.
   // Só os 16 primeiros da tela (contando todos os meses) entram com animação, para não pesar.
   let shown = 0;
-  const cell = (h: Film) => {
+  const cell = (h: Entry) => {
     const i = shown++;
     return (
     <PosterCell
-      key={fkey(h)} img={h.img} title={h.t} index={i} onClick={() => nav.openFilm(h)}
-      note={isRated(h) ? h.s : null} label="Já vi" review={!!h.note}
+      key={rowKey(h)} img={h.img} title={h.t} index={i} onClick={() => nav.openFilm(h)}
+      note={isRated(h) ? h.s : null} seen review={!!h.note}
       badge={h.d && <i className="v2dcday"><b>{+h.d.slice(8, 10)}</b><small>{dayNote(h.d)}</small></i>}
-      extra={h.w === 'cine' && (
-        <svg viewBox="0 0 24 24" aria-label="Cinema"><path d="M4 7h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4z" /></svg>
+      extra={(h.w === 'cine' || h.again) && (
+        <>
+          {h.w === 'cine' && <svg viewBox="0 0 24 24" aria-label="Cinema"><path d="M4 7h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4z" /></svg>}
+          {h.again && <AgainIcon />}
+        </>
       )}
     />
     );
@@ -183,7 +197,7 @@ export function Diary({ seenOnly = false }: { seenOnly?: boolean } = {}) {
         <section key={g.key || 'sem-data'} className="v2month">
           <div className="v2mh">
             <h2>{monthName(g.key)}</h2>
-            <span>{g.items.length} {g.items.length === 1 ? 'filme' : 'filmes'}</span>
+            <span>{nFilms(g.items)} {nFilms(g.items) === 1 ? 'filme' : 'filmes'}</span>
           </div>
           {grid ? <PosterGrid cols={4}>{g.items.map(cell)}</PosterGrid> : g.items.map(row)}
         </section>

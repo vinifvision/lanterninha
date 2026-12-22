@@ -11,7 +11,7 @@ import { cloud, useCloud } from '../lib/cloud';
 import { fkey, isRated, useFilms } from '../lib/films';
 import { decade, decadeName, fmt, pname } from '../lib/format';
 import { keys } from '../lib/keys';
-import type { Film } from '../lib/types';
+import type { Entry, Film } from '../lib/types';
 import { nav, scroller, useKept } from '../nav';
 import { byDiary } from './Diary';
 
@@ -24,11 +24,12 @@ const STEP = 60;
 /** Texto sem acento e em minúsculas, para a busca achar "acao" em "Ação". */
 const fold = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
-/** Abre a review do amigo para um filme. Sem nota, não há review: abre a página do filme. */
-export function openFriendReview(id: string, h: Film) {
+/** Abre a review do amigo para um filme. Sem nota, não há review: abre a página do filme. De uma sessão antiga, ela já vem aberta. */
+export function openFriendReview(id: string, h: Entry) {
   const { friends } = cloud.state;
   const p = friends.list.find((x) => x.id === id);
-  if (p && isRated(h)) nav.open({ k: 'reviews', info: h, focusId: id, known: { p, f: h } });
+  const film = h.film || h;
+  if (p && isRated(film)) nav.open({ k: 'reviews', info: film, focusId: id, known: { p, f: film }, no: h.past ? h.no : undefined });
   else nav.openFilm(h);
 }
 
@@ -109,7 +110,7 @@ export function FriendFilms({ id, only }: { id: string; only?: 'unseen' }) {
     return (
       <PosterCell
         key={fkey(h)} img={h.img} title={h.t} index={i} onClick={() => nav.openFilm(h)}
-        note={isRated(h) ? h.s : null} label="Já vi"
+        note={isRated(h) ? h.s : null} seen
         badge={m && (
           <i className={`v2ffme${same ? ' eq' : ''}`} aria-label={isRated(m) ? `Sua nota: ${fmt(m.s)}` : 'Você viu'}>
             {isRated(m) ? <>Você <b>★ {fmt(m.s)}</b></> : 'Você viu'}

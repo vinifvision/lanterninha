@@ -8,34 +8,27 @@ import { Card } from "../components/ui/Card";
 import { PersonLink, TapCard } from "../components/ui/Links";
 import { DiscoverRow } from "../components/DiscoverRow";
 import { useArmed } from "../components/hooks";
-import { BookmarkIcon, PlayIcon, SendIcon, ShareIcon, StarIcon } from "../components/icons";
+import { AgainIcon, BellIcon, BookmarkIcon, CheckIcon, PlayIcon, SendIcon, ShareIcon, StarIcon } from "../components/icons";
+import { MyRating } from "../components/MyRating";
 import { Poster } from "../components/Poster";
 import { useSeen } from "../components/Spoiler";
-import { Stars } from "../components/Stars";
 import { WhenRow } from "../components/WhenRow";
 import { movieCredits, movieDetails, movieRatings, posterUrl } from "../lib/api";
 import { keys } from "../lib/keys";
 import { refresh } from "../lib/refresh";
+import { saveSession } from "../lib/session";
 import { preloadCard } from "../lib/share";
+import { markSeen } from "../lib/seen";
 import { sfx } from "../lib/sfx";
 import { cloud, useCloud } from "../lib/cloud";
 import { posterColor, setTint } from "../lib/color";
 import { films, fkey, isRated, toInfo, useFilms } from "../lib/films";
-import { compact, duration, fd, fmt, LABELS, nFriends, notOutYet, nVotes, pname } from "../lib/format";
+import { compact, duration, fd, fmt, nFriends, notOutYet, nVotes, pname } from "../lib/format";
 import { looksClassic } from "../lib/quiz";
+import { seenToast } from "../lib/seenToast";
 import type { Film, FilmInfo, FriendRating, MovieDetails } from "../lib/types";
 import { nav } from "../nav";
 import "../styles/v2-filme.css";
-
-const EyeIcon = () => (
-  <svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
-);
-const PenIcon = () => (
-  <svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="M13.5 6.5l4 4" /></svg>
-);
-const BellIcon = () => (
-  <svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z" /><path d="M10 21h4" /></svg>
-);
 
 /** Nota pequena: uma estrela e o número, "★ 4,5". */
 const star = (s: number) => "★ " + fmt(s);
@@ -63,6 +56,9 @@ export function FilmPage({ info: raw }: { info: FilmInfo }) {
     enabled: hasFriends,
   });
   const crowd: FriendRating[] | undefined = hasFriends ? crowdQ.data : [];
+  // Amigo que só deu a nota: ela já aparece inteira aqui, então o anel dele apaga. Com review, apaga ao abrir o texto.
+  const uid = account.user?.id ?? "";
+  useEffect(() => { crowdQ.data?.forEach((r) => { if (!r.f.note) void markSeen(uid, r); }); }, [crowdQ.data, uid]);
   const [backdropReady, setBackdropReady] = useState(false);
   const [moreText, setMoreText] = useState(false);
   const [armed, press] = useArmed();
@@ -110,13 +106,16 @@ export function FilmPage({ info: raw }: { info: FilmInfo }) {
   // Filme que ainda não estreou não pode ser avaliado: o botão vira a data de estreia.
   const soon = details && notOutYet(details.release) ? details.release : "";
   const startQuiz = () => nav.startQuiz(info, { classic });
-  // Corrige a nota sem mexer na data e no ingresso. Quem reviu o filme liga o "Revi" lá nas estrelas.
-  const rateAgain = () => rated && nav.startQuiz(info, { classic: rated.c });
+  // Vi de novo: outra sessão, com o "Revi" já ligado. Para só corrigir a nota, é tocar nas estrelas de "Minha nota".
+  const seenAgain = () => rated && nav.startQuiz(info, { classic: rated.c, rewatch: rated });
   const toggle = (st: "seen" | "want") => {
     sfx.tap();
     if (film?.st === "seen" && !(st === "seen" ? pressSeen() : pressWant())) return;
     if (film && film.st === st) films.remove(film);
-    else films.setStatus(info, st, undefined, true);
+    else {
+      films.setStatus(info, st, undefined, true);
+      if (st === "seen") seenToast.show(info);
+    }
   };
   const remove = () => {
     if (press() && film) {
@@ -198,21 +197,18 @@ export function FilmPage({ info: raw }: { info: FilmInfo }) {
       <Scores id={info.id ?? undefined} />
 
       <div className="fact2">
-        <button className="avaliar" id="arate" disabled={!!soon} onClick={rated ? rateAgain : startQuiz}>
-          {soon ? `Estreia em ${fd(soon)}` : <><StarIcon />{rated ? "Avaliar de novo" : "Avaliar"}</>}
+        <button className={`avaliar${rated ? " again" : ""}`} id="arate" disabled={!!soon} onClick={rated ? seenAgain : startQuiz}>
+          {soon ? `Estreia em ${fd(soon)}` : rated ? <><AgainIcon />Vi de novo</> : <><StarIcon />Avaliar</>}
         </button>
-        <div className="tri">
+        <div className={`tri${rated && !canRec ? " duo" : ""}`}>
           {rated ? (
             <>
-              <button
-                id="rved"
-                onClick={() =>
-                  nav.open(rated.note ? { k: "reviews", info } : { k: "editor", key })
-                }
-              >
-                <PenIcon />
-                {rated.note ? "Sua review" : "Escrever"}
-              </button>
+              {canRec && (
+                <button id="arec" onClick={() => nav.open({ k: "recommend", info })}>
+                  <SendIcon />
+                  Indicar
+                </button>
+              )}
               <button id="shr" onClick={() => nav.open({ k: "share", key })}>
                 <ShareIcon />
                 Compartilhar
@@ -225,7 +221,7 @@ export function FilmPage({ info: raw }: { info: FilmInfo }) {
                 {wantArmed ? "Trocar mesmo?" : "Quero ver"}
               </button>
               <button id="aseen" aria-pressed={film?.st === "seen"} disabled={!!soon && film?.st !== "seen"} onClick={() => toggle("seen")}>
-                <EyeIcon />
+                <CheckIcon />
                 {seenArmed ? "Tirar mesmo?" : "Já vi"}
               </button>
             </>
@@ -235,42 +231,10 @@ export function FilmPage({ info: raw }: { info: FilmInfo }) {
         {film?.st === "want" && film.by && <p className="byline2">Indicado por <PersonLink id={account.friends.list.find((p) => pname(p) === film.by)?.id}>{film.by}</PersonLink></p>}
       </div>
 
-      {rated && (
-        <div className="mybox mine2">
-          <div className="myhead">
-            <h3>Minha nota</h3>
-            <button id="medit" onClick={() => nav.open({ k: "filmEdit", key })}>
-              Editar
-            </button>
-          </div>
-          <div className="rate">
-            <b>{fmt(rated.s)}</b>
-            <div>
-              <Stars value={rated.s} anim />
-              <span>{LABELS[rated.s]}</span>
-            </div>
-          </div>
-          <MyChips film={rated} />
-          {rated.w === "cine" && (
-            <button className="tkmini" id="tkb" onClick={() => nav.open({ k: "ticket", key })}>
-              <span>Ingresso</span>
-              <b>{rated.tk?.cine || "Visto no cinema"}</b>
-              <i>›</i>
-            </button>
-          )}
-          {canRec && (
-            <div className="rowb">
-              <button id="arec" onClick={() => nav.open({ k: "recommend", info })}>
-                <SendIcon />
-                Indicar
-              </button>
-            </div>
-          )}
-        </div>
-      )}
+      {rated && <MyRating film={rated} />}
       {!rated && film?.st === "seen" && (
         <div className="mybox mine2">
-          <WhenRow film={film} />
+          <WhenRow value={film} onChange={(patch) => saveSession(film, patch)} />
           {canRec && (
             <div className="rowb">
               <button id="arec" onClick={() => nav.open({ k: "recommend", info })}>
@@ -351,24 +315,6 @@ export function FilmPage({ info: raw }: { info: FilmInfo }) {
           </button>
         </div>
       )}
-    </div>
-  );
-}
-
-/** Etiquetas da minha nota: clássico, onde vi, reassistido, data. */
-function MyChips({ film }: { film: Film }) {
-  const chips = [
-    film.c ? "Clássico" : "",
-    film.w === "cine" ? "No cinema" : film.w === "casa" ? "Em casa" : "",
-    (film.n || 0) > 1 ? `↻ ${film.n}ª vez${film.p ? " (antes ★ " + fmt(film.p) + ")" : ""}` : "",
-    film.d ? "Visto em " + fd(film.d) : "",
-  ].filter(Boolean);
-  if (!chips.length) return null;
-  return (
-    <div className="chips">
-      {chips.map((c) => (
-        <span key={c}>{c}</span>
-      ))}
     </div>
   );
 }
@@ -462,35 +408,36 @@ function Galera({ crowd, info, filmKey, mine }: { crowd: FriendRating[]; info: F
   );
 }
 
-/** O que a galera disse: até dois trechos de review e o atalho para a tela de Reviews. */
+/** Reviews dos amigos: até dois trechos de review, com o nome do amigo, e o atalho para ver todas quando há mais. */
 function Disse({ crowd, info }: { crowd: FriendRating[]; info: FilmInfo }) {
   const withText = crowd.filter((r) => r.f.note);
   const seen = useSeen(fkey(info));
   if (!withText.length) return null;
   return (
-    <section className="disse" aria-label="O que os amigos disseram">
+    <section className="disse" aria-label="Reviews dos amigos">
       <div className="dh">
-        <h2>O que a galera disse</h2>
-        <button id="crall" onClick={() => nav.open({ k: "reviews", info })}>
-          {withText.length === 1 ? "Ver a review" : `Ver as ${withText.length} reviews`}
-        </button>
+        <h2>Reviews</h2>
+        {withText.length > 2 && (
+          <button id="crall" onClick={() => nav.open({ k: "reviews", info })}>
+            Ver todas ({withText.length})<span aria-hidden="true"> ›</span>
+          </button>
+        )}
       </div>
-      <div className="dsays">
-        {withText.slice(0, 2).map((r) => (
-          <TapCard
-            className="dsay"
-            key={r.p.id}
-            label={`Ler a review de ${pname(r.p)}`}
-            onClick={() => nav.open({ k: "reviews", info, focusId: r.p.id })}
-          >
-            <span className="who">
-              <PersonLink id={r.p.id} label={`Perfil de ${pname(r.p)}`} className="lnpic"><Avatar p={r.p} /></PersonLink>
-              <span>{star(r.f.s)}</span>
-            </span>
-            {r.f.sp && !seen ? <p className="spq">Review com spoiler. Toque para ler</p> : <p>“{r.f.note}”</p>}
-          </TapCard>
-        ))}
-      </div>
+      {withText.slice(0, 2).map((r) => (
+        <TapCard
+          className="dsay"
+          key={r.p.id}
+          label={`Ler a review de ${pname(r.p)}`}
+          onClick={() => nav.open({ k: "reviews", info, focusId: r.p.id, known: r })}
+        >
+          <span className="who">
+            <PersonLink id={r.p.id} label={`Perfil de ${pname(r.p)}`} className="lnpic"><Avatar p={r.p} /></PersonLink>
+            <b><PersonLink id={r.p.id}>{pname(r.p)}</PersonLink></b>
+            <span>{star(r.f.s)}</span>
+          </span>
+          {r.f.sp && !seen ? <p className="spq">Review com spoiler. Toque para ler</p> : <p>{r.f.note}</p>}
+        </TapCard>
+      ))}
     </section>
   );
 }

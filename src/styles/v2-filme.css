@@ -183,6 +183,10 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
 }
+/* Sem amigos, não há "Indicar": sobram dois */
+.tri.duo {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
 .tri > button,
 .tri > a {
   height: 64px;
@@ -313,8 +317,7 @@
   justify-content: space-between;
   gap: 12px;
 }
-.galera h2,
-.disse h2 {
+.galera h2 {
   margin: 0;
   font-size: 17px;
   font-weight: 600;
@@ -402,7 +405,247 @@
   color: var(--gold);
 }
 
-/* --- O que a galera disse --- */
+.fact2 .avaliar.again svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* --- Minha nota: a sua avaliação inteira num cartão (MyRating) --- */
+.mr {
+  margin-top: 18px;
+  padding: 20px 18px 18px;
+  border-radius: 22px;
+  background: linear-gradient(165deg, #2a2016, var(--card) 62%);
+  box-shadow: inset 0 0 0 1px rgba(242, 201, 127, 0.16);
+  overflow: hidden;
+}
+.mr button {
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  transition: transform 0.15s;
+}
+.mr button:active {
+  transform: scale(0.98);
+}
+.mr svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.mrtop {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.mr .mrnote {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  background: none;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  color: var(--gold);
+}
+.mrnote b {
+  font: 400 60px/0.9 var(--serif);
+}
+.mrnote em {
+  display: block;
+  margin-top: 5px;
+  font-style: normal;
+  font-size: 15px;
+  font-weight: 600;
+}
+.mrnote .stars {
+  justify-content: flex-start;
+  gap: 4px;
+  margin: 0;
+}
+.mrnote .star,
+.mrnote .star svg {
+  width: 24px;
+  height: 24px;
+  stroke: none;
+}
+.mr .mredit {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  background: rgba(244, 238, 227, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.mredit svg,
+.mradd svg {
+  width: 18px;
+  height: 18px;
+}
+.mr .mrtxt {
+  display: block;
+  width: 100%;
+  margin-top: 16px;
+  padding: 0;
+  background: none;
+}
+.mrtxt span {
+  font: 400 21px/1.34 var(--serif);
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.mr .mradd {
+  width: 100%;
+  min-height: 46px;
+  margin-top: 16px;
+  padding: 0 14px;
+  border-radius: 15px;
+  background: rgba(244, 238, 227, 0.06);
+  color: #cfc7ba;
+  font-size: 14px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+/* Etiquetas (data e lugar) e quem curtiu */
+.mrfoot {
+  margin-top: 16px;
+  display: flex;
+  flex-wrap: wrap; /* nome de cinema comprido: as curtidas descem */
+  align-items: center;
+  gap: 8px;
+}
+.mrfoot:empty {
+  display: none;
+}
+.mr .mrchip {
+  position: relative;
+  min-width: 0;
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 16px;
+  background: rgba(244, 238, 227, 0.07);
+  color: #cfc7ba;
+  font-size: 13px;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+/* Área de toque maior que a etiqueta */
+.mrchip::after {
+  content: "";
+  position: absolute;
+  inset: -7px -3px;
+}
+#tkb.mrchip {
+  max-width: 210px;
+}
+@media (max-width: 350px) {
+  .mr .mrnote {
+    gap: 12px;
+  }
+  .mrnote b {
+    font-size: 48px;
+  }
+  .mrnote .stars {
+    gap: 2px;
+  }
+  .mrnote .star,
+  .mrnote .star svg {
+    width: 20px;
+    height: 20px;
+  }
+}
+.mrchip span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mrchip svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--muted);
+}
+.mrlikes {
+  flex: none;
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  color: var(--gold);
+}
+.mrlikes svg {
+  width: 16px;
+  height: 16px;
+  margin-right: 7px;
+  fill: currentColor;
+  stroke: none;
+}
+.mrlikes .av {
+  width: 24px;
+  height: 24px;
+  font-size: 10px;
+  font-weight: 600;
+  box-shadow: 0 0 0 2px #17141a;
+}
+.mrlikes .ln + .ln {
+  margin-left: -7px;
+}
+.mrlikes small {
+  margin-left: 5px;
+  font-size: 12px;
+}
+/* As outras vezes, no rodapé do cartão */
+.mr .rvolds {
+  margin: 16px -18px -18px;
+  padding: 2px 18px;
+}
+.mr .rvoldh {
+  min-height: 46px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.mr .rvoldb .txt {
+  margin: 0;
+  font: 400 18px/1.34 var(--serif);
+  color: #cfc7ba;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.rvoldf {
+  margin: 0;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.rvoldf small {
+  font-size: 13px;
+  color: var(--muted);
+}
+.mr .rvoldf button {
+  min-height: 44px;
+  padding: 0 0 0 16px;
+  background: none;
+  color: var(--gold);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* --- Reviews dos amigos --- */
 .disse {
   margin-top: 28px;
 }
@@ -410,48 +653,44 @@
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 10px;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.disse h2 {
+  margin: 0;
+  font: 400 24px/1.2 var(--serif);
 }
 .disse .dh button {
   min-height: 36px;
   padding: 0;
   border: 0;
   background: none;
-  color: var(--gold);
+  color: var(--muted);
   font:
-    500 13px Inter,
+    400 13px Inter,
     sans-serif;
 }
-.dsays {
-  margin-top: 12px;
-  display: flex;
-  gap: 10px;
-}
 .dsay {
-  flex: 1;
-  min-width: 0;
-  padding: 14px;
-  border: 0;
+  padding: 14px 16px;
   border-radius: 18px;
   background: var(--card);
-  color: var(--text);
-  text-align: left;
-  font: inherit;
-  display: block;
   transition: transform 0.15s;
 }
+.dsay + .dsay {
+  margin-top: 10px;
+}
 .dsay:active {
-  transform: scale(0.97);
+  transform: scale(0.98);
 }
 .dsay .who {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
 }
 .dsay .av {
-  width: 24px;
-  height: 24px;
-  font-size: 10px;
+  width: 32px;
+  height: 32px;
+  font-size: 13px;
   font-weight: 600;
 }
 .dsay .av img {
@@ -460,21 +699,30 @@
   border-radius: 50%;
   object-fit: cover;
 }
-.dsay .who > span {
+.dsay .who b {
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dsay .who > span:last-child {
+  flex: none;
+  margin-left: auto;
   font-size: 13px;
   font-weight: 500;
   color: var(--gold);
 }
 .dsay p {
-  margin: 10px 0 0;
-  font: italic 400 17px/1.2 var(--serif);
-  color: #ece4d6;
+  margin: 8px 0 0;
+  font: 400 18px/1.3 var(--serif);
   display: -webkit-box;
-  -webkit-line-clamp: 4;
+  -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+  overflow-wrap: anywhere;
 }
-
 /* --- Cartão de Elenco e equipe --- */
 /* .ui-card.ecard: precisa vencer o display: block do Cartão (ui.css carrega depois) */
 .ui-card.ecard {
@@ -563,6 +811,7 @@
   font: 400 22px/1.05 var(--serif);
 }
 .rv2 {
+  scroll-margin-top: 84px; /* não para embaixo do cabeçalho preso */
   margin-top: 12px;
   padding: 18px 16px;
   border-radius: 22px;
@@ -581,8 +830,10 @@
   background: linear-gradient(160deg, #221d16, var(--card) 70%);
   box-shadow: inset 0 0 0 1px rgba(242, 201, 127, 0.2);
 }
+/* A review que a pessoa abriu (de um amigo): vem primeiro, com a borda dourada */
 .rv2.foco {
-  box-shadow: inset 0 0 0 1px rgba(244, 238, 227, 0.25);
+  margin-top: 20px;
+  box-shadow: inset 0 0 0 1px rgba(242, 201, 127, 0.2);
 }
 .rv2 .who {
   display: flex;
@@ -685,6 +936,92 @@
 .rv2sec span {
   font-size: 13px;
   color: var(--muted);
+}
+
+/* Quem reviu: símbolo ao lado da data */
+.rvagain {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 8px;
+}
+.rvagain svg,
+.rvoldh svg {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* "Da outra vez": as sessões antigas, recolhidas. Abre suave até a altura do texto. */
+.rvolds {
+  margin-top: 14px;
+  border-top: 1px solid rgba(244, 238, 227, 0.08);
+  padding-top: 4px;
+}
+.rvoldh {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font:
+    400 13px Inter,
+    sans-serif;
+  text-align: left;
+}
+.rvoldh span {
+  flex: 1;
+  min-width: 0;
+}
+.rvoldh i {
+  font-style: normal;
+  font-weight: 500;
+  color: var(--gold);
+}
+.rvoldh svg {
+  width: 14px;
+  height: 14px;
+  transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.rvold.open > .rvoldh .rvarrow {
+  transform: rotate(180deg);
+}
+.rvoldb {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    grid-template-rows 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 0.25s,
+    visibility 0.35s;
+}
+.rvold.open > .rvoldb {
+  grid-template-rows: 1fr;
+  visibility: visible;
+  opacity: 1;
+}
+.rvoldb > div {
+  min-height: 0;
+  overflow: hidden;
+}
+.rv2 .rvoldb .txt {
+  margin: 2px 0 10px;
+  font-size: 17px;
+  color: #cfc7ba;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rvoldb,
+  .rvoldh svg {
+    transition: none;
+  }
 }
 
 /* Review longa: corta em ~7 linhas com fade e abre suave no "Ler mais" */

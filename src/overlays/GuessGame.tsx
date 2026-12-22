@@ -50,6 +50,7 @@ export function GuessGame({ friend, films: pool }: { friend: Profile; films: Rat
       setTotal((t) => t + pts);
       // A página do amigo tira esse filme do jogo: avisa a central que os palpites mudaram
       void queryClient.invalidateQueries({ queryKey: keys.guessed(friend.id!) });
+      void queryClient.invalidateQueries({ queryKey: keys.guessPicks }); // e o Início escolhe outro filme
     }
     setAnswer({ pts, saved });
   };

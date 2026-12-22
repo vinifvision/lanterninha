@@ -59,9 +59,6 @@ export function RateHome() {
     <div className="screen rh2">
       <div className="rh2top">
         <h1>O que você viu?</h1>
-        <button type="button" className="x2" aria-label="Fechar" onClick={() => nav.tab('home')}>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
-        </button>
       </div>
       <div className="rh2find">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>

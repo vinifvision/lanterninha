@@ -78,7 +78,7 @@ Em volta disso, o app virou um espaço para um grupo de amigos acompanhar o que 
 - **Back-end:** Supabase (Auth, Postgres, RLS) e funções serverless na Vercel
 - **Mobile:** Capacitor (Android)
 - **Dados de filmes:** API do TMDB e disponibilidade em streaming via JustWatch
-- **Testes:** Vitest nas regras de negócio (`src/lib`), rodando no GitHub Actions
+- **Testes:** Vitest nas regras de negócio e nas telas, e Playwright de ponta a ponta num Chrome de verdade, os dois no GitHub Actions
 
 ## Como rodar
 
@@ -94,6 +94,7 @@ A busca de filmes usa as funções do site publicado, então o projeto roda sem 
 | `npm run dev` | Ambiente de desenvolvimento |
 | `npm run typecheck` | Confere os tipos do TypeScript |
 | `npm test` | Roda os testes (Vitest) |
+| `npm run test:e2e` | Monta o app e testa de ponta a ponta no Chrome (Playwright) |
 | `npm run build` | Checa os tipos e gera a versão final em `dist` |
 | `npm run android` | Gera o build e abre o projeto Android no Android Studio |
 
@@ -121,7 +122,8 @@ src/
   overlays/   Telas que abrem por cima (reviews, configurações, palpite…)
   nav.ts      Navegação entre abas, telas e sobreposições
   styles/     Estilos
-tests/        Testes de ponta a ponta (em atualização para o visual novo)
+tests/        Testes de ponta a ponta (`e2e/`) e o Supabase falso que eles usam (`mock.js`)
+docs/fluxos/  Como cada fluxo funciona (ex.: avaliar.md)
 supabase-*.sql  Tabelas e regras do banco (RLS)
 ```
 
@@ -130,7 +132,7 @@ supabase-*.sql  Tabelas e regras do banco (RLS)
 - Visual com peças padronizadas em todas as telas (design system)
 - Busca completa, com filtros de ano, gênero, país e duração
 - Dados das telas carregados de um jeito só (React Query)
-- Banco versionado em `supabase/migrations`, APK no GitHub Releases e teste de ponta a ponta no CI
+- Banco versionado em `supabase/migrations` e APK no GitHub Releases
 
 ## Autor
 

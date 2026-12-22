@@ -5,12 +5,14 @@ import { Button } from "../components/ui/Button";
 import { Banner } from "../components/Banner";
 import { useAsync } from "../components/hooks";
 import { ReviewIcon } from "../components/icons";
+import { SeenMark } from "../components/SeenMark";
 import { Poster } from "../components/Poster";
 import { Since } from "../components/Since";
 import { movieDetails } from "../lib/api";
 import { TopFour } from "../components/TopFour";
 import { cleanProfile, cloud, useCloud } from "../lib/cloud";
-import { fkey, isRated, useFilms } from "../lib/films";
+import { entriesOf, fkey, isRated, useFilms } from "../lib/films";
+import { filmsOfYear } from "../lib/stats";
 import { byDiary } from "./Diary";
 import { withReview } from "./MyReviews";
 import { seenOnly } from "./JustSeen";
@@ -205,11 +207,11 @@ function Account() {
   // Todos os assistidos: os avaliados e os marcados como "Já vi" sem nota
   const watched = all.filter((h) => h.st !== "want");
   const year = String(new Date().getFullYear());
-  const thisYear = watched.filter((h) => (h.d || "").startsWith(year));
+  const thisYear = filmsOfYear(all, year);
   const recent = watched.filter((h) => h.d || h.ts).sort(byDiary).slice(0, 4);
   const name =
     pr.display_name || (pr.username ? "@" + pr.username : "Minha conta");
-  const reviews = withReview(all).length;
+  const reviews = withReview(entriesOf(all)).length;
   const justSeen = seenOnly(all).length;
   const { friends } = account;
 
@@ -276,7 +278,7 @@ function Account() {
             {recent.map((h) => (
               <button key={fkey(h)} onClick={() => nav.openFilm(h)}>
                 <span className="v2rpos"><Poster img={h.img} title={h.t} /></span>
-                <small>{isRated(h) ? "★ " + fmt(h.s) : "Já vi"}{h.note && <ReviewIcon />}</small>
+                <small>{isRated(h) ? "★ " + fmt(h.s) : <SeenMark />}{h.note && <ReviewIcon />}</small>
               </button>
             ))}
           </div>

@@ -17,6 +17,15 @@ export function sinceText(iso?: string): string {
   return `No Lanterninha desde ${MONTHS[d.getMonth()].toLowerCase()} de ${d.getFullYear()}`;
 }
 
+/** AAAA-MM-DD → "março de 2024" */
+export const monthYear = (iso: string) => `${MONTHS[+iso.slice(5, 7) - 1].toLowerCase()} de ${iso.slice(0, 4)}`;
+
+/** AAAA-MM-DD → "11 dez", com o ano quando não é o atual: "14 mar 2024" */
+export const dayMonth = (iso: string) => {
+  const y = iso.slice(0, 4);
+  return `${+iso.slice(8, 10)} ${MONTHS[+iso.slice(5, 7) - 1].slice(0, 3).toLowerCase()}${y === today().slice(0, 4) ? '' : ` ${y}`}`;
+};
+
 export const pad = (n: number) => String(n).padStart(2, '0');
 /** Nota com vírgula, do jeito brasileiro: 4,5 */
 export const fmt = (n: number) => String(n).replace('.', ',');
@@ -45,6 +54,16 @@ export const decadeName = (d: string) => (+d < 2000 ? `Anos ${d.slice(2)}` : `An
 /** AAAA-MM-DD → DD/MM/AAAA */
 export const fd = (iso?: string) => (iso ? iso.split('-').reverse().join('/') : '');
 export const nFriends = (n: number) => `${n} ${n === 1 ? 'amigo' : 'amigos'}`;
+/** Há quanto tempo, curto: "agora", "12 min", "5 h", "3 dias", "2 sem." */
+export function sinceShort(at: number, now = Date.now()): string {
+  const min = Math.floor((now - at) / 60000), h = Math.floor(min / 60), d = Math.floor(h / 24);
+  if (min < 1) return 'agora';
+  if (h < 1) return `${min} min`;
+  if (d < 1) return `${h} h`;
+  if (d < 7) return d === 1 ? '1 dia' : `${d} dias`;
+  return `${Math.floor(d / 7)} sem.`;
+}
+
 export const pname = (p?: Pick<Profile, 'display_name' | 'username'> | null) =>
   p ? p.display_name || (p.username ? '@' + p.username : 'Alguém') : 'Alguém';
 export const duration = (min: number) =>

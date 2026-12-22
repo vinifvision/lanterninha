@@ -1,20 +1,32 @@
 // Campos do ingresso: o cinema (o app lembra o último usado) e os amigos que foram junto. Tudo opcional.
+// Não grava sozinha: avisa a tela pelo onChange (os convites saem quando a tela grava, em saveSession).
 import { useState } from 'react';
 import { nearbyCinemas, type Cinema } from '../lib/api';
-import { cloud, useCloud } from '../lib/cloud';
-import { films, fkey, useFilms } from '../lib/films';
+import { useCloud } from '../lib/cloud';
+import { fkey, taggedBy, useFilms } from '../lib/films';
 import { pname } from '../lib/format';
+import type { Session, SessionPatch } from '../lib/session';
 import type { Film } from '../lib/types';
 import { Avatar } from './ui/Avatar';
 
 const LAST = 'lantCine';
 export const lastCinema = () => { try { return localStorage.getItem(LAST) || ''; } catch { return ''; } };
 
-export function TicketEditor({ film }: { film: Film }) {
+interface Props {
+  /** Chave do filme (fkey), para mostrar quem confirmou ou marcou você */
+  filmKey: string;
+  value: Session;
+  /** Número da sessão (sessionAt). Sem ele, é a última */
+  no?: number;
+  onChange: (patch: SessionPatch) => void;
+}
+
+export function TicketEditor({ filmKey: key, value, no, onChange }: Props) {
   const all = useFilms();
   const { friends, sent, withMe } = useCloud();
-  const key = fkey(film);
-  const tk = film.tk || {};
+  const tk = value.tk || {};
+  // Quem marcou você nesta ida ao cinema
+  const tagged = taggedBy(all.find((h) => fkey(h) === key), withMe[key], no);
   // Cinemas já usados em outros ingressos, para sugerir enquanto digita
   const known = [...new Set(all.map((h) => h.tk?.cine).filter((c): c is string => !!c))].slice(0, 20);
 
@@ -22,8 +34,7 @@ export function TicketEditor({ film }: { film: Film }) {
     const next = { ...tk, ...patch };
     if (!next.cine) delete next.cine;
     if (!next.with?.length) delete next.with;
-    film.tk = next.cine || next.with ? next : undefined;
-    films.save();
+    onChange({ tk: next.cine || next.with ? next : undefined });
   };
   const setCine = (v: string) => {
     update({ cine: v.slice(0, 60) || undefined });
@@ -32,7 +43,6 @@ export function TicketEditor({ film }: { film: Film }) {
   const toggle = (id: string) => {
     const w = tk.with || [];
     update({ with: w.includes(id) ? w.filter((x) => x !== id) : [...w, id] });
-    cloud.syncTags();
   };
 
   return (
@@ -46,10 +56,10 @@ export function TicketEditor({ film }: { film: Film }) {
           <span className="lbl">Quem foi junto <em className="lblhint">(a pessoa confirma)</em></span>
           <div className="tkfr">
             {friends.list.map((p) => (
-              <button key={p.id} type="button" className={(tk.with || []).includes(p.id!) || withMe[key]?.includes(p.id!) ? 'on' : ''} data-f={p.id}
-                disabled={withMe[key]?.includes(p.id!)} onClick={() => toggle(p.id!)}>
+              <button key={p.id} type="button" className={(tk.with || []).includes(p.id!) || tagged.includes(p.id!) ? 'on' : ''} data-f={p.id}
+                disabled={tagged.includes(p.id!)} onClick={() => toggle(p.id!)}>
                 <Avatar p={p} /><span>{pname(p)}</span>
-                <TagState s={withMe[key]?.includes(p.id!) ? 'tagged' : (tk.with || []).includes(p.id!) ? sent[key]?.[p.id!] : undefined} />
+                <TagState s={tagged.includes(p.id!) ? 'tagged' : (tk.with || []).includes(p.id!) ? sent[key]?.[p.id!] : undefined} />
               </button>
             ))}
           </div>

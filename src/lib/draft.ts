@@ -1,6 +1,11 @@
-// Rascunho das reviews: o que a pessoa está escrevendo fica guardado no aparelho até ela salvar ou descartar.
+// Rascunhos: o que a pessoa está escrevendo ou ajeitando fica guardado no aparelho até ela salvar ou descartar.
 // Assim nada se perde se o app fechar no meio. Só fica no aparelho: não vai para a nuvem nem aparece para os amigos.
+// Dois tipos: o texto das reviews (drafts) e as mudanças do Editar do filme ainda sem "Pronto" (editDrafts).
+import type { Session } from './session';
+import type { Where } from './types';
+
 const KEY = 'lantRascunhos';
+const EDITS = 'lantEdicoes';
 /** Guarda só os últimos, para não encher o aparelho. */
 const MAX = 20;
 
@@ -23,15 +28,65 @@ function store(list: Draft[]) {
 }
 
 export const drafts = {
-  /** O rascunho de um filme (a chave é a do fkey), se houver. */
+  /** O rascunho de um filme (a chave é a do draftKey, em lib/films), se houver. */
   get(key: string): Draft | null { return load().find((d) => d.key === key) || null; },
   clear(key: string) { store(load().filter((d) => d.key !== key)); },
+  /** Filme apagado: somem os rascunhos de todas as vezes em que ele foi visto. */
+  clearFilm(key: string) { store(load().filter((d) => d.key !== key && !d.key.startsWith(key + '#'))); },
   /** Sair da conta: os rascunhos não podem aparecer para outra pessoa no mesmo aparelho. */
-  clearAll() { store([]); },
+  clearAll() { store([]); try { localStorage.removeItem(EDITS); } catch { /* ok */ } },
   /** Guarda o texto se ele for diferente da review já salva. Se ficou igual, não há o que guardar. */
   keep(key: string, note: string, sp: boolean, saved: { note?: string; sp?: boolean }) {
     const rest = load().filter((d) => d.key !== key);
     const same = note.trim() === (saved.note || '') && (!note.trim() || sp === !!saved.sp);
     store(same ? rest : [{ key, note, sp }, ...rest]);
   },
+};
+
+// ---------- Editar do filme: data, lugar, ingresso e com quem, enquanto a pessoa não toca em "Pronto"
+
+export interface EditDraft { key: string; s: Session }
+
+const WHERE: Where[] = ['cine', 'casa', 'outro'];
+const ids = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string').slice(0, 50) : []);
+
+/** Confere o que veio do aparelho: só passa o que tem o formato certo. */
+function cleanSession(v: unknown): Session {
+  const r = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>;
+  const s: Session = {};
+  if (WHERE.includes(r.w as Where)) s.w = r.w as Where;
+  if (typeof r.d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.d)) s.d = r.d;
+  const tk = (r.tk && typeof r.tk === 'object' ? r.tk : null) as Record<string, unknown> | null;
+  if (tk) {
+    const t: NonNullable<Session['tk']> = {};
+    if (typeof tk.cine === 'string' && tk.cine.trim()) t.cine = tk.cine.slice(0, 60);
+    const w = ids(tk.with);
+    if (w.length) t.with = w;
+    if (t.cine || t.with) s.tk = t;
+  }
+  const com = ids(r.com);
+  if (com.length) s.com = com;
+  return s;
+}
+function loadEdits(): EditDraft[] {
+  try {
+    const raw = JSON.parse(localStorage.getItem(EDITS) || '[]') as unknown;
+    if (!Array.isArray(raw)) return [];
+    return (raw as ({ key?: unknown; s?: unknown } | null)[])
+      .filter((d): d is { key: string; s: unknown } => !!d && typeof d.key === 'string')
+      .map((d) => ({ key: d.key, s: cleanSession(d.s) }));
+  } catch { return []; }
+}
+function storeEdits(list: EditDraft[]) {
+  try {
+    if (list.length) localStorage.setItem(EDITS, JSON.stringify(list.slice(0, MAX)));
+    else localStorage.removeItem(EDITS);
+  } catch { /* sem espaço ou modo privado: segue sem rascunho */ }
+}
+
+export const editDrafts = {
+  get(key: string): Session | null { return loadEdits().find((d) => d.key === key)?.s || null; },
+  keep(key: string, s: Session) { storeEdits([{ key, s: cleanSession(s) }, ...loadEdits().filter((d) => d.key !== key)]); },
+  clear(key: string) { storeEdits(loadEdits().filter((d) => d.key !== key)); },
+  clearFilm(key: string) { storeEdits(loadEdits().filter((d) => d.key !== key && !d.key.startsWith(key + '#'))); },
 };

@@ -3,9 +3,9 @@
 import { useEffect, useState } from 'react';
 import { cloud } from './cloud';
 import { movieCredits, movieDetails, movieRatings } from './api';
-import { isRated } from './films';
+import { entriesOf, fkey, isRated } from './films';
 import { decade, decadeName } from './format';
-import type { Film, RatedFilm } from './types';
+import type { Entry, Film, RatedFilm } from './types';
 
 /** O que interessa de cada filme no TMDB, em formato curto para caber no aparelho. */
 interface Facts {
@@ -96,13 +96,23 @@ function pick(ids: number[]) {
 /** Anos em que a pessoa tem algum filme no diário, do mais novo para o mais velho. */
 export function diaryYears(films: Film[]): string[] {
   const ys = new Set<string>();
-  films.forEach((h) => h.st !== 'want' && /^\d{4}/.test(h.d || '') && ys.add(h.d!.slice(0, 4)));
+  entriesOf(films).forEach((h) => /^\d{4}/.test(h.d || '') && ys.add(h.d!.slice(0, 4)));
   return [...ys].sort((a, b) => b.localeCompare(a));
 }
 
-/** Os filmes vistos num ano (com nota e "Já vi"). */
-export const filmsOfYear = (films: Film[], year: string) =>
-  films.filter((h) => h.st !== 'want' && (h.d || '').startsWith(year));
+/** Todas as sessões de um ano. Filme revisto no mesmo ano aparece uma vez para cada sessão. */
+export const entriesOfYear = (films: Film[], year: string): Entry[] =>
+  entriesOf(films).filter((h) => (h.d || '').startsWith(year));
+
+/** Os filmes vistos num ano (com nota e "Já vi"), um de cada: quem foi revisto entra com a última sessão daquele ano. */
+export function filmsOfYear(films: Film[], year: string): Entry[] {
+  const last = new Map<string, Entry>();
+  entriesOfYear(films, year).forEach((h) => {
+    const cur = last.get(fkey(h));
+    if (!cur || h.d! > cur.d!) last.set(fkey(h), h);
+  });
+  return [...last.values()];
+}
 
 export interface Rank<T = string | number> {
   key: T;
@@ -193,7 +203,6 @@ export function yearStats(films: Film[], facts: Map<number, Facts>) {
   return {
     count: films.length,
     hours: Math.round(minutes / 60),
-    reviews: films.filter((h) => (h.note || '').trim()).length,
     avg,
     months,
     notes,
@@ -297,6 +306,7 @@ const isoOf = (n: number) => new Date(n * DAY).toISOString().slice(0, 10);
 /**
  * Marcos e sequências, no estilo Duolingo: a maior sequência de dias seguidos com filme, a sequência
  * de agora, o dia de maratona, o dia da semana favorito e os filmes de número redondo (10º, 25º, 50º…).
+ * Recebe as sessões do ano (entriesOfYear): rever conta como um dia com filme, mas não como um filme a mais nos marcos.
  */
 export function marks(films: Film[], year: string, now = new Date()) {
   const dated = films.filter((h) => /^\d{4}-\d{2}-\d{2}$/.test(h.d || ''));
@@ -335,12 +345,14 @@ export function marks(films: Film[], year: string, now = new Date()) {
   const week: Film[][] = Array.from({ length: 7 }, () => []);
   byDate.forEach((h) => week[new Date(dayNum(h.d!) * DAY).getUTCDay()].push(h));
 
+  const once = new Set<string>();
+  const firsts = byDate.filter((h) => !once.has(fkey(h)) && once.add(fkey(h)));
   const MILESTONES = [10, 25, 50, 75, 100, 150, 200, 250, 300, 365, 400, 500, 750, 1000];
   return {
     streak: best.len > 1 ? { len: best.len, from: isoOf(best.from), to: isoOf(best.to), films: range(best.from, best.to) } : null,
     current: current > 1 ? { len: current, seenToday, films: range(today - current - (seenToday ? -1 : 0), today) } : null,
     marathon: marathon.films.length > 1 ? { day: isoOf(marathon.day), films: marathon.films } : null,
     week,
-    milestones: MILESTONES.filter((n) => n <= byDate.length).map((n) => ({ n, h: byDate[n - 1] })),
+    milestones: MILESTONES.filter((n) => n <= firsts.length).map((n) => ({ n, h: firsts[n - 1] })),
   };
 }

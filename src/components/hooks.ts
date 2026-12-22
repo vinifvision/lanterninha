@@ -16,6 +16,19 @@ export function useArmed(ms = 3000): [boolean, () => boolean] {
   return [armed, press];
 }
 
+/** Botões que esperam a nuvem (aceitar, recusar...): qual está ocupado e a mensagem de erro, se der. `fn` devolve '' quando deu certo. */
+export function useAct() {
+  const [busy, setBusy] = useState('');
+  const [err, setErr] = useState('');
+  const act = async (fn: (id: string) => Promise<string>, id: string) => {
+    setBusy(id);
+    const e = await fn(id);
+    setBusy('');
+    setErr(e || '');
+  };
+  return { busy, err, setErr, act };
+}
+
 /**
  * Sair de uma tela sobreposta sem perder o que foi escrito. Vale para o Cancelar e para o voltar do celular:
  * com mudança, o primeiro toque avisa e o segundo descarta. `inner` trata o voltar antes (ex.: fechar um seletor aberto).

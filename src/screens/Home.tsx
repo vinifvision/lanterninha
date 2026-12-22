@@ -6,8 +6,9 @@ import { Avatar } from '../components/ui/Avatar';
 import { heroMotion } from '../lib/gesture';
 import { keys } from '../lib/keys';
 import { pickGuess } from '../lib/palpite';
-import { newestByFriend, unseenFriends, type SeenMap } from '../lib/avisos';
+import { newestByFriend, newsAt, unseenFriends, wroteLater } from '../lib/avisos';
 import { queryClient } from '../lib/query';
+import { markSeen } from '../lib/seen';
 import { Poster } from '../components/Poster';
 import { Stars } from '../components/Stars';
 import { StarPicker } from '../components/StarPicker';
@@ -25,14 +26,12 @@ import { DiscoverRow } from '../components/DiscoverRow';
 import { Shelf } from '../components/Shelf';
 import { useSeen } from '../components/Spoiler';
 import { DiscoverGrid } from './FullList';
-import { fd } from '../lib/format';
 import { sfx } from '../lib/sfx';
-import type { CineTag } from '../lib/types';
 import { pointsFor, VERDICT } from '../overlays/GuessGame';
 
-/** "há 2 dias", "ontem", "hoje" a partir da data de quando o filme foi visto ou avaliado. */
+/** "há 2 dias", "ontem", "hoje" a partir da última novidade (nota ou review) ou de quando o filme foi visto. */
 function ago(f: Film): string {
-  const when = f.ts || (f.d ? Date.parse(f.d) : 0);
+  const when = newsAt(f) || (f.d ? Date.parse(f.d) : 0);
   if (!when) return '';
   const days = Math.floor((Date.now() - when) / 86400000);
   if (days <= 0) return 'hoje';
@@ -49,18 +48,25 @@ const CHIPS: { k: Chip; t: string }[] = [
   { k: 'now', t: 'No cinema' },
   { k: 'classics', t: 'Clássicos' },
 ];
-/** Marca a review do amigo como vista: o anel dele apaga na hora e a nuvem guarda (tabela friend_seen).
- *  Só avança: abrir uma review mais antiga não apaga o anel de uma mais nova. */
-function markSeen(uid: string, r: FriendRating) {
-  const id = r.p.id;
-  const ts = r.f.ts || 0;
-  if (!uid || !id || !ts) return;
-  const k = keys.friendSeen(uid);
-  const cur = queryClient.getQueryData<SeenMap>(k) || {};
-  if ((cur[id] ?? 0) >= ts) return;
-  queryClient.setQueryData<SeenMap>(k, { ...cur, [id]: ts });
-  void cloud.markFriendSeen(id, ts);
+
+/** O filme do Palpite (regra em lib/palpite.ts) e o diário de onde ele saiu. undefined enquanto escolhe.
+ *  Enquanto você não chuta, a nota do amigo nesse filme não aparece em lugar nenhum do Início. */
+function useGuess(activity: FriendRating[] | null) {
+  const actKey = activity?.map((r) => `${r.p.id}:${fkey(r.f)}:${r.f.s}`).join(',') ?? '';
+  return useQuery({
+    queryKey: keys.guessPick(actKey),
+    queryFn: async () => ({
+      activity: activity!,
+      pick: await pickGuess(activity!, (id) =>
+        queryClient.fetchQuery({ queryKey: keys.guessed(id), queryFn: () => cloud.guessedKeys(id) })),
+    }),
+    enabled: !!activity?.length,
+    placeholderData: keepPreviousData,
+  }).data;
 }
+
+/** A mesma avaliação: o mesmo amigo e o mesmo filme. */
+const same = (a: FriendRating, b: FriendRating | null | undefined) => !!b && a.p.id === b.p.id && fkey(a.f) === fkey(b.f);
 
 export function Home() {
   const all = useFilms();
@@ -76,13 +82,15 @@ export function Home() {
   });
   const activity: FriendRating[] | null = hasFriends ? (act.data ?? null) : [];
 
+  const guess = useGuess(activity);
+
   const byTs = (a: Film, b: Film) => (b.ts || 0) - (a.ts || 0);
   const queue = all.filter((h) => h.st === 'want').sort(byTs).slice(0, 12);
   // "Porque você amou…": o filme mais recente com nota 4 ou mais
   const liked = all.filter(isRated).filter((h) => h.s >= 4 && h.id).sort(byTs)[0];
   // Meus filmes por chave, para o selo dos pôsteres: nota, "Já vi" ou "Quero ver"
   const mine = new Map(all.map((h) => [fkey(h), h] as const));
-  // Anel dos rostos e bolinha do chip Amigos: alguém avaliou um filme e você ainda não abriu (regra em lib/avisos.ts)
+  // Anel dos rostos e bolinha do chip Amigos: nota ou review nova que você ainda não abriu (regra em lib/avisos.ts)
   const uid = account.user?.id ?? '';
   const seen = useQuery({ queryKey: keys.friendSeen(uid), queryFn: () => cloud.friendSeen(), enabled: hasFriends });
   const unseen = activity && seen.data ? unseenFriends(activity, seen.data) : new Set<string>();
@@ -101,8 +109,7 @@ export function Home() {
 
       {chip === 'pra' && (
         <div className="v2pane" key="pra">
-          {account.tags.map((t) => <TagCard key={t.id} tag={t} />)}
-          <Hero activity={activity} mine={mine} />
+          {guess && <Hero activity={guess.activity.filter((r) => !same(r, guess.pick))} mine={mine} />}
           {hasFriends && <Twin mine={all} />}
           {liked && <DiscoverRow title="Porque você amou" em={liked.t} film={toInfo(liked)} list="similar" id={liked.id} mine={mine} />}
 
@@ -143,7 +150,7 @@ export function Home() {
         </div>
       )}
 
-      {chip === 'amigos' && <FriendsPane activity={activity} friends={account.friends.list} loggedIn={!!account.user} unseen={unseen} />}
+      {chip === 'amigos' && <FriendsPane activity={activity} friends={account.friends.list} loggedIn={!!account.user} unseen={unseen} pick={guess?.pick} />}
       {chip === 'now' && <div className="v2pane" key="now"><DiscoverGrid title="Em cartaz agora" list="now" mine={mine} /></div>}
       {chip === 'classics' && <div className="v2pane" key="classics"><DiscoverGrid title="Clássicos para conhecer" list="classics" mine={mine} /></div>}
 
@@ -152,10 +159,10 @@ export function Home() {
   );
 }
 
-/** "Seus amigos amaram": até 5 filmes que seus amigos deram 4 ou mais e você ainda não avaliou. */
-function Hero({ activity, mine }: { activity: FriendRating[] | null; mine: Map<string, Film> }) {
+/** "Seus amigos amaram": até 5 filmes que seus amigos deram 4 ou mais e você ainda não avaliou. O do Palpite não vem na lista. */
+function Hero({ activity, mine }: { activity: FriendRating[]; mine: Map<string, Film> }) {
   const by = new Map<string, FriendRating[]>();
-  (activity || []).forEach((r) => {
+  activity.forEach((r) => {
     const k = fkey(r.f);
     if (r.f.s < 4 || isRated(mine.get(k))) return;
     by.set(k, [...(by.get(k) || []), r]);
@@ -323,19 +330,18 @@ function Twin({ mine }: { mine: Film[] }) {
   );
 }
 
-/** Aba Amigos: rostos de quem avaliou algo novo, o diário dos amigos e o Palpite. */
-function FriendsPane({ activity, friends, loggedIn, unseen }: { activity: FriendRating[] | null; friends: Profile[]; loggedIn: boolean; unseen: Set<string> }) {
-  const { user } = useCloud();
-  // O filme do Palpite (regra em lib/palpite.ts). Ele some do diário para não entregar a nota antes do chute.
-  const actKey = activity?.map((r) => r.p.id + ':' + fkey(r.f)).join(',') ?? '';
-  const { data: pick } = useQuery({
-    queryKey: keys.guessPick(actKey),
-    queryFn: () => pickGuess(activity!, (id) =>
-      queryClient.fetchQuery({ queryKey: keys.guessed(id), queryFn: () => cloud.guessedKeys(id) })),
-    enabled: !!activity?.length,
-    placeholderData: keepPreviousData,
-  });
+interface PaneProps {
+  activity: FriendRating[] | null;
+  friends: Profile[];
+  loggedIn: boolean;
+  unseen: Set<string>;
+  /** O filme do Palpite: null = nenhum, undefined = ainda escolhendo. Ele some do diário para não entregar a nota antes do chute. */
+  pick: FriendRating | null | undefined;
+}
 
+/** Aba Amigos: rostos de quem tem algo novo, o diário dos amigos e o Palpite. */
+function FriendsPane({ activity, friends, loggedIn, unseen, pick }: PaneProps) {
+  const { user } = useCloud();
   if (!loggedIn) {
     return (
       <div className="v2pane" key="amigos">
@@ -350,16 +356,16 @@ function FriendsPane({ activity, friends, loggedIn, unseen }: { activity: Friend
   const has = (id?: string) => !!id && unseen.has(id);
   const faces = [...friends].sort((a, b) => Number(has(b.id)) - Number(has(a.id)));
   const pkey = pick ? pick.p.id + fkey(pick.f) : '';
-  const diary = (activity || []).filter((r) => r.p.id + fkey(r.f) !== pkey).slice(0, 16);
+  const diary = (activity || []).filter((r) => !same(r, pick)).slice(0, 16);
   const [first, ...rest] = diary;
   const loading = activity === null || (activity.length > 0 && pick === undefined);
 
   // Toque no rosto, como no Stories: com anel, abre a review mais nova e o anel apaga; sem anel, a página do amigo.
   const openFace = (p: Profile) => {
     const r = has(p.id) ? newestByFriend(activity || []).get(p.id!) : undefined;
-    if (r) markSeen(user?.id ?? '', r);
+    if (r) void markSeen(user?.id ?? '', r);
     // Sem review nova, ou a review nova é o filme do Palpite (não entregar a nota antes do chute)
-    if (!r || r.p.id + fkey(r.f) === pkey) nav.push({ k: 'friend', id: p.id! });
+    if (!r || same(r, pick)) nav.push({ k: 'friend', id: p.id! });
     else nav.open({ k: 'reviews', info: r.f, focusId: r.p.id, known: r });
   };
 
@@ -397,7 +403,7 @@ function DiaryCard({ r }: { r: FriendRating }) {
   const { user } = useCloud();
   const when = ago(r.f);
   const seen = useSeen(fkey(r.f));
-  const mark = () => markSeen(user?.id ?? '', r);
+  const mark = () => void markSeen(user?.id ?? '', r);
   // Pôster e nome abrem o filme; o resto do cartão abre a review. Sem texto escrito, não há review para abrir.
   const open = () => {
     mark();
@@ -408,7 +414,7 @@ function DiaryCard({ r }: { r: FriendRating }) {
     <article className="v2post">
       <div className="v2posth">
         <PersonLink id={r.p.id} label={`Perfil de ${pname(r.p)}`} className="lnpic"><Avatar p={r.p} /></PersonLink>
-        <span><PersonLink id={r.p.id}><b>{pname(r.p)}</b></PersonLink> {r.f.w === 'cine' ? 'viu no cinema' : 'avaliou'}</span>
+        <span><PersonLink id={r.p.id}><b>{pname(r.p)}</b></PersonLink> {wroteLater(r.f) ? 'escreveu uma review' : r.f.w === 'cine' ? 'viu no cinema' : 'avaliou'}</span>
         {when && <small>{when}</small>}
       </div>
       <TapCard className="v2postb" label={r.f.note ? `Ler a review de ${pname(r.p)}` : r.f.t} onClick={open}>
@@ -429,6 +435,9 @@ function GuessCard({ r }: { r: FriendRating }) {
   const [sent, setSent] = useState(false);
   const [res, setRes] = useState<{ pts: number; saved: boolean } | null>(null);
   const name = pname(r.p);
+  // Chutou e saiu daqui: o Início escolhe outro filme. Só na saída, para dar tempo de ver o resultado.
+  const answered = useRef(false);
+  useEffect(() => () => { if (answered.current) void queryClient.invalidateQueries({ queryKey: keys.guessPicks }); }, []);
   const send = async () => {
     if (!pick || sent) return;
     setSent(true);
@@ -436,7 +445,7 @@ function GuessCard({ r }: { r: FriendRating }) {
     const saved = await cloud.sendGuess(r.p.id!, fkey(r.f), pick);
     setRes({ pts: pointsFor(pick, r.f.s), saved });
     // Os palpites desse amigo mudaram: na próxima vez que precisar, a central busca de novo
-    if (saved) void queryClient.invalidateQueries({ queryKey: keys.guessed(r.p.id!), refetchType: 'none' });
+    if (saved) { answered.current = true; void queryClient.invalidateQueries({ queryKey: keys.guessed(r.p.id!), refetchType: 'none' }); }
   };
   return (
     <article className="v2guess">
@@ -461,32 +470,5 @@ function GuessCard({ r }: { r: FriendRating }) {
         <Button block className="v2gok" disabled={!pick} onClick={() => void send()}>Chutar</Button>
       )}
     </article>
-  );
-}
-
-/** "Bia disse que vocês viram X juntos": confirmar põe o ingresso na sua gaveta também. */
-function TagCard({ tag }: { tag: CineTag }) {
-  const [out, setOut] = useState<'' | 'ok' | 'no'>('');
-  const answer = (ok: boolean) => {
-    setOut(ok ? 'ok' : 'no');
-    if (ok) sfx.rip(); else sfx.tap();
-    setTimeout(() => {
-      void cloud.answerTag(tag, ok).then((f) => { if (f) nav.open({ k: 'ticket', key: fkey(f) }); });
-    }, ok ? 520 : 300);
-  };
-  const where = [tag.cine, fd(tag.seen)].filter(Boolean).join(', ');
-  return (
-    <div className={`tagcard${out ? ' out ' + out : ''}`} data-tag={tag.id}>
-      <FilmLink film={tag.film} className="tgposter"><Poster img={tag.film.img} title={tag.film.t} /></FilmLink>
-      <div className="tgbody">
-        <span className="tgwho"><PersonLink id={tag.p.id} label={`Perfil de ${pname(tag.p)}`} className="lnpic"><Avatar p={tag.p} /></PersonLink><small>Ingresso compartilhado</small></span>
-        <p><PersonLink id={tag.p.id}><b>{pname(tag.p)}</b></PersonLink> disse que vocês viram <FilmLink film={tag.film}><b>{tag.film.t}</b></FilmLink> juntos.</p>
-        {where && <small className="tgwhere">{where}</small>}
-        <div className="tgbtns">
-          <button type="button" className="tgno" onClick={() => answer(false)} disabled={!!out}>Não fui</button>
-          <button type="button" className="tgok" onClick={() => answer(true)} disabled={!!out}>Sim, eu fui</button>
-        </div>
-      </div>
-    </div>
   );
 }

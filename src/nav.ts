@@ -1,4 +1,6 @@
 // Navegação do app: aba atual, pilha de telas abertas por cima dela e telas sobrepostas (overlays).
+// Regra do voltar: retorna sempre para onde você estava. A "casa" é a aba Avaliar (onde o app abre):
+// de outra aba, o voltar leva até ela; nela, sem nada aberto, o voltar sai do app (ou do site).
 import { useState, useSyncExternalStore } from 'react';
 import type { Film, FilmInfo, FriendRating, Profile, RatedFilm } from './lib/types';
 import type { DiscoverList, PersonKind } from './lib/api';
@@ -20,13 +22,15 @@ export type Screen =
   | { k: 'year'; year: string }
   | { k: 'filmGrid'; title: string; em?: string; sub?: string; films: Film[]; group?: 'nota' }
   | { k: 'friends' }
+  | { k: 'notices' }
   | { k: 'guide' }
   | { k: 'quiz'; info: FilmInfo; classic: boolean; rewatch: RatedFilm | null; answers?: number[]; direct?: boolean; help?: boolean; undo?: { replaced: Film | null } }
   | { k: 'details'; info: FilmInfo; key: string; base: number; classic: boolean; rewatch: RatedFilm | null; replaced: Film | null; answers: number[] }
   | { k: 'result'; info: FilmInfo; key: string; base: number; classic: boolean; rewatch: RatedFilm | null; replaced: Film | null; answers: number[] };
 
 export type Overlay =
-  | { k: 'reviews'; info: FilmInfo; focusId?: string; known?: FriendRating }
+  /** `no`: já abre a review de uma sessão antiga, do amigo em foco ou, sem ele, a sua (número de sessionAt, em lib/films) */
+  | { k: 'reviews'; info: FilmInfo; focusId?: string; known?: FriendRating; no?: number }
   | { k: 'editor'; key: string }
   | { k: 'share'; key: string }
   | { k: 'editProfile' }
@@ -37,7 +41,8 @@ export type Overlay =
   | { k: 'welcome' }
   | { k: 'novidades' }
   | { k: 'ticket'; key: string }
-  | { k: 'filmEdit'; key: string }
+  /** `no` é o número da sessão (sessionAt, em lib/films). Sem ele, edita a última */
+  | { k: 'filmEdit'; key: string; no?: number }
   | { k: 'tonight'; start?: 'queue' | 'taste' }
   | { k: 'recommend'; info: FilmInfo }
   | { k: 'guess'; friend: Profile; films: RatedFilm[] };
@@ -50,14 +55,25 @@ export interface NavState {
   progress: number | null;
   /** Aba de onde a pessoa veio por um atalho (ex.: "Ver tudo" no Início), para o botão voltar */
   from?: Tab | null;
+  /**
+   * Overlays guardados embaixo de uma tela (ex.: Reviews ou Sorteio, quando abrem a página do filme).
+   * `at` é a altura da pilha em que eles estavam. Continuam montados, só escondidos, e voltam iguais
+   * quando a pilha desce de novo para essa altura.
+   */
+  parked: { at: number; list: Overlay[] }[];
 }
 
-let state: NavState = { tab: 'rate', stack: [], overlays: [], progress: null };
+let state: NavState = { tab: 'rate', stack: [], overlays: [], progress: null, parked: [] };
 const listeners = new Set<() => void>();
 /** Uma tela pode tratar o "voltar" por conta própria (ex.: voltar uma pergunta). Devolve true se tratou. */
 let backHandler: (() => boolean) | null = null;
 /** O mesmo, para a tela sobreposta do topo (ex.: criar conta volta um passo). */
 let overlayBack: (() => boolean) | null = null;
+/** O "voltar" próprio dos overlays guardados, por altura da pilha, para valer de novo quando eles voltarem. */
+const parkedBack = new Map<number, (() => boolean) | null>();
+/** Número fixo de cada overlay aberto, para ele continuar o mesmo (sem perder o que tinha) ao ser guardado e voltar. */
+const ids = new WeakMap<Overlay, number>();
+let nextId = 0;
 const set = (patch: Partial<NavState>) => { state = { ...state, ...patch }; listeners.forEach((l) => l()); };
 
 /** A área que rola (o corpo da página fica parado, como em um aplicativo). */
@@ -107,48 +123,74 @@ export const nav = {
   subscribe(fn: () => void) { listeners.add(fn); return () => { listeners.delete(fn); }; },
 
   /** Vai para uma aba, fechando qualquer tela aberta por cima. */
-  tab(tab: Tab, from?: Tab) { scrolls = []; kept.clear(); set({ tab, stack: [], progress: null, from: from ?? null }); scrollTo(0); },
-  push(screen: Screen) { scrolls.push(scroller()?.scrollTop || 0); forget(state.stack.length + 1); set({ stack: [...state.stack, screen] }); scrollTo(0); },
+  tab(tab: Tab, from?: Tab) { scrolls = []; kept.clear(); parkedBack.clear(); set({ tab, stack: [], progress: null, from: from ?? null, parked: [] }); scrollTo(0); },
+  /** Abre uma tela na pilha. Overlays abertos ficam guardados embaixo dela e voltam no voltar. */
+  push(screen: Screen) {
+    scrolls.push(scroller()?.scrollTop || 0);
+    forget(state.stack.length + 1);
+    if (state.overlays.length) {
+      parkedBack.set(state.stack.length, overlayBack);
+      overlayBack = null;
+      set({ stack: [...state.stack, screen], overlays: [], parked: [...state.parked, { at: state.stack.length, list: state.overlays }] });
+    } else set({ stack: [...state.stack, screen] });
+    scrollTo(0);
+  },
   /** Troca a tela do topo (ex.: da avaliação para o resultado). */
   replace(screen: Screen) { forget(state.stack.length); set({ stack: [...state.stack.slice(0, -1), screen], progress: null }); scrollTo(0); },
   setBackHandler(fn: (() => boolean) | null) { backHandler = fn; },
   setOverlayBackHandler(fn: (() => boolean) | null) { overlayBack = fn; },
-  back() {
-    if (state.overlays.length) { if (overlayBack?.()) return; return nav.close(); }
-    if (backHandler?.()) return;
+  /** Volta um passo. Devolve false quando não há para onde voltar (casa, sem nada aberto): aí o app ou o site sai. */
+  back(): boolean {
+    if (state.overlays.length) { if (!overlayBack?.()) nav.close(); return true; }
+    if (backHandler?.()) return true;
     if (state.stack.length) {
       // Volta para o ponto da tela em que a pessoa estava antes de abrir esta
       const y = scrolls.pop() || 0;
+      const depth = state.stack.length - 1;
       forget(state.stack.length);
-      set({ stack: state.stack.slice(0, -1), progress: null });
+      const g = state.parked[state.parked.length - 1];
+      if (g?.at === depth) {
+        // Os overlays guardados embaixo desta tela aparecem de novo, do jeito que estavam
+        overlayBack = parkedBack.get(depth) ?? null;
+        parkedBack.delete(depth);
+        set({ stack: state.stack.slice(0, -1), progress: null, overlays: g.list, parked: state.parked.slice(0, -1) });
+      } else set({ stack: state.stack.slice(0, -1), progress: null });
       scrollTo(y);
-    } else if (state.from) nav.tab(state.from);
+      return true;
+    }
+    if (state.from) { nav.tab(state.from); return true; }
+    if (state.tab !== 'rate') { nav.tab('rate'); return true; }
+    return false;
   },
+  /** Tem para onde voltar dentro do app? */
+  canGoBack() { return !!(state.overlays.length || state.stack.length || state.from || state.tab !== 'rate'); },
   /** Fecha tudo que está aberto por cima da aba. */
-  home() { scrolls = []; forget(1); set({ stack: [], overlays: [], progress: null }); },
+  home() { scrolls = []; forget(1); parkedBack.clear(); set({ stack: [], overlays: [], progress: null, parked: [] }); },
+  /** Número fixo do overlay (chave do React). */
+  idOf(o: Overlay) { let id = ids.get(o); if (id === undefined) { id = ++nextId; ids.set(o, id); } return id; },
 
   open(overlay: Overlay) { set({ overlays: [...state.overlays, overlay] }); },
   close() { set({ overlays: state.overlays.slice(0, -1) }); },
   setProgress(progress: number | null) { if (progress !== state.progress) set({ progress }); },
 
   /** Atalho: começar a avaliar um filme. */
-  startQuiz(info: FilmInfo, opts: { rewatch?: RatedFilm | null; classic: boolean; direct?: boolean; help?: boolean }) {
+  startQuiz(info: FilmInfo, opts: { rewatch?: RatedFilm | null; classic: boolean; help?: boolean }) {
     set({ overlays: [] });
-    nav.push({ k: 'quiz', info, classic: opts.classic, rewatch: opts.rewatch || null, direct: opts.direct, help: opts.help });
+    nav.push({ k: 'quiz', info, classic: opts.classic, rewatch: opts.rewatch || null, help: opts.help });
   },
   /** Página de um diretor, ator, roteirista... ou de uma produtora, com todos os filmes. */
-  openPerson(kind: PersonKind, id: number, name: string, photo?: string) { set({ overlays: [] }); nav.push({ k: 'person', kind, id, name, photo }); },
-  /** Página do filme. Se ela já é a tela de baixo, só fecha o que está por cima. */
+  openPerson(kind: PersonKind, id: number, name: string, photo?: string) { nav.push({ k: 'person', kind, id, name, photo }); },
+  /** Página do filme. Se ela já é a tela de baixo, só fecha o que está por cima. Senão, o que está aberto fica guardado embaixo. */
   openFilm(info: FilmInfo) {
-    set({ overlays: [] });
     const top = state.stack[state.stack.length - 1];
     if (top?.k !== 'film' || fkey(top.info) !== fkey(info)) nav.push({ k: 'film', info });
+    else set({ overlays: [] });
   },
-  /** Perfil de um amigo. Se ele já é a tela de baixo, só fecha o que está por cima. */
+  /** Perfil de um amigo. Se ele já é a tela de baixo, só fecha o que está por cima. Senão, o que está aberto fica guardado embaixo. */
   openFriend(id: string) {
-    set({ overlays: [] });
     const top = state.stack[state.stack.length - 1];
     if (top?.k !== 'friend' || top.id !== id) nav.push({ k: 'friend', id });
+    else set({ overlays: [] });
   },
 };
 

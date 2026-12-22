@@ -675,34 +675,6 @@ input[type="date"] {
     rgba(10, 10, 12, 0.55) 100%
   );
 }
-.rate {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  margin: 26px 0 6px;
-}
-.rate > b {
-  font-size: 60px;
-  font-weight: 700;
-  letter-spacing: -2px;
-  line-height: 1;
-  min-width: 86px;
-}
-.rate .stars {
-  justify-content: flex-start;
-  gap: 4px;
-  margin: 0 0 6px;
-}
-.rate .star,
-.rate .star svg {
-  width: 30px;
-  height: 30px;
-}
-.rate span {
-  color: var(--gold);
-  font-size: 17px;
-  font-weight: 600;
-}
 .chips {
   display: flex;
   flex-wrap: wrap;
@@ -723,33 +695,6 @@ input[type="date"] {
   letter-spacing: 0.5px;
   text-transform: uppercase;
   margin: 30px 0 12px;
-}
-.when {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-top: 22px;
-  padding: 6px 8px 6px 18px;
-  border-radius: 16px;
-  background: var(--card);
-  font-size: 16px;
-}
-.when div {
-  display: flex;
-  align-items: center;
-}
-.nodate {
-  background: none;
-  border: none;
-  color: var(--muted);
-  font: inherit;
-  font-size: 13px;
-  padding: 8px;
-  white-space: nowrap;
-}
-.when {
-  white-space: nowrap;
 }
 .hero.noimg {
   height: 96px;
@@ -1254,12 +1199,29 @@ body.tinted::after {
   padding: 18px 22px 40px;
   animation: in 0.35s both;
 }
+/* Preso no topo: Fechar e Pronto ficam sempre à mão. As margens negativas cobrem o respiro da janela. */
 .ovh {
+  position: sticky;
+  top: 0;
+  z-index: 4;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 44px;
-  margin-bottom: 18px;
+  height: calc(62px + var(--sat));
+  margin: calc(-18px - var(--sat)) -22px 18px;
+  padding: calc(18px + var(--sat)) 22px 0;
+  background: #060607;
+}
+/* O conteúdo some suave embaixo do cabeçalho */
+.ovh::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 14px;
+  background: linear-gradient(#060607, transparent);
+  pointer-events: none;
 }
 .ovh b {
   font-size: 17px;
@@ -1677,17 +1639,6 @@ input.need {
   text-transform: uppercase;
   margin: 0 0 14px;
 }
-.mybox .rate {
-  margin: 0 0 4px;
-}
-.mybox .rate > b {
-  font-size: 52px;
-  min-width: 74px;
-}
-.mybox .when {
-  background: var(--card2);
-  margin-top: 16px;
-}
 .mybox .state {
   margin: 0 0 4px;
 }
@@ -1735,55 +1686,6 @@ input.need {
 }
 .cast {
   color: var(--muted) !important;
-}
-.red .ovh {
-  position: sticky;
-  top: 0;
-  margin: -18px -22px 10px;
-  padding: 18px 22px 0;
-  height: 62px;
-  background: #060607;
-  z-index: 2;
-}
-.red h2 {
-  font-size: 22px;
-  margin: 0 0 4px;
-  letter-spacing: -0.3px;
-}
-.red textarea {
-  min-height: 46vh;
-  background: none;
-  border: none;
-  border-radius: 0;
-  padding: 14px 0;
-  font-size: 18px;
-  line-height: 1.55;
-}
-.red textarea:focus {
-  border: none;
-}
-.hints {
-  display: flex;
-  gap: 8px;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  margin: 8px -22px 0;
-  padding: 0 22px;
-  scrollbar-width: none;
-}
-.hints::-webkit-scrollbar {
-  display: none;
-}
-.hints button {
-  flex: none;
-  padding: 8px 13px;
-  border-radius: 30px;
-  border: none;
-  background: var(--card);
-  color: var(--muted);
-  font: inherit;
-  font-size: 13px;
-  white-space: nowrap;
 }
 /* Spoiler: chave no editor, review borrada para quem não viu */
 .spsw {
@@ -1952,12 +1854,6 @@ input.need {
   color: var(--gold);
   font-weight: 600;
 }
-.cnt {
-  color: #8a8378;
-  font-size: 12px;
-  text-align: right;
-  margin-top: 6px;
-}
 .lq {
   margin-bottom: 12px !important;
 }
@@ -2002,36 +1898,6 @@ input.need {
   letter-spacing: 0;
   font-size: 14px;
   cursor: pointer;
-}
-.when {
-  padding-right: 6px;
-}
-.when input[type="date"] {
-  min-width: 0;
-  flex: 0 1 auto;
-  text-align: right;
-}
-.nodate {
-  display: block;
-  margin: 2px 0 0 auto;
-  padding: 8px 6px;
-}
-.nodate[hidden] {
-  display: none;
-}
-@media (max-width: 350px) {
-  .mybox .rate {
-    gap: 12px;
-  }
-  .mybox .rate > b {
-    font-size: 44px;
-    min-width: 60px;
-  }
-  .rate .star,
-  .rate .star svg {
-    width: 24px;
-    height: 24px;
-  }
 }
 
 /* ---------- Aba Início */
@@ -2129,11 +1995,6 @@ body.tabs-on .app {
 .ov > div {
   padding-top: calc(18px + var(--sat));
   padding-bottom: calc(40px + var(--sab));
-}
-.red .ovh {
-  margin-top: calc(-18px - var(--sat));
-  padding-top: calc(18px + var(--sat));
-  height: calc(62px + var(--sat));
 }
 .shr {
   padding-top: calc(18px + var(--sat));
@@ -2545,6 +2406,16 @@ html.native {
   width: 11px;
   height: 11px;
   fill: currentColor;
+}
+.hp .mk.seen svg,
+.ui-pcell .mk.seen svg {
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 .hp .mk.want svg,
 .ui-pcell .mk.want svg {
@@ -3002,26 +2873,13 @@ body.rolling .top{opacity:0;transition:opacity .6s}
 .tkfr button .av{width:26px;height:26px;font-size:11px}
 .tkfr button.on{background:rgba(242,201,127,.18);border-color:var(--gold)}
 
-/* ---------- Caixa "Minha nota": título com Editar, ingresso em linha e no máximo 3 botões */
-.myhead{display:flex;align-items:center;justify-content:space-between}
-.myhead h3{margin:0}
-.myhead button{border:none;background:rgba(255,255,255,.08);color:var(--text);font:inherit;font-size:13px;font-weight:600;padding:7px 14px;border-radius:999px}
-.mybox .myhead+.rate{margin-top:12px}
-.tkmini{display:flex;align-items:center;gap:10px;width:100%;margin-top:14px;padding:10px 14px;border:none;border-radius:13px;font:inherit;text-align:left;color:#f3e3bd;
-  background:linear-gradient(90deg,rgba(242,201,127,.16),rgba(242,201,127,.05));box-shadow:inset 0 0 0 1px rgba(242,201,127,.28)}
-.tkmini span{font-size:10px;font-weight:800;letter-spacing:1.6px;text-transform:uppercase;color:var(--gold)}
-.tkmini b{flex:1;min-width:0;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tkmini i{font-style:normal;color:var(--muted);font-size:18px}
 .rowb button{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* ---------- Editar filme */
-.feh{margin:4px 0 18px;font-size:22px}
+.feh{margin:4px 0 18px;font-family:var(--serif);font-weight:400;font-size:30px}
 .fesec{margin-bottom:22px}
-.fesec .when{margin:0}
-.seg.four button{font-size:13px;padding-left:4px;padding-right:4px}
 .felist{display:flex;flex-direction:column;gap:8px;margin-top:6px}
-.felist button{display:block;width:100%;padding:13px 16px;border:none;border-radius:14px;background:var(--card);color:var(--text);font:inherit;text-align:left}
+.felist button{display:block;width:100%;min-height:48px;padding:0 16px;border:none;border-radius:14px;background:var(--card);color:var(--text);font:inherit;text-align:left}
 .felist b{display:block;font-size:15px;font-weight:600}
-.felist small{display:block;margin-top:2px;font-size:12.5px;color:var(--muted)}
 .felist .del b{color:#ff6b62}
 
 /* ---------- Ingresso com a cara do app: papel escuro, letras creme e detalhes dourados */
@@ -3047,24 +2905,7 @@ body.rolling .top{opacity:0;transition:opacity .6s}
 .nearlist b{display:block;font-size:14.5px;font-weight:600}
 .nearlist small{display:block;margin-top:2px;font-size:12px;color:var(--muted)}
 
-/* Amigo confirma: aviso de ingresso no Início */
-.tagcard{position:relative;display:flex;gap:14px;margin:0 0 14px;padding:14px;border-radius:18px;background:linear-gradient(135deg,rgba(242,201,127,.16),rgba(242,201,127,.05));border:1px solid rgba(242,201,127,.28);transition:transform .45s cubic-bezier(.2,.8,.2,1),opacity .4s;animation:tgin .5s cubic-bezier(.2,.8,.2,1) both}
-.tagcard::before,.tagcard::after{content:"";position:absolute;top:50%;width:14px;height:14px;margin-top:-7px;border-radius:50%;background:var(--bg)}
-.tagcard::before{left:-8px}.tagcard::after{right:-8px}
-@keyframes tgin{from{opacity:0;transform:translateY(10px) scale(.97)}}
-.tagcard.out.ok{transform:translateX(40%) rotate(4deg);opacity:0}
-.tagcard.out.no{transform:scale(.94);opacity:0}
-.tgposter{flex:none;width:62px;aspect-ratio:2/3;border-radius:8px;overflow:hidden;box-shadow:0 6px 16px rgba(0,0,0,.35)}
-.tgposter img{width:100%;height:100%;object-fit:cover}
-.tgbody{flex:1;min-width:0}
-.tgwho{display:flex;align-items:center;gap:6px;color:var(--gold);font-size:11.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
-.tgwho .av{width:20px;height:20px;font-size:10px}
-.tgbody p{margin:6px 0 2px;font-size:14.5px;line-height:1.35}
-.tgwhere{display:block;font-size:12.5px;color:var(--muted)}
-.tgbtns{display:flex;gap:8px;margin-top:10px}
-.tgbtns button{flex:1;padding:9px 10px;border:none;border-radius:11px;font:inherit;font-size:13.5px;font-weight:600}
-.tgno{background:var(--card);color:var(--text)}
-.tgok{background:var(--gold);color:#1b1408}
+/* Amigo confirma: convite de ingresso */
 .lblhint{font-style:normal;font-weight:400;color:var(--muted);text-transform:none;letter-spacing:0}
 .tgst{display:block;font-size:10.5px;color:var(--muted)}
 .tgst.accepted{color:#7fd48b}
@@ -3898,13 +3739,12 @@ span.pfb em {
 }
 
 /* Notas grandes: serifada; ao lado das estrelas, em dourado */
-.num, .rate > b, .mybox .rate > b, .dnum {
+.num, .dnum {
   font-family: var(--serif);
   font-weight: 400;
   letter-spacing: 0;
 }
 .center > .num,
-.rate > b,
 .dnum {
   color: var(--gold);
 }
@@ -3925,4 +3765,13 @@ span.pfb em {
 }
 .tab.on[data-v="search"] svg {
   stroke-width: 2.6;
+}
+
+/* Overlay guardado embaixo de uma tela (ex.: Reviews atrás da página do filme): continua montado, só não aparece */
+.ovslot {
+  display: contents;
+}
+.ovslot.parked {
+  visibility: hidden;
+  pointer-events: none;
 }
