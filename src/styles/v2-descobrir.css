@@ -441,127 +441,132 @@
 }
 
 /* ---------- Compartilhar ---------- */
-.v2shr {
-  position: fixed;
-  inset: 0;
-  z-index: 7;
-  background: var(--bg);
+/* Ocupa a altura toda: os botões ficam embaixo, perto do dedo */
+.shrov > div {
+  min-height: 100%;
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  padding: calc(14px + var(--sat, 0px)) 20px calc(26px + var(--sab, 0px));
-  overflow: auto;
-  animation: fade 0.25s both;
+  padding-bottom: calc(24px + var(--sab, 0px));
 }
-.v2shrh {
-  width: 100%;
-  max-width: 440px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+.shrov .ovh {
+  flex: none;
 }
-.v2shrh b {
-  font-size: 16px;
-  font-weight: 600;
+/* Os 3 estilos: chips dentro de uma pílula, dividindo a largura */
+.shrst.ui-chips {
+  flex: none;
+  gap: 6px;
+  margin: 0 0 var(--sp-4);
+  padding: var(--sp-1);
+  border-radius: var(--r-pill);
+  background: var(--card);
+  -webkit-mask: none;
+  mask: none;
 }
-.v2shrpv {
-  margin-top: 18px;
+.shrst .ui-chip {
+  flex: 1;
+  justify-content: center;
+  padding: 0;
+  box-shadow: none;
+}
+.shrst .ui-chip:not(.on) {
+  background: none;
+}
+.shrpv {
+  position: relative;
+  flex: none;
+  align-self: center;
   width: min(232px, 52vh * 0.5625);
   aspect-ratio: 9 / 16;
-  border-radius: 22px;
+  border-radius: var(--r-l);
   overflow: hidden;
   background: var(--card);
-  box-shadow: 0 30px 60px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
   transition: opacity 0.25s;
 }
-.v2shrpv.wait {
+.shrpv.wait {
   opacity: 0.55;
 }
-.v2shrpv img {
+.shrpv img {
   width: 100%;
   height: 100%;
   display: block;
   object-fit: cover;
 }
-.v2shrst {
-  margin-top: 18px;
-  display: flex;
-  justify-content: center;
-  gap: 8px;
-}
-.v2shrst button {
-  height: 36px;
-  padding: 0 14px;
+/* Em cima do lugar da review (posição em lib/share, slotStyle): invisível com texto, tracejado sem ele */
+.shrslot {
+  position: absolute;
+  box-sizing: border-box;
+  padding: 0;
   border: 0;
-  border-radius: 18px;
-  background: #1c1a20;
-  color: #d8cfc0;
-  font: 500 13px Inter, sans-serif;
-  transition: background 0.2s, color 0.2s;
+  border-radius: var(--r-s);
+  background: none;
+  transition: background 0.2s;
 }
-.v2shrst button.on {
-  background: var(--text);
-  color: var(--bg);
+/* Área de toque maior que o desenho */
+.shrslot::after {
+  content: "";
+  position: absolute;
+  inset: -9px;
+}
+.shrslot:active {
+  background: rgba(242, 201, 127, 0.18);
+}
+.shrslot.empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1.5px dashed rgba(26, 20, 8, 0.4);
+  color: #1a1408;
+  font: 600 var(--fs-xs) / 1.2 var(--sans);
+  animation: fade 0.3s both;
+}
+.shrslot .rvic {
+  margin: 0;
+}
+/* Pôster sem review: o atalho pequeno embaixo da prévia */
+.shrrev {
+  align-self: center;
+  margin-top: var(--sp-3);
+}
+/* Aviso de spoiler: em destaque, para ninguém mandar sem ver */
+.shrsp {
+  align-self: center;
+  margin: var(--sp-4) 0 0;
+  padding: 10px var(--sp-4);
+  border-radius: var(--r-m);
+  background: rgba(232, 73, 79, 0.16);
+  box-shadow: inset 0 0 0 1px rgba(232, 73, 79, 0.55);
+  color: var(--text);
+  font-size: var(--fs-s);
+  line-height: 1.35;
+  text-align: center;
+  animation: fade 0.3s both;
+}
+.shrsp b {
+  display: block;
+  font-size: var(--fs-m);
   font-weight: 600;
 }
-.v2shrst button:disabled {
-  opacity: 0.4;
-}
-.v2shrhint {
-  margin-top: 8px;
-  font-size: 13px;
+.shrhint {
+  margin: var(--sp-3) auto 0;
+  max-width: 300px;
+  font-size: var(--fs-xs);
+  line-height: 1.4;
   color: var(--muted);
+  text-align: center;
 }
-.v2shrgo {
+.shrgo {
   margin-top: auto;
-  padding-top: 22px;
-  display: flex;
-  gap: 32px;
-}
-.v2shrgo button {
-  border: 0;
-  background: transparent;
-  padding: 0;
+  padding-top: var(--sp-2);
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  color: var(--text);
-  font: 500 13px Inter, sans-serif;
-  transition: transform 0.15s, opacity 0.2s;
+  gap: 10px;
 }
-.v2shrgo button:active {
-  transform: scale(0.94);
-}
-.v2shrgo button:disabled {
-  opacity: 0.45;
-}
-.v2shrgo .ic {
-  width: 62px;
-  height: 62px;
-  border-radius: 22px;
-  background: var(--card2);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.v2shrgo .ic.send {
-  background: var(--gold);
-  color: #1a1408;
-}
-.v2shrgo .ic svg {
-  width: 24px;
-  height: 24px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.v2shrmsg {
+.shrgo small {
   min-height: 18px;
-  margin-top: 12px;
-  font-size: 13px;
+  font-size: var(--fs-s);
   color: var(--muted);
   text-align: center;
 }
