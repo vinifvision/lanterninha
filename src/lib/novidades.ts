@@ -5,6 +5,7 @@
 // O id fica guardado na conta (e no aparelho), então cada pessoa vê cada versão uma vez só.
 // Para não mostrar nada numa versão, deixe "itens" vazio.
 import { cloud } from "./cloud";
+import { isNativeApp, SITE_URL } from "./config";
 
 /** Desenhos disponíveis para os itens (ficam em src/overlays/Novidades.tsx). */
 export type NovIcone =
@@ -20,6 +21,7 @@ export type NovIcone =
   | "spoiler"
   | "pessoas"
   | "javi"
+  | "sino"
   | "dado"
   | "grafico"
   | "sofa";
@@ -37,35 +39,37 @@ export const NOVIDADES: {
   botao: string;
   itens: Novidade[];
 } = {
-  id: "2.4.0", // só um nome para saber quem já viu; não aparece na tela
-  titulo: "Novidades da 2.4",
-  subtitulo: "Mais gostoso de usar",
+  id: "2.5.0", // só um nome para saber quem já viu; não aparece na tela
+  titulo: "Novidades da 2.5",
+  subtitulo: "Avaliar e lembrar ficou mais fácil",
   botao: "Bora",
   itens: [
     {
-      icone: "pessoas",
-      titulo: "Toque e vá",
-      texto: "Tocou na foto ou no nome de um amigo, abre o perfil. Tocou num filme, abre o filme.",
-    },
-    {
-      icone: "baralho",
-      titulo: "Deslize mais solto",
-      texto: "As fileiras correm com o dedo, e o cartão dos amigos muda de cor enquanto passa.",
-    },
-    {
       icone: "diario",
-      titulo: "Review sem susto",
-      texto: "O que você escreve fica guardado, mesmo se o app fechar no meio.",
+      titulo: "Cada vez conta",
+      texto: "Reviu um filme? A nota e a review da outra vez continuam guardadas.",
+    },
+    {
+      icone: "sino",
+      titulo: "Avisos no sininho",
+      texto: "Curtidas, convites e pedidos de amizade num lugar só, no Início.",
     },
     {
       icone: "estrela",
-      titulo: "Símbolo de review",
-      texto: "As três linhas ao lado da nota mostram que tem texto escrito.",
+      titulo: "Mude a nota num toque",
+      texto: "Na página do filme, toque nas suas estrelas. A data e a review continuam.",
+    },
+    {
+      icone: "javi",
+      titulo: "Já vi, com ✓",
+      texto: "Marcou que viu? Dá para dar a nota ali mesmo, sem procurar o filme de novo.",
     },
   ],
 };
 
 const KEY = "lantNovidades";
+/** No app ou no site publicado. No computador (npm run dev) e no preview da Vercel, não. */
+const published = () => isNativeApp || location.origin + "/" === SITE_URL;
 const local = () => {
   try {
     return localStorage.getItem(KEY);
@@ -81,14 +85,15 @@ export const novidades = {
     if (local() === NOVIDADES.id) return false;
     return cloud.accountData().novidades !== NOVIDADES.id;
   },
-  /** Marca como vista no aparelho e na conta (vale para o app e para o site) */
+  /** Marca como vista no aparelho e na conta (vale para o app e para o site).
+   *  Testando fora do site publicado, marca só no aparelho: a conta ainda vê a tela no lançamento. */
   seen() {
     try {
       localStorage.setItem(KEY, NOVIDADES.id);
     } catch {
       /* modo privado */
     }
-    cloud.saveAccountData({ novidades: NOVIDADES.id });
+    if (published()) cloud.saveAccountData({ novidades: NOVIDADES.id });
   },
   /** Conta nova: já nasce com a versão atual vista */
   forNewAccount(): Record<string, string> {

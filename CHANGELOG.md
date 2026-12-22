@@ -2,6 +2,19 @@
 
 Mudanças de cada versão do Lanterninha, da mais nova para a mais antiga.
 
+## 2.5.0 (dezembro de 2026)
+
+- Rever um filme guarda cada sessão, com data, nota, lugar, companhia e review próprias. As antigas aparecem na página do filme, no diário e em Reviews, e dá para editar ou apagar cada uma.
+- Sua avaliação num cartão só na página do filme. Tocar nas estrelas corrige só a nota, sem mexer na data, no ingresso e na review.
+- Um editor de review só em todo o app. A review dá para escrever nos detalhes da nota, na página do filme e no Compartilhar.
+- Compartilhar mostra a sua review, corta as longas e avisa quando ela tem spoiler.
+- Sininho de avisos no Início: curtidas nas suas reviews, convites de ingresso e pedidos de amizade num lugar só.
+- "Já vi" virou um ✓ igual em todas as telas. Depois de marcar, um aviso oferece "Dar nota" e some sozinho.
+- Editar do filme só grava no "Pronto" e avisa antes de descartar.
+- Voltar leva para onde você estava, também pelo voltar do navegador. O Sorteio guarda o resultado enquanto você olha o filme.
+- O Palpite não entrega mais a nota do amigo no Início, e o anel não acende quando ele só corrige uma nota.
+- Teste de ponta a ponta no GitHub Actions: abre o app num Chrome de verdade e confere os caminhos principais a cada PR.
+
 ## 2.4.0 (dezembro de 2026)
 
 - Peças visuais padronizadas: botão, chip, grade de pôster, linha de filme, cartão e avatar, com os mesmos tokens de fonte, borda e espaço em todas as telas.

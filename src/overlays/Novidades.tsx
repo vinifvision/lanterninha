@@ -38,7 +38,9 @@ function Icone({ k }: { k: NovIcone }) {
     case 'pessoas':
       return <svg viewBox="0 0 24 24" {...S}><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5" /><circle cx="17" cy="9" r="2.6" /><path d="M17.5 14.5c2.3.3 3.7 1.9 4 4.5" /></svg>;
     case 'javi':
-      return <svg viewBox="0 0 24 24" {...S}><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z" /><path d="M9.3 12.2l1.9 1.9 3.6-3.8" /></svg>;
+      return <svg viewBox="0 0 24 24" {...S}><circle cx="12" cy="12" r="8.5" /><path d="M8.2 12.4l2.6 2.6 5-5.4" /></svg>;
+    case 'sino':
+      return <svg viewBox="0 0 24 24" {...S}><path d="M6 16.5V11a6 6 0 1 1 12 0v5.5l1.5 1.5h-15z" /><path d="M10 20.5a2.2 2.2 0 0 0 4 0" /></svg>;
     case 'dado':
       return (
         <svg viewBox="0 0 24 24" {...S}>
