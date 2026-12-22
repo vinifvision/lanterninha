@@ -33,12 +33,12 @@ flowchart LR
 flowchart LR
   A[Vi de novo] --> B[pushPast:<br/>a sessão atual vai<br/>para o começo de old]
   B --> C[O filme recebe a nota,<br/>a data e a review novas]
-  C --> D[Suas sessões, Diário,<br/>Reviews e estatísticas]
+  C --> D[Página do filme, Diário,<br/>Reviews e estatísticas]
 ```
 
 - A review, o lugar e o ingresso começam vazios. Nada da sessão antiga é apagado.
 - Sem o "Revi", muda só a nota da última sessão.
-- **Suas sessões** (`components/Sessions.tsx`) aparece na página do filme com 2 sessões ou mais. Tocar abre o Editar daquela sessão.
+- As antigas ficam recolhidas no rodapé do cartão "Minha nota", na página do filme: "Da outra vez" ou, com mais de uma, "Outras 3 vezes". Cada uma tem o seu Editar.
 - **Apagar uma sessão** (`films.removeSession`): se for a última, a anterior volta a valer.
 - Em **Reviews**, as antigas ficam recolhidas em "Da outra vez" (`components/OtherTimes.tsx`), a sua e a dos amigos.
 
@@ -59,6 +59,23 @@ Tocar nas estrelas de "Minha nota" (página do filme) ou em "Mudar nota" (Editar
 - **Fechar** (e os dois voltar) com mudanças: o primeiro toque avisa ("Descartar?"), o segundo descarta.
 - Enquanto está aberto, a sincronização não traz nada da nuvem (`cloud.setPaused`).
 - "Refazer as perguntas" e "Vi de novo" gravam o que foi ajeitado antes de começar.
+
+## Ver as reviews
+
+```mermaid
+flowchart LR
+  A[Página do filme<br/>Reviews] --> R[Reviews do filme<br/>ReviewsPage.tsx]
+  B[Minhas reviews] --> R
+  C[Perfil do amigo] --> R
+```
+
+- **Minha nota** (`components/MyRating.tsx`): a sua avaliação inteira num cartão só, na página do filme.
+  - Estrelas: corrigem a nota. Texto (ou "Escreva o que achou"): abre o editor. Lápis: abre o Editar.
+  - Etiquetas: data e lugar abrem o Editar. No cinema, a etiqueta abre o ingresso.
+  - Curtidas: o rosto de até 2 amigos, e o resto vira número.
+- **Reviews dos amigos** (`Disse`, em `screens/FilmPage.tsx`): até 2, com o nome. "Ver todas" aparece com mais de 2.
+- **Minhas reviews** (`screens/MyReviews.tsx`): tocar abre a sua review. De uma sessão antiga, ela já vem aberta em "Da outra vez".
+- **Ordem em Reviews** (`overlays/ReviewsPage.tsx`): a sua primeiro. Abrindo a de um amigo (`focusId`), a dele vem antes, depois a sua e as dos outros.
 
 ## Compartilhar
 
@@ -83,6 +100,8 @@ Tocar nas estrelas de "Minha nota" (página do filme) ou em "Mudar nota" (Editar
 | `ReviewField` + `useReview` | Caixa de review, spoiler e rascunho | Detalhes, Editar, editor de review (aberto também pelo Compartilhar) |
 | `WherePicker` | Cinema, Em casa, Outro lugar (tocar de novo desmarca) | Detalhes, Editar |
 | `TicketEditor`, `WatchedWith`, `WhenRow` | Ingresso, com quem viu, data | Detalhes, Editar, ingresso aberto |
+| `OtherTimes` | As outras vezes, recolhidas | Minha nota (com Editar) e Reviews do filme |
+| `ReviewCard` | Cartão de review das listas | Minhas reviews, perfil do amigo e reviews dele |
 | `MyReview` | Cartão "Sua review" ou "Escrever review" | Nota pronta, Compartilhar |
 | `StarPicker` | Estrelas de meia em meia | Dar a nota, Corrigir a nota |
 
@@ -132,4 +151,4 @@ Os campos de cima são sempre os da **última** sessão. Por isso a média, os a
 
 ## Testes
 
-`src/screens/avaliar.test.tsx` cobre este fluxo. As sessões também estão em `films.test.ts`, `stats.test.ts`, `diario.test.tsx` e `ReviewsPage.test.tsx`, e o Compartilhar em `ShareSheet.test.tsx`. Rodar tudo: `npm test`.
+`src/screens/avaliar.test.tsx` cobre este fluxo. As sessões também estão em `films.test.ts`, `stats.test.ts`, `diario.test.tsx` e `ReviewsPage.test.tsx`, o cartão "Minha nota" em `FilmPage.test.tsx`, e o Compartilhar em `ShareSheet.test.tsx`. Rodar tudo: `npm test`.

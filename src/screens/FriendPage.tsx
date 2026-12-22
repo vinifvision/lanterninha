@@ -8,6 +8,7 @@ import { Banner } from '../components/Banner';
 import { useArmed } from '../components/hooks';
 import { ReviewIcon } from '../components/icons';
 import { Poster } from '../components/Poster';
+import { ReviewCard } from '../components/ReviewCard';
 import { Since } from '../components/Since';
 import { keys } from '../lib/keys';
 import { cloud, useCloud } from '../lib/cloud';
@@ -16,7 +17,7 @@ import { fmt, pname } from '../lib/format';
 import type { Film, RatedFilm } from '../lib/types';
 import { nav } from '../nav';
 import { byDiary } from './Diary';
-import { ReviewCard } from './FriendReviews';
+import { openFriendReview } from './FriendFilms';
 import { withReview } from './MyReviews';
 
 /** Filmes que o amigo avaliou e você ainda não viu (pode estar no seu "Quero ver"), da maior nota para a menor. */
@@ -122,7 +123,7 @@ export function FriendPage({ id }: { id: string }) {
             {reviews.length > 2 && <button type="button" onClick={() => nav.push({ k: 'friendReviews', id })}>Ver todas ({reviews.length})</button>}
           </div>
           <div className="v2revs v2frrevs">
-            {reviews.slice(0, 2).map((h) => <ReviewCard key={`${fkey(h)}|${h.no ?? 0}`} id={id} h={h} seen={mySeen.has(fkey(h))} />)}
+            {reviews.slice(0, 2).map((h) => <ReviewCard key={`${fkey(h)}|${h.no ?? 0}`} h={h} hide={!mySeen.has(fkey(h))} onOpen={() => openFriendReview(id, h)} />)}
           </div>
         </>
       )}

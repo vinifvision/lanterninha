@@ -25,6 +25,24 @@ export const ReviewIcon = () => (
 export const BookmarkIcon = () => (
   <svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z" /></svg>
 );
+export const PenIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="M13.5 6.5l4 4" /></svg>
+);
+export const HeartIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7.2-4.4-8.9-8.9C2 8 4 4.8 7.3 4.8c1.9 0 3.5 1 4.7 2.7 1.2-1.7 2.8-2.7 4.7-2.7C20 4.8 22 8 20.9 11.1 19.2 15.6 12 20 12 20z" /></svg>
+);
+export const CalendarIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14.5" rx="3" /><path d="M4 10.5h16M8.5 3.5v4M15.5 3.5v4" /></svg>
+);
+export const TicketIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4z" /></svg>
+);
+export const HomeIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9H4z" /></svg>
+);
+export const PinIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z" /><circle cx="12" cy="10" r="2.3" /></svg>
+);
 export const TAB_ICONS = {
   rate: 'M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z',
   home: 'M12 3 2 12h3v8h5v-6h4v6h5v-8h3L12 3z',
