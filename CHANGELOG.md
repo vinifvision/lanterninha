@@ -2,6 +2,11 @@
 
 Mudanças de cada versão do Lanterninha, da mais nova para a mais antiga.
 
+## 2.5.1 (dezembro de 2026)
+
+- Correção: as sessões de um filme revisto seguem a data em que você viu. Registrar uma sessão antiga não passa mais na frente da mais nova, e o que já estava trocado se arruma sozinho.
+- A data de quando você viu fica junto das estrelas, na hora de dar a nota.
+
 ## 2.5.0 (dezembro de 2026)
 
 - Rever um filme guarda cada sessão, com data, nota, lugar, companhia e review próprias. As antigas aparecem na página do filme, no diário e em Reviews, e dá para editar ou apagar cada uma.

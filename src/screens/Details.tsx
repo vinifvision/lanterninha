@@ -1,4 +1,4 @@
-// Review e detalhes: tudo opcional. A nota já está salva; aqui entram a review, onde viu, quem foi junto e a data.
+// Review e detalhes: tudo opcional. A nota já está salva; aqui entram a review, onde viu e quem foi junto (a data fica nas estrelas).
 // "Continuar" fica preso embaixo e sempre visível: leva para a Nota pronta.
 import { useEffect } from 'react';
 import { Button } from '../components/ui/Button';
@@ -8,7 +8,6 @@ import { RatingChip } from '../components/RatingChip';
 import { ReviewField, useReview } from '../components/ReviewField';
 import { TicketEditor } from '../components/TicketEditor';
 import { WatchedWith } from '../components/WatchedWith';
-import { WhenRow } from '../components/WhenRow';
 import { WherePicker } from '../components/WherePicker';
 import { draftKey, fkey, isRated, useFilms } from '../lib/films';
 import { saveSession, type SessionPatch } from '../lib/session';
@@ -63,7 +62,6 @@ export function Details({ info, filmKey, base, classic, rewatch, replaced, answe
         </Card>
       )}
       {film.w !== 'cine' && <WatchedWith value={film} onChange={set} />}
-      <WhenRow value={film} onChange={set} />
 
       <div className="grow" />
       <div className="detbar">

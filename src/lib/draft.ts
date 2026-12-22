@@ -33,6 +33,12 @@ export const drafts = {
   clear(key: string) { store(load().filter((d) => d.key !== key)); },
   /** Filme apagado: somem os rascunhos de todas as vezes em que ele foi visto. */
   clearFilm(key: string) { store(load().filter((d) => d.key !== key && !d.key.startsWith(key + '#'))); },
+  /** As sessões de um filme mudaram de ordem: cada rascunho (texto e edição) troca de chave junto com a sua. */
+  rename(keys: Map<string, string>) {
+    const moved = <T extends { key: string }>(list: T[]) => list.map((d) => ({ ...d, key: keys.get(d.key) ?? d.key }));
+    store(moved(load()));
+    storeEdits(moved(loadEdits()));
+  },
   /** Sair da conta: os rascunhos não podem aparecer para outra pessoa no mesmo aparelho. */
   clearAll() { store([]); try { localStorage.removeItem(EDITS); } catch { /* ok */ } },
   /** Guarda o texto se ele for diferente da review já salva. Se ficou igual, não há o que guardar. */

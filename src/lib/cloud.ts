@@ -102,7 +102,8 @@ const setSync = (s: SyncState) => { sync = s; emit(); };
 async function send(up: Film[], del: string[]) {
   if (!sb || !user) return;
   if (up.length) {
-    const rows = up.map((h) => ({ user_id: user!.id, key: fkey(h), data: h, updated_at: new Date().toISOString() }));
+    // Sobe já limpo e na ordem das datas: a média do banco lê a nota direto daqui, mesmo se a pessoa ainda está avaliando
+    const rows = up.map((h) => ({ user_id: user!.id, key: fkey(h), data: cleanFilm(h) || h, updated_at: new Date().toISOString() }));
     const { error } = await sb.from('films').upsert(rows, { onConflict: 'user_id,key' });
     if (error) throw error;
   }

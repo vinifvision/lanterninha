@@ -40,3 +40,22 @@ test('vi de novo: guarda a vez anterior inteira', async ({ app, page }) => {
   expect(f?.old).toEqual([expect.objectContaining({ s: 3, d: '2026-01-10', note: 'Achei parado.' })]);
   await expect(page.getByText('Da outra vez')).toBeVisible();
 });
+
+test('vi de novo com data antiga: a sessão mais nova continua valendo', async ({ app, page }) => {
+  await app.abrir([{ id: 77, t: 'Coraline', y: '2009', s: 5, d: '2026-01-10', note: 'A mais nova.' }]);
+  await app.aba('prof');
+  await page.getByRole('button', { name: /^Coraline/ }).first().click();
+  await page.locator('#arate').click();
+  await app.nota(2);
+  await page.getByLabel('Quando você viu').fill('2020-05-02');
+  await page.locator('#dok').click();
+  await page.locator('#detsave').click();
+  // A Nota pronta é da sessão que acabou de entrar
+  await expect(page.getByText('2 de maio de 2020')).toBeVisible();
+  await page.locator('#done').click();
+
+  await expect(page.locator('.mrtxt')).toContainText('A mais nova.');
+  await expect(page.locator('.rvoldh')).toContainText('★ 2');
+  const f = await app.salvo('Coraline');
+  expect(f).toMatchObject({ s: 5, d: '2026-01-10', old: [{ s: 2, d: '2020-05-02' }] });
+});

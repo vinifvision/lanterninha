@@ -56,7 +56,8 @@ export function FilmEdit({ filmKey, no }: { filmKey: string; no?: number }) {
     review.save();
     editDrafts.clear(dkey);
   };
-  const done = () => { commit(); nav.close(); };
+  // Mudou a data: a sessão vai para o lugar dela (pode deixar de ser a última, ou passar a ser)
+  const done = () => { commit(); films.settle(); nav.close(); };
   // Mudar a nota ou avaliar de novo: o que foi ajeitado aqui é guardado antes
   const redo = (rewatch: boolean) => { commit(); nav.close(); nav.startQuiz(owner, { rewatch: rewatch ? owner : null, classic: owner.c, help: !rewatch }); };
   const remove = () => { if (!press()) return; films.remove(owner); drafts.clearFilm(filmKey); editDrafts.clearFilm(filmKey); nav.close(); nav.back(); };

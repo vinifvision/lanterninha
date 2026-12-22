@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cineSessions, cleanFilm, draftKey, entriesOf, fhash, films, isRated, nthTime, pastOf, pushPast, sessionAt, taggedBy } from './films';
+import { drafts, editDrafts } from './draft';
 import { today } from './format';
 import type { Film, RatedFilm } from './types';
 
@@ -352,6 +353,75 @@ describe('Vezes anteriores (Revi)', () => {
     films.putRated({ t: 'Bacurau', id: 1, c: false, s: 5, note: 'Nova', n: 3, p: 4, old: [{ s: 4 }, { s: 3 }] });
     films.removeSession(films.all[0] as RatedFilm, 0);
     expect(cleanFilm(films.all[0])).toMatchObject({ s: 5, note: 'Nova', n: 2, p: 4, old: [{ s: 4 }] });
+  });
+});
+
+describe('Ordem das sessões: manda a data em que você viu', () => {
+  const nova = { s: 5, ts: 10, d: '2026-12-01', w: 'casa' as const, note: 'Nova' };
+  const velha = { s: 1, ts: 20, d: '2025-11-06', note: 'Velha', sp: true };
+  /** Registrou hoje uma sessão do ano passado: ela entra na frente até a pessoa terminar */
+  const trocado = (): RatedFilm => ({ t: 'O Agente Secreto', id: 1, c: false, n: 2, p: 5, ...velha, old: [{ ...nova }] });
+  const certo = { t: 'O Agente Secreto', id: 1, c: false, n: 2, p: 1, ...nova, old: [velha] };
+
+  it('sessão antiga registrada depois vai para "Da outra vez", inteira', () => {
+    films.putRated(trocado());
+    films.settle();
+    expect(cleanFilm(films.all[0])).toEqual(certo);
+  });
+
+  it('o que já estava salvo trocado se arruma ao entrar no app', () => {
+    expect(cleanFilm(trocado())).toEqual(certo);
+  });
+
+  it('já na ordem, não mexe nem agenda envio', () => {
+    films.putRated(cleanFilm(trocado()) as RatedFilm);
+    const mudou = vi.fn();
+    films.setLocalChangeHandler(mudou);
+    films.settle();
+    films.setLocalChangeHandler(() => {});
+    expect(mudou).not.toHaveBeenCalled();
+  });
+
+  it('a impressão digital é a mesma antes e depois de arrumar', () => {
+    expect(fhash(trocado())).toBe(fhash(cleanFilm(trocado())!));
+  });
+
+  it('no meio de três, entra no lugar certo', () => {
+    const f = cleanFilm({ t: 'A', s: 2, d: '2025-06-01', n: 3, old: [{ s: 5, d: '2026-01-01' }, { s: 3, d: '2024-01-01' }] })!;
+    expect([f.s, ...pastOf(f).map((x) => x.s)]).toEqual([5, 2, 3]);
+  });
+
+  it('sessão sem data não sai do lugar', () => {
+    const f = cleanFilm({ t: 'A', s: 2, d: '2025-06-01', n: 3, old: [{ s: 4 }, { s: 5, d: '2026-01-01' }] })!;
+    expect([f.s, ...pastOf(f).map((x) => x.s)]).toEqual([5, 4, 2]);
+    const semData: Film = { t: 'A', c: false, s: 2, n: 2, p: 5, old: [{ s: 5, d: '2026-01-01' }] };
+    expect(cleanFilm(semData)?.s).toBe(2);
+    expect(cleanFilm({ t: 'A', s: 2, d: '2020-01-01', p: 5, n: 2 })?.s).toBe(2); // Revi antigo, só com a nota
+  });
+
+  it('no mesmo dia, vale a registrada por último', () => {
+    const f = cleanFilm({ t: 'A', s: 2, ts: 5, d: '2026-01-01', n: 2, old: [{ s: 4, ts: 9, d: '2026-01-01' }] })!;
+    expect(f.s).toBe(4);
+  });
+
+  it('o Diário marca "Revi" na sessão mais nova', () => {
+    const [a, b] = entriesOf([cleanFilm(trocado())!]);
+    expect([a.d, a.again, b.d, b.again]).toEqual(['2026-12-01', true, '2025-11-06', false]);
+  });
+
+  it('o rascunho acompanha a sessão dele', () => {
+    const guardado = new Map<string, string>();
+    vi.stubGlobal('localStorage', { getItem: (k: string) => guardado.get(k) ?? null, setItem: (k: string, v: string) => guardado.set(k, v), removeItem: (k: string) => guardado.delete(k) });
+    drafts.keep('m1', 'rascunho da nova', false, {}); // antes de rever, a nova era a sessão 0
+    editDrafts.keep('m1#1', { w: 'cine' });
+    drafts.keep('m2', 'outro filme', false, {});
+    films.putRated(trocado());
+    films.settle();
+    expect(drafts.get('m1#1')?.note).toBe('rascunho da nova');
+    expect(drafts.get('m1')).toBeNull();
+    expect(editDrafts.get('m1')).toEqual({ w: 'cine' });
+    expect(drafts.get('m2')?.note).toBe('outro filme');
+    vi.unstubAllGlobals();
   });
 });
 
