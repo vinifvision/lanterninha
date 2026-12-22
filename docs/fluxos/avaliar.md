@@ -15,7 +15,7 @@ flowchart LR
   D -- Pronto --> E[Página do filme]
 ```
 
-1. **Dar a nota** (`screens/Quiz.tsx`): estrelas e o chip "Revi" (só se o filme já tinha nota). Não pergunta onde você viu. Com o "Revi" ligado, mostra a nota da outra vez.
+1. **Dar a nota** (`screens/Quiz.tsx`): estrelas e o chip "Revi" (só se o filme já tinha nota). Não pergunta onde você viu. Embaixo das estrelas fica **"Quando você viu?"**: uma sessão nova começa em hoje, e corrigindo a nota aparece a data que o filme já tem. Com o "Revi" ligado, mostra a nota da outra vez.
 2. Ao tocar em **Continuar**, a nota já é gravada (`films.putRated`). Daqui em diante ela existe, mesmo que a pessoa saia.
 3. **Review e detalhes** (`screens/Details.tsx`): tudo opcional. Cada mudança grava na hora. O botão "Continuar" fica preso embaixo.
 4. **Nota pronta** (`screens/Result.tsx`): o ingresso, a sua review (ou "Escrever review") e o som do rolo.
@@ -36,6 +36,10 @@ flowchart LR
   C --> D[Página do filme, Diário,<br/>Reviews e estatísticas]
 ```
 
+- **A data manda na ordem.** A sessão com a data mais nova é a que vale (cartão, média, amigos). Dá para registrar hoje uma sessão do ano passado: ela vai para "Da outra vez".
+  - Quem arruma é o `films.settle`, no fim da avaliação (`App.tsx`) e no "Pronto" do Editar. Até lá, a sessão que você acabou de registrar continua na tela.
+  - `cleanFilm` faz o mesmo com tudo que entra no app e com o que sobe para a nuvem.
+  - Sessão sem data não sai do lugar. No mesmo dia, vale a registrada por último.
 - A review, o lugar e o ingresso começam vazios. Nada da sessão antiga é apagado.
 - Sem o "Revi", muda só a nota da última sessão.
 - As antigas ficam recolhidas no rodapé do cartão "Minha nota", na página do filme: "Da outra vez" ou, com mais de uma, "Outras 3 vezes". Cada uma tem o seu Editar.

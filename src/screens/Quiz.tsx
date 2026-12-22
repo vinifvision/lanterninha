@@ -1,5 +1,6 @@
 // Dar a nota: as estrelas aparecem primeiro e a nota sai em um toque.
 // "Me ajuda a decidir" abre as perguntas e a comparação com um filme parecido; no fim a nota volta para as estrelas.
+// Embaixo das estrelas fica o dia em que você viu: dá para registrar uma sessão antiga sem passar por outra tela.
 // "Continuar" salva a nota e vai para Review e detalhes.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '../components/ui/Button';
@@ -7,6 +8,7 @@ import { ChipRow, Chip } from '../components/ui/Chip';
 import { AgainIcon } from '../components/icons';
 import { Poster } from '../components/Poster';
 import { StarPicker } from '../components/StarPicker';
+import { WhenRow } from '../components/WhenRow';
 import { lastCinema } from '../components/TicketEditor';
 import { movieDetails } from '../lib/api';
 import { cloud } from '../lib/cloud';
@@ -41,6 +43,9 @@ export function Quiz({ info, classic, rewatch, answers: initial, direct: editing
   const [rw, setRw] = useState<RatedFilm | null>(rewatch);
   // Onde viu é perguntado só em Review e detalhes. Aqui só se decide: corrigir a nota mantém o lugar; rever começa sem lugar.
   const where: Where | undefined = rw ? undefined : prev?.w;
+  // Sessão nova começa em hoje. Corrigindo a nota (ou dando nota a um "Já vi"), vale a data que o filme já tem, mesmo vazia.
+  const dayFor = (again: boolean) => (again || !prev || prev.st === 'want' ? today() : prev.d);
+  const [day, setDay] = useState(() => dayFor(!!rewatch));
   const questions = useMemo(() => buildQuestions(!!rw, classic), [rw, classic]);
   const [direct, setDirect] = useState(!help && !initial);
   const [step, setStep] = useState(initial ? Math.max(0, initial.length - 1) : 0);
@@ -108,6 +113,7 @@ export function Quiz({ info, classic, rewatch, answers: initial, direct: editing
   /** Liga ou desliga o Revi. Rever é outra sessão: o lugar da sessão antiga não vale para ela. */
   const toggleRewatch = () => {
     setRw(rw ? null : prevRated);
+    setDay(dayFor(!rw));
     setAnswers([]); setStep(0);
   };
 
@@ -128,7 +134,7 @@ export function Quiz({ info, classic, rewatch, answers: initial, direct: editing
     const old = films.find(info);
     // Só corrigindo a nota: a hora da avaliação continua a mesma. Ela decide o lugar no diário e o anel dos amigos.
     const ts = (!rw && isRated(old) && old.ts) || Date.now();
-    const entry: RatedFilm = { t: info.t, s: note, c: classic, ts, d: (!rw && old?.d) || today() };
+    const entry: RatedFilm = { t: info.t, s: note, c: classic, ts, d: day };
     // Rever começa com a review vazia: a antiga continua na sessão antiga
     if (!rw && old?.note) { entry.note = old.note; if (old.sp) entry.sp = true; if (old.nts) entry.nts = old.nts; }
     if (info.id) { entry.id = info.id; if (info.y) entry.y = info.y; if (info.o) entry.o = info.o; if (info.img) entry.img = info.img; }
@@ -254,6 +260,7 @@ export function Quiz({ info, classic, rewatch, answers: initial, direct: editing
           </ChipRow>
         )}
         {rw && <p className="nhint nlast">{lastTime(rw)}</p>}
+        <WhenRow value={{ d: day }} onChange={(p) => setDay(p.d)} />
         <div className="grow" />
         <Button block id="dok" disabled={!note} onClick={() => void finish()}>Continuar</Button>
         <button type="button" className="nhelp" id="helpme" onClick={openHelp}>Na dúvida? <span>Me ajuda a decidir</span></button>

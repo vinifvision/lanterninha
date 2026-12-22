@@ -1,5 +1,5 @@
 // A moldura do app: barra de cima, a tela atual, as abas e o que estiver aberto por cima.
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { GearIcon, TabIcon } from "./components/icons";
 import { SOUND_ENABLED, sfx, useSound } from "./lib/sfx";
 import { pname } from "./lib/format";
@@ -317,6 +317,10 @@ export function App() {
           : ""
     : TAB_TITLE[tab];
 
+  // Terminou de avaliar (ou desistiu): as sessões do filme voltam para a ordem das datas, antes de a tela aparecer
+  useLayoutEffect(() => {
+    if (!rating) filmStore.settle();
+  }, [rating]);
   useEffect(() => {
     document.body.classList.toggle("tabs-on", !rating);
     document.body.classList.toggle("root", main);

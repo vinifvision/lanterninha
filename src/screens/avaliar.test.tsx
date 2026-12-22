@@ -9,6 +9,7 @@ import { cloud } from '../lib/cloud';
 import { drafts } from '../lib/draft';
 import { saveSession } from '../lib/session';
 import { films } from '../lib/films';
+import { today } from '../lib/format';
 import type { Film, RatedFilm } from '../lib/types';
 import { FilmEdit } from '../overlays/FilmEdit';
 import { ReviewEditor } from '../overlays/ReviewEditor';
@@ -115,6 +116,52 @@ describe('Avaliar de novo', () => {
     expect(atual()).toEqual(velho);
     expect(drafts.get('m1')).toBeNull();
     expect(drafts.get('m1#1')?.note).toBe('Segunda vez');
+  });
+});
+
+describe('Quando você viu, junto das estrelas', () => {
+  const dia = () => screen.getByLabelText<HTMLInputElement>('Quando você viu');
+  const salvar = async () => { darNota(); fireEvent.click(botao('Continuar')); await waitFor(() => expect(m.replace).toHaveBeenCalled()); };
+
+  it('filme novo começa em hoje e aceita outro dia', async () => {
+    render(<Quiz info={INFO} classic={false} rewatch={null} />);
+    expect(dia().value).toBe(today());
+    fireEvent.change(dia(), { target: { value: '2025-11-06' } });
+    await salvar();
+    expect(atual().d).toBe('2025-11-06');
+  });
+
+  it('ligar o Revi começa em hoje; desligar volta para a data que o filme tinha', () => {
+    films.putRated(antigo());
+    render(<Quiz info={INFO} classic={false} rewatch={null} />);
+    expect(dia().value).toBe('2025-01-10');
+    fireEvent.click(botao('Revi'));
+    expect(dia().value).toBe(today());
+    fireEvent.click(botao('Revi'));
+    expect(dia().value).toBe('2025-01-10');
+  });
+
+  it('sessão antiga: a que acabou de registrar fica na tela, e no fim a mais nova volta a valer', async () => {
+    films.putRated(antigo());
+    render(<Quiz info={INFO} classic={false} rewatch={films.all[0] as RatedFilm} />);
+    fireEvent.change(dia(), { target: { value: '2020-05-02' } });
+    await salvar();
+    expect(atual()).toMatchObject({ s: 0.5, d: '2020-05-02' });
+    films.settle();
+    expect(atual()).toMatchObject({ s: 4, d: '2025-01-10', w: 'cine', p: 0.5, old: [{ s: 0.5, d: '2020-05-02' }] });
+  });
+
+  it('corrigir a nota de um filme sem data não inventa a de hoje', async () => {
+    films.putRated({ ...INFO, s: 4, c: false });
+    render(<Quiz info={INFO} classic={false} rewatch={null} />);
+    await salvar();
+    expect(atual().d).toBeUndefined();
+  });
+
+  it('Review e detalhes não pergunta a data de novo', () => {
+    films.putRated(antigo());
+    detalhes();
+    expect(screen.queryByLabelText('Quando você viu')).toBeNull();
   });
 });
 
@@ -357,6 +404,15 @@ describe('Nota pronta', () => {
   });
 });
 
+describe('Nota pronta de um filme revisto', () => {
+  const pronta = (d: string) => {
+    films.putRated({ ...INFO, s: 5, c: false, d, n: 2, p: 4, old: [{ s: 4, d: '2025-01-10' }] });
+    render(<Result info={INFO} filmKey="m1" base={5} classic={false} rewatch={antigo()} replaced={antigo()} answers={[]} />);
+  };
+  it('reviu depois: compara com a outra vez', () => { pronta('2026-01-10'); expect(screen.getByText(/Cresceu na revisão/)).toBeTruthy(); });
+  it('sessão mais antiga que a outra: não compara', () => { pronta('2020-01-10'); expect(screen.queryByText(/na revisão/)).toBeNull(); });
+});
+
 describe('Editar uma sessão antiga', () => {
   const revisto = (): RatedFilm => ({ ...INFO, s: 5, c: false, d: '2026-12-20', note: 'Segunda', n: 2, p: 4, old: [{ s: 4, d: '2024-03-14', w: 'cine', note: 'Primeira' }] });
 
@@ -371,6 +427,15 @@ describe('Editar uma sessão antiga', () => {
     expect(atual()).toMatchObject({ s: 5, note: 'Segunda', d: '2026-12-20' });
     expect(atual().w).toBeUndefined();
     expect(atual().old).toEqual([expect.objectContaining({ s: 4, d: '2024-03-14', w: 'casa', note: 'Primeira, revisada' })]);
+  });
+
+  it('data mais nova que a da última: no Pronto, ela passa a valer', () => {
+    films.putRated(revisto());
+    render(<FilmEdit filmKey="m1" no={0} />);
+    fireEvent.change(screen.getByLabelText('Quando você viu'), { target: { value: '2026-12-21' } });
+    expect(atual().s).toBe(5);
+    fireEvent.click(botao('Pronto'));
+    expect(atual()).toMatchObject({ s: 4, d: '2026-12-21', note: 'Primeira', old: [{ s: 5, d: '2026-12-20', note: 'Segunda' }] });
   });
 
   it('corrige a nota só daquela vez', () => {

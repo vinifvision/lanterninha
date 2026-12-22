@@ -50,6 +50,8 @@ export function Result({ info, filmKey, rewatch }: Props) {
   // Quem foi junto: quem eu marquei (menos quem disse que não foi) e quem me marcou
   const ids = [...new Set([...(film.tk?.with || []).filter((id) => sent[filmKey]?.[id] !== 'declined'), ...taggedBy(film, withMe[filmKey])])];
   const names = ids.map((id) => friends.list.find((p) => p.id === id)).filter(Boolean).map((p) => pname(p!));
+  // Registrou uma sessão mais antiga que a outra: "cresceu na revisão" não vale, a revisão foi a outra
+  const older = !!film.d && !!rewatch?.d && film.d < rewatch.d;
   const diff = rewatch ? film.s - rewatch.s : 0;
 
   const done = () => {
@@ -82,7 +84,7 @@ export function Result({ info, filmKey, rewatch }: Props) {
       </div>
 
       <div className="prrev"><MyReview film={film} filmKey={filmKey} /></div>
-      {rewatch && <p className="prseal">{diff > 0 ? 'Cresceu na revisão' : diff < 0 ? 'Caiu na revisão' : 'Continua igual'} (antes ★ {fmt(rewatch.s)})</p>}
+      {rewatch && !older && <p className="prseal">{diff > 0 ? 'Cresceu na revisão' : diff < 0 ? 'Caiu na revisão' : 'Continua igual'} (antes ★ {fmt(rewatch.s)})</p>}
       {friends.list.length > 0 && (
         <button type="button" className="prrec" onClick={() => nav.open({ k: 'recommend', info })}>
           <span>Algum amigo precisa ver esse?</span><b>Indicar</b>

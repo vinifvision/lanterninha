@@ -1,5 +1,6 @@
 // Guarda os filmes no aparelho (localStorage) e avisa a interface quando algo muda.
 import { useSyncExternalStore } from 'react';
+import { drafts } from './draft';
 import { pastDate, POSTER_PATH, today, UUID } from './format';
 import type { Entry, Film, FilmInfo, FilmState, PastSession, RatedFilm, Ticket } from './types';
 
@@ -26,7 +27,35 @@ export const pastOf = (f: Film): PastSession[] => f.old || (f.p ? [{ s: f.p }] :
 /** Reassistiu: a vez que era a atual vai para o começo das anteriores. */
 export const pushPast = (f: RatedFilm): PastSession[] => [sessionPart(f), ...pastOf(f)].slice(0, MAX_OLD);
 
-// Cada sessão tem um número fixo: 0 é a mais antiga guardada, e a última (os dados do próprio filme) é pastOf(film).length.
+/** Põe os dados de uma sessão como a que vale no filme (nota, data, review...). */
+function setCurrent(film: Film, { s, ts, d, w, tk, com, note, sp }: PastSession) {
+  Object.assign(film, { s, ts: ts ?? film.ts, d, w, tk, com, note, sp, nts: undefined });
+}
+
+/** A ordem certa das sessões: quem manda é a data em que você viu, não a ordem em que registrou.
+ *  Devolve as posições (0 é a sessão do próprio filme) ou null se já está certo.
+ *  Sessão sem data não sai do lugar: não dá para saber quando foi. */
+function dateOrder(film: Film): number[] | null {
+  const all: Pick<Film, 'd' | 'ts'>[] = [film, ...pastOf(film)];
+  const dated = all.map((_, i) => i).filter((i) => all[i].d);
+  const sorted = [...dated].sort((a, b) => all[b].d!.localeCompare(all[a].d!) || (all[b].ts || 0) - (all[a].ts || 0));
+  if (sorted.every((x, i) => x === dated[i])) return null;
+  const order = all.map((_, i) => i);
+  dated.forEach((slot, i) => { order[slot] = sorted[i]; });
+  return order;
+}
+
+/** Arruma as sessões do filme na ordem dada. A primeira passa a ser a que vale. */
+function reorder(film: RatedFilm, order: number[]) {
+  const all = [sessionPart(film), ...pastOf(film)];
+  const [current, ...past] = order.map((i) => all[i]);
+  setCurrent(film, current);
+  film.old = past;
+  film.p = past[0].s;
+}
+
+// Cada sessão tem um número: 0 é a mais antiga guardada, e a última (os dados do próprio filme) é pastOf(film).length.
+// Mudou a data e a ordem mudou, o número muda junto (films.settle).
 
 /** A sessão de um filme pelo número, pronta para editar. A última é o próprio filme. */
 export function sessionAt(film: RatedFilm, no: number): RatedFilm | PastSession {
@@ -120,6 +149,9 @@ export function cleanFilm(x: unknown): Film | null {
       .filter(isRated).map(sessionPart);
     if (old.length) e.old = old;
   }
+  // Sessões fora da ordem das datas se arrumam aqui. Passa de novo pela limpeza para os campos ficarem na ordem de sempre (fhash).
+  const order = isRated(e) ? dateOrder(e) : null;
+  if (order) { reorder(e as RatedFilm, order); return cleanFilm(e); }
   return e;
 }
 
@@ -178,17 +210,28 @@ export const films = {
     const past = pastOf(film).slice();
     if (!past.length) { films.remove(film); return; }
     const gone = no >= past.length ? 0 : past.length - 1 - no;
-    if (no >= past.length) {
-      const back = past[0];
-      const { ts, d, w, tk, com, note, sp } = back;
-      Object.assign(film, { s: back.s, ts: ts ?? film.ts, d, w, tk, com, note, sp, nts: undefined });
-    }
+    if (no >= past.length) setCurrent(film, past[0]);
     past.splice(gone, 1);
     const n = timesSeen(film) - 1;
     film.old = past.length ? past : undefined;
     film.p = past[0]?.s;
     film.n = n > 1 && past.length ? n : undefined;
     films.save();
+  },
+
+  /** Põe as sessões de cada filme na ordem das datas. Chamar quando a pessoa termina de avaliar ou de editar, nunca no meio:
+   *  a sessão que está na tela pode deixar de ser a última. Os rascunhos acompanham a sessão deles. */
+  settle() {
+    let changed = false;
+    for (const f of hist) {
+      const order = isRated(f) ? dateOrder(f) : null;
+      if (!order) continue;
+      const k = fkey(f), last = order.length - 1;
+      drafts.rename(new Map(order.map((from, to) => [draftKey(k, f, last - from), draftKey(k, f, last - to)])));
+      reorder(f as RatedFilm, order);
+      changed = true;
+    }
+    if (changed) films.save();
   },
 
   /** Coloca um filme avaliado no topo, substituindo o registro anterior do mesmo filme. */
