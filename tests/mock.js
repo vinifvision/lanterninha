@@ -35,6 +35,8 @@ window.supabase={createClient(){
         if(st.op==='select') return {data:d.guesses.filter(r=>r.guesser===me||r.target===me||isFriend(d,me,r.guesser)).filter(match),error:null};
         if(st.op==='insert'){ const r=Object.assign({guesser:me},st.row); if(!isFriend(d,me,r.target)) return {error:{message:'rls'}}; if(d.guesses.some(x=>x.guesser===me&&x.target===r.target&&x.film_key===r.film_key)) return {error:{message:'duplicate'}};
           const f=d.films.find(x=>x.user_id===r.target&&x.key===r.film_key&&!x.data.st); if(!f) return {error:{message:'nao avaliou'}}; const df=Math.abs(f.data.s-r.guess); r.actual=f.data.s; r.pts=df===0?3:df<=.5?2:df<=1?1:0; d.guesses.push(r); save(d); return {error:null}; } }
+      // Curtidas, vistos e metas: aqui só precisam existir (vazias) e aceitar gravação
+      if(['review_likes','likes_seen','friend_seen','goals'].includes(table)) return st.op==='select'?{data:st.single?null:[],error:null}:{error:null};
       return {error:{message:'unsupported'}}; };
     const b={select(){return b}, range(){return b}, eq(k,v){st.f.push(['eq',k,v]); return b}, neq(k,v){st.f.push(['neq',k,v]); return b}, in(k,v){st.f.push(['in',k,v]); return b}, order(){return b}, limit(){return b}, or(x){st.or=x; return b},
       maybeSingle(){st.single=true; return b}, upsert(rows){st.op='upsert'; st.rows=rows; return b}, insert(row){st.op='insert'; st.row=row; return b}, update(patch){st.op='update'; st.patch=patch; return b}, delete(){st.op='delete'; return b}, then(a,c){return run().then(a,c)}};
