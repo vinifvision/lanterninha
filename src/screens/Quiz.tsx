@@ -126,9 +126,11 @@ export function Quiz({ info, classic, rewatch, answers: initial, direct: editing
     saving.current = false;
     if (notOutYet(release)) { setSoon(release); return; }
     const old = films.find(info);
-    const entry: RatedFilm = { t: info.t, s: note, c: classic, ts: Date.now(), d: (!rw && old?.d) || today() };
+    // Só corrigindo a nota: a hora da avaliação continua a mesma. Ela decide o lugar no diário e o anel dos amigos.
+    const ts = (!rw && isRated(old) && old.ts) || Date.now();
+    const entry: RatedFilm = { t: info.t, s: note, c: classic, ts, d: (!rw && old?.d) || today() };
     // Rever começa com a review vazia: a antiga continua na sessão antiga
-    if (!rw && old?.note) { entry.note = old.note; if (old.sp) entry.sp = true; }
+    if (!rw && old?.note) { entry.note = old.note; if (old.sp) entry.sp = true; if (old.nts) entry.nts = old.nts; }
     if (info.id) { entry.id = info.id; if (info.y) entry.y = info.y; if (info.o) entry.o = info.o; if (info.img) entry.img = info.img; }
     if (rw) { entry.p = rw.s; entry.n = (rw.n || 1) + 1; entry.old = pushPast(rw); }
     else if (old) {

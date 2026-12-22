@@ -7,9 +7,12 @@ import { queryClient } from './query';
 let busy: Promise<void> | null = null;
 
 export const refresh = {
+  /** Quantas vezes a pessoa pediu para recarregar. Uma tela pode comparar para saber se foi ela que pediu. */
+  runs: 0,
   /** Recarrega tudo. Dura pelo menos 0,7 s, para a animação não piscar. Puxar de novo no meio não começa outra. */
   run(): Promise<void> {
     if (busy) return busy;
+    refresh.runs++;
     const wait = new Promise<void>((r) => setTimeout(r, 700));
     const sync = (cloud.state.user
       ? Promise.allSettled([cloud.syncNow(), cloud.loadFriends()]).then(() => undefined)

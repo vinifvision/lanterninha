@@ -316,6 +316,41 @@
 }
 
 
+/* Sininho: o mesmo botão redondo da engrenagem. Com novidade, balança uma vez e acende a bolinha */
+.bell {
+  position: relative;
+}
+.bell .ui-dot {
+  position: absolute;
+  top: -1px;
+  right: -1px;
+  width: 13px;
+  height: 13px;
+  border: 2px solid var(--bg);
+  animation: dotin 0.4s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+.bell.new svg {
+  transform-origin: 50% 10%;
+  animation: bellring 0.9s 0.35s ease-in-out both;
+}
+@keyframes bellring {
+  20% {
+    transform: rotate(14deg);
+  }
+  45% {
+    transform: rotate(-11deg);
+  }
+  70% {
+    transform: rotate(6deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bell .ui-dot,
+  .bell.new svg {
+    animation: none;
+  }
+}
+
 /* Aba Amigos: rostos */
 .v2faces {
   display: flex;

@@ -43,6 +43,7 @@ import { Library } from "./screens/Library";
 import { Diary } from "./screens/Diary";
 import { Friends } from "./screens/Friends";
 import { MyReviews } from "./screens/MyReviews";
+import { Notices } from "./screens/Notices";
 import { JustSeen } from "./screens/JustSeen";
 import { YearStats } from "./screens/YearStats";
 import { FilmGrid } from "./screens/FilmGrid";
@@ -57,6 +58,7 @@ import { fkey } from "./lib/films";
 import { Analytics } from "@vercel/analytics/react";
 import { UpdateSheet } from "./components/UpdateSheet";
 import { PullRefresh } from "./components/PullRefresh";
+import { Bell, NoticesDot } from "./components/Bell";
 
 // Ordem da barra flutuante.
 const TABS: [Tab, string][] = [
@@ -103,6 +105,8 @@ function stackScreen(s: Screen, depth: number) {
       return <FilmGrid key={`grid-${depth}`} title={s.title} em={s.em} sub={s.sub} films={s.films} group={s.group} />;
     case "friends":
       return <Friends key="friends" />;
+    case "notices":
+      return <Notices key="notices" />;
     case "guide":
       return <Guide key={`guide-${depth}`} />;
     case "friend":
@@ -210,11 +214,11 @@ export function App() {
   const { tab, stack, overlays, progress, from } = useNav();
   const soundOn = useSound();
   const account = useCloud();
-  // Bolinhas nas abas: algo esperando a pessoa (indicação, convite de ingresso, pedido de amizade)
+  // Bolinhas nas abas: algo esperando a pessoa (indicação, pedido de amizade). A do Início é a mesma do sininho (NoticesDot)
   const badge: Record<Tab, boolean> = {
     rate: false,
     search: false,
-    home: account.tags.length > 0,
+    home: false,
     lib: account.recs.length > 0,
     prof: account.friends.incoming.length > 0,
   };
@@ -270,6 +274,7 @@ export function App() {
         year: "diary",
         filmGrid: "diary",
         friends: "diary",
+        notices: "diary",
         guide: "guide",
         friend: "friend",
         friendFilms: "friend",
@@ -298,6 +303,8 @@ export function App() {
       ? top.title
       : top.k === "friends"
       ? "Amigos"
+      : top.k === "notices"
+      ? "Avisos"
       : top.k === "list"
       ? [top.title, top.em].filter(Boolean).join(" ")
       : top.k === "film" || top.k === "credits"
@@ -381,6 +388,8 @@ export function App() {
                 >
                   <GearIcon />
                 </button>
+              ) : main && tab === "home" && account.user ? (
+                <Bell />
               ) : (
                 <span className="tsp" />
               )}
@@ -413,7 +422,7 @@ export function App() {
               onClick={() => pressTab(k)}
             >
               <TabIcon tab={k} />
-              {badge[k] && <i className="dot" />}
+              {badge[k] ? <i className="dot" /> : k === "home" && <NoticesDot />}
             </button>
           ))}
         </div>

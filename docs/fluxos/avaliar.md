@@ -49,6 +49,7 @@ Tocar nas estrelas de "Minha nota" (página do filme) ou em "Mudar nota" (Editar
 - Muda só o campo `s`. Data, ingresso e review continuam.
 - Não passa por Review e detalhes nem pela Nota pronta.
 - O horário `ts` **não muda**: o filme fica no mesmo lugar do diário e o anel dos amigos não acende.
+- O mesmo vale para "Refazer as perguntas" e para o Avaliar sem o "Revi" (`screens/Quiz.tsx`): sem sessão nova, o `ts` continua o de antes.
 - A sincronização descobre o que mudou pelo conteúdo (`fhash`), não pelo horário, então a nota nova sobe normalmente.
 
 ## Editar do filme
@@ -76,6 +77,33 @@ flowchart LR
 - **Reviews dos amigos** (`Disse`, em `screens/FilmPage.tsx`): até 2, com o nome. "Ver todas" aparece com mais de 2.
 - **Minhas reviews** (`screens/MyReviews.tsx`): tocar abre a sua review. De uma sessão antiga, ela já vem aberta em "Da outra vez".
 - **Ordem em Reviews** (`overlays/ReviewsPage.tsx`): a sua primeiro. Abrindo a de um amigo (`focusId`), a dele vem antes, depois a sua e as dos outros.
+
+## Avisos: o anel e o sininho
+
+As regras ficam em `lib/avisos.ts`, e quem marca como visto é `lib/seen.ts`.
+
+| Aviso | Acende | Apaga |
+| --- | --- | --- |
+| Anel do amigo (aba Amigos) | Nota nova, "Revi" ou review escrita depois da nota (`ts` ou `nts`, o mais novo) | Ao abrir a review dele em qualquer tela. Se ele só deu a nota, ao abrir a página do filme |
+| Bolinha do sininho (e da aba Início) | Convite de ingresso, pedido de amizade ou curtida numa review sua | Ao abrir a tela de Avisos |
+
+**Tela de Avisos** (`screens/Notices.tsx`), aberta pelo sininho (`components/Bell.tsx`):
+
+- **Esperando sua resposta** (`components/AskCards.tsx`): convites e pedidos ficam aqui até você responder, mesmo com a bolinha já apagada.
+- **Novos** e **Antes** (`components/LikeNotices.tsx`): uma linha por filme. A nova desce para "Antes" quando você toca nela, puxa para recarregar ou sai da tela. Em "Antes", some uma semana depois da curtida. Abrir a sua review por outro caminho também conta como visto.
+- **"Sim, eu fui"**: o convite vira as estrelas no mesmo lugar (`components/RateOffer.tsx` e `films.rateSeen`). Filme que já tem nota abre o ingresso.
+
+**O que você já viu** fica na nuvem, para valer em todos os aparelhos, e só você lê:
+
+| O quê | Onde |
+| --- | --- |
+| Reviews dos amigos | Tabela `friend_seen` (uma data por amigo) |
+| Curtidas | Tabela `likes_seen` (uma data por filme) |
+| Convites e pedidos | Dados da conta, campo `avisos` (número do último convite e quem pediu amizade) |
+
+- Corrigir a nota ou mudar um texto que já existia **não** acende o anel.
+- Nota, review ou curtida que você nunca abriu: só é nova se for da última semana.
+- **Palpite:** enquanto ele está aberto, a nota daquele amigo naquele filme não aparece no Início (`useGuess`, em `screens/Home.tsx`).
 
 ## Compartilhar
 
@@ -115,6 +143,7 @@ Cada filme é um registro (`Film`, em `lib/types.ts`), salvo no aparelho e na ta
 | --- | --- |
 | `s` | Nota, de 0,5 a 5 |
 | `ts` | Quando a avaliação foi feita (ordem do diário e anel dos amigos) |
+| `nts` | Quando a review foi escrita (anel dos amigos). Só na última sessão |
 | `d` | Data em que viu |
 | `w` | Onde viu: `cine`, `casa` ou `outro` |
 | `tk` | Ingresso: cinema e amigos que foram junto (eles confirmam) |
@@ -151,4 +180,4 @@ Os campos de cima são sempre os da **última** sessão. Por isso a média, os a
 
 ## Testes
 
-`src/screens/avaliar.test.tsx` cobre este fluxo. As sessões também estão em `films.test.ts`, `stats.test.ts`, `diario.test.tsx` e `ReviewsPage.test.tsx`, o cartão "Minha nota" em `FilmPage.test.tsx`, e o Compartilhar em `ShareSheet.test.tsx`. Rodar tudo: `npm test`.
+`src/screens/avaliar.test.tsx` cobre este fluxo. As sessões também estão em `films.test.ts`, `stats.test.ts`, `diario.test.tsx` e `ReviewsPage.test.tsx`, o cartão "Minha nota" em `FilmPage.test.tsx`, e o Compartilhar em `ShareSheet.test.tsx`. Os avisos estão em `avisos.test.ts`, `seen.test.ts` e `Notices.test.tsx`, e o Palpite em `Home.test.tsx`. Rodar tudo: `npm test`.

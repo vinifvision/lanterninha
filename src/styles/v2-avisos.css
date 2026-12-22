@@ -1,0 +1,241 @@
+/* ===== Avisos: o sininho do Início e a tela que ele abre ===== */
+.avsec {
+  display: flex;
+  flex-direction: column;
+  margin-top: 26px;
+}
+.avsec > h2 {
+  margin: 0 0 10px;
+  font: 600 13px var(--sans);
+  color: var(--muted);
+}
+
+/* Partes que os avisos dividem: rosto, texto e pôster */
+.avface {
+  position: relative;
+  flex: none;
+}
+.avface .av {
+  width: 40px;
+  height: 40px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.avtx {
+  flex: 1;
+  min-width: 0;
+  font: 400 14px/1.4 var(--sans);
+}
+.avtx b {
+  font-weight: 600;
+}
+.avtx em {
+  font: 400 17px/1.1 var(--serif);
+}
+.avtx small {
+  font-size: 13px;
+  color: var(--muted);
+}
+.avpos {
+  flex: none;
+  width: 32px;
+  aspect-ratio: 2 / 3;
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--card2);
+}
+.avpos.big {
+  width: 46px;
+  border-radius: var(--r-s);
+}
+.avpos img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Espera resposta: convite de ingresso, pedido de amizade e a nota depois do "Sim, eu fui" */
+.avask,
+.rateof {
+  margin-bottom: 10px;
+  padding: 14px;
+  border-radius: var(--r-l);
+  background: var(--card);
+}
+.avaskh,
+.rateofh {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.avask .avtx small {
+  display: block;
+  margin-top: 2px;
+}
+.avaskb {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+}
+.avaskb .btn {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 44px;
+  min-height: 44px;
+  padding: 0 8px;
+  font-size: 14px;
+}
+/* Respondido: o cartão se recolhe, e o que está embaixo sobe junto */
+.avfold {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s;
+}
+.avfold > div {
+  min-height: 0;
+  overflow: hidden;
+}
+.avfold.out {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+.rateof {
+  animation: avin 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes avin {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
+  }
+}
+.rateofh > div {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.rateofh small,
+.rateofh span[role="status"] {
+  font-size: 13px;
+  color: var(--muted);
+}
+.rateofh b {
+  font: 400 21px/1.05 var(--serif);
+}
+.rateofh span[role="status"] {
+  font-size: 14px;
+  color: var(--text);
+}
+.rateof .v2gstars {
+  justify-content: center;
+  margin: 12px 0 0;
+}
+.rateof.done .v2gstars {
+  margin: 16px 0 4px; /* sem o respiro de toque do StarPicker: as estrelas não pulam ao salvar */
+}
+
+/* Curtidas nas suas reviews */
+.avlike {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  text-align: left;
+  transition: opacity 0.2s;
+}
+.avlike.new {
+  color: var(--text);
+}
+.avlike:active {
+  opacity: 0.6;
+}
+.avlike:not(.new) .av,
+.avlike:not(.new) .avpos {
+  opacity: 0.6;
+}
+.avface > i {
+  position: absolute;
+  right: -5px;
+  bottom: -4px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--bg);
+  border-radius: var(--r-circle);
+  background: var(--red);
+}
+.avface > i svg {
+  width: 10px;
+  height: 10px;
+  fill: #fff;
+}
+.avlike.new .avface > i {
+  animation: avpop 0.5s 0.2s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+@keyframes avpop {
+  from {
+    transform: scale(0);
+  }
+}
+.avlike small {
+  white-space: nowrap;
+}
+.avlike .ui-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+}
+
+/* Nada para ver */
+.avnone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin-top: 22vh;
+  text-align: center;
+}
+.avnone > span {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: var(--r-circle);
+  background: var(--card);
+  color: var(--gold);
+}
+.avnone svg {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.avnone b {
+  font: 400 25px/1 var(--serif);
+}
+.avnone p {
+  max-width: 260px;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+@media (prefers-reduced-motion: reduce) {
+  .avfold {
+    transition: none;
+  }
+  .rateof,
+  .avlike.new .avface > i {
+    animation: none;
+  }
+}

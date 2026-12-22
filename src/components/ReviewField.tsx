@@ -22,7 +22,7 @@ export interface Review {
 }
 
 /** Estado da review de uma sessão: começa no rascunho (se houver) ou na review salva. `dkey` é a chave do rascunho (draftKey). */
-export function useReview(dkey: string, film: Pick<Film, 'note' | 'sp'> | null): Review {
+export function useReview(dkey: string, film: Pick<Film, 'note' | 'sp' | 'nts'> | null): Review {
   const start = useRef({ note: film?.note || '', sp: !!film?.sp }).current;
   const [draft] = useState(() => drafts.get(dkey));
   const [text, setText] = useState(draft?.note ?? start.note);
@@ -37,7 +37,13 @@ export function useReview(dkey: string, film: Pick<Film, 'note' | 'sp'> | null):
     if (!film) return;
     const v = text.trim() || undefined;
     const s = v && sp ? true : undefined;
-    if (film.note !== v || film.sp !== s) { film.note = v; film.sp = s; films.save(); }
+    if (film.note !== v || film.sp !== s) {
+      // Review nova (não havia texto) guarda a hora, que acende o anel dos amigos. Mexer num texto que já existia não acende.
+      if (!v) film.nts = undefined;
+      else if (!film.note) film.nts = Date.now();
+      film.note = v; film.sp = s;
+      films.save();
+    }
     drafts.clear(dkey);
   };
   return { text, setText, sp, setSp, restored: !!draft, dirty, save, discard: () => drafts.clear(dkey) };
