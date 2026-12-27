@@ -39,30 +39,30 @@ export const NOVIDADES: {
   botao: string;
   itens: Novidade[];
 } = {
-  id: "2.5.0", // só um nome para saber quem já viu; não aparece na tela
-  titulo: "Novidades da 2.5",
-  subtitulo: "Avaliar e lembrar ficou mais fácil",
+  id: "2.5.2", // só um nome para saber quem já viu; não aparece na tela
+  titulo: "Seu ano, de cara nova",
+  subtitulo: "Mais filme e menos texto",
   botao: "Bora",
   itens: [
     {
-      icone: "diario",
-      titulo: "Cada vez conta",
-      texto: "Reviu um filme? A nota e a review da outra vez continuam guardadas.",
-    },
-    {
-      icone: "sino",
-      titulo: "Avisos no sininho",
-      texto: "Curtidas, convites e pedidos de amizade num lugar só, no Início.",
+      icone: "visual",
+      titulo: "O ano em destaque",
+      texto: "Seus filmes no topo, e tudo ganha vida enquanto você desce a tela.",
     },
     {
       icone: "estrela",
-      titulo: "Mude a nota num toque",
-      texto: "Na página do filme, toque nas suas estrelas. A data e a review continuam.",
+      titulo: "Você contra o público",
+      texto: "Em Do contra, compare as notas em estrelas. Toque num pôster para trocar o filme.",
     },
     {
-      icone: "javi",
-      titulo: "Já vi, com ✓",
-      texto: "Marcou que viu? Dá para dar a nota ali mesmo, sem procurar o filme de novo.",
+      icone: "tempo",
+      titulo: "Meta na mão",
+      texto: "Veja se está no ritmo e mude a sua meta num toque.",
+    },
+    {
+      icone: "pessoas",
+      titulo: "Quem fez o seu ano",
+      texto: "Diretores e atores que você mais viu, agora com foto.",
     },
   ],
 };
