@@ -66,200 +66,6 @@
   }
 }
 
-/* Barras tocáveis (mês a mês e notas) */
-.v2ytap {
-  height: 110px;
-}
-.v2ytap > button {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 6px;
-  height: 100%;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  transition: transform 0.15s ease;
-}
-.v2ytap > button:not(:disabled):active {
-  transform: scale(0.9);
-}
-.v2ytap em {
-  font-style: normal;
-  font-size: 10px;
-  color: var(--muted);
-}
-.v2ytap small {
-  min-height: 12px;
-}
-.v2ynotes {
-  gap: 4px;
-}
-
-/* Listas com barrinha (gêneros, diretores, atores, décadas) */
-.v2yrows {
-  margin-top: 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.v2yrows button {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 6px 10px;
-  align-items: center;
-  margin: 0 -8px;
-  padding: 8px;
-  border: 0;
-  border-radius: 12px;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  animation: v2yin 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.1) both;
-  transition: background 0.15s ease, transform 0.15s ease;
-}
-.v2yrows button:active {
-  background: var(--card2);
-  transform: scale(0.98);
-}
-.v2yrows .l {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  font-size: 15px;
-}
-.v2yrows em {
-  font-style: normal;
-  font-size: 13px;
-  color: var(--muted);
-}
-.v2yrows .b {
-  grid-column: 1 / -1;
-  display: block;
-  height: 6px;
-  border-radius: 3px;
-  background: var(--card2);
-  overflow: hidden;
-}
-.v2yrows .b i {
-  display: block;
-  height: 100%;
-  border-radius: 3px;
-  background: #4a4350;
-  transform-origin: left;
-  animation: v2ygrow 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-.v2yrows .b i.on {
-  background: var(--gold);
-}
-@keyframes v2ygrow {
-  from {
-    transform: scaleX(0);
-  }
-}
-
-/* Onde você viu */
-.v2ywbar {
-  display: flex;
-  gap: 3px;
-  height: 12px;
-  margin-top: 14px;
-  border-radius: 6px;
-  overflow: hidden;
-}
-.v2ywbar i,
-.v2ywleg i {
-  display: block;
-  background: #4a4350;
-}
-.v2ywbar i {
-  transform-origin: left;
-  animation: v2ygrow 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-.v2ywbar i.cine,
-.v2ywleg i.cine {
-  background: var(--gold);
-}
-.v2ywbar i.casa,
-.v2ywleg i.casa {
-  background: var(--screen);
-  opacity: 0.75;
-}
-.v2ywleg {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 12px;
-}
-.v2ywleg button {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  height: 34px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: 17px;
-  background: var(--card2);
-  color: inherit;
-  font: inherit;
-  font-size: 13px;
-  transition: transform 0.15s ease;
-}
-.v2ywleg button:active {
-  transform: scale(0.95);
-}
-.v2ywleg i {
-  width: 8px;
-  height: 8px;
-  border-radius: 4px;
-}
-.v2ywleg em {
-  font-style: normal;
-  color: var(--muted);
-}
-
-/* Destaques */
-.v2yhl {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-  margin-top: 14px;
-}
-.v2yhl button {
-  min-width: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  transition: transform 0.15s ease;
-}
-.v2yhl button:active {
-  transform: scale(0.95);
-}
-.v2yhl small {
-  display: block;
-  margin-top: 8px;
-  font-size: 11px;
-  color: var(--muted);
-}
-.v2yhl b {
-  display: block;
-  margin-top: 2px;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  font-size: 13px;
-  font-weight: 600;
-}
-
 /* Cartão "Seu 2026" no perfil: agora abre as estatísticas */
 button.v2year {
   display: block;
@@ -279,42 +85,6 @@ button.v2year:active {
   color: var(--gold);
 }
 
-/* Grade de filmes: pedaço dourado do título e separação por nota */
-.v2yr .v2ygt em {
-  font-style: normal;
-  color: var(--gold);
-}
-.v2ygrp {
-  margin-top: 10px;
-}
-.v2ygh {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--card2);
-}
-.v2ygh b {
-  font-size: 20px;
-  font-weight: 600;
-  color: var(--gold);
-}
-.v2ygh span {
-  font-size: 13px;
-  color: var(--muted);
-}
-.v2ffsub + .ui-pgrid {
-  margin: 16px 0 24px;
-}
-.v2ygrp .ui-pgrid {
-  margin: 12px 0 24px;
-}
-.v2dh em {
-  font-style: normal;
-  color: var(--gold);
-}
-
 /* Mais vistos × Maior nota */
 .v2ych {
   display: flex;
@@ -326,30 +96,38 @@ button.v2year:active {
   display: flex;
   flex: none;
   padding: 3px;
-  border-radius: 15px;
+  border-radius: 22px;
   background: var(--card2);
 }
 .v2yseg button {
-  height: 26px;
-  padding: 0 10px;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 38px;
+  padding: 0;
   border: 0;
-  border-radius: 13px;
+  border-radius: 19px;
   background: none;
   color: var(--muted);
-  font: inherit;
-  font-size: 12px;
   transition: background 0.2s ease, color 0.2s ease;
 }
+.v2yseg svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.v2yseg .full {
+  fill: currentColor;
+  stroke: none;
+}
 .v2yseg button.on {
-  background: var(--text);
+  background: var(--screen);
   color: var(--bg);
-  font-weight: 600;
 }
-.v2yrows em.on {
-  color: var(--gold);
-  font-weight: 600;
-}
-
 /* Escolher a meta */
 .v2ystep {
   display: flex;
@@ -459,53 +237,7 @@ button.v2year:active {
   opacity: 0.4;
 }
 
-/* Marcos */
-.v2ymiles {
-  display: flex;
-  gap: 10px;
-  margin: 18px -18px 0;
-  padding: 0 18px 2px;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scrollbar-width: none;
-}
-.v2ymiles::-webkit-scrollbar {
-  display: none;
-}
-.v2ymiles button {
-  flex: none;
-  width: 76px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  transition: transform 0.15s ease;
-}
-.v2ymiles button:active {
-  transform: scale(0.95);
-}
-.v2ymiles .v2dcpos i {
-  position: absolute;
-  left: 5px;
-  bottom: 5px;
-  padding: 2px 7px;
-  border-radius: 8px;
-  background: var(--gold);
-  color: var(--bg);
-  font-style: normal;
-  font-size: 12px;
-  font-weight: 700;
-}
-.v2ymiles small {
-  display: block;
-  margin-top: 5px;
-  font-size: 11px;
-  color: var(--muted);
-}
-
-/* ---------- Topo, meta, números, meses, dias e Do contra (2.5.2)
+/* ---------- Visual novo (2.5.2)
    O dourado marca o campeão de cada parte. O resto dos gráficos é âmbar, mais forte quanto maior o número. */
 
 /* O que está num .rv fica parado no primeiro quadro até aparecer na tela (Reveal.tsx) */
@@ -1144,6 +876,450 @@ button.v2year:active {
     width: 12px;
     height: 12px;
   }
+}
+
+/* Marcos */
+.v2ymiles {
+  display: flex;
+  gap: 10px;
+  margin: 14px -18px 0;
+  padding: 0 18px 2px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.v2ymiles::-webkit-scrollbar,
+.v2yfaces::-webkit-scrollbar,
+.v2ydecs::-webkit-scrollbar {
+  display: none;
+}
+.v2ymiles button,
+.v2yfaces button,
+.v2ydecs button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  transition: transform 0.15s ease;
+}
+.v2ymiles button:active,
+.v2yfaces button:active,
+.v2ydecs button:active,
+.v2ygen:active,
+.v2ygens button:active,
+.v2yplaces button:active {
+  transform: scale(0.95);
+}
+.v2ymiles button {
+  flex: none;
+  width: 92px;
+  text-align: left;
+  animation: v2yslide 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.1) calc(var(--i) * 80ms) backwards;
+}
+@keyframes v2yslide {
+  from {
+    opacity: 0;
+    transform: translateX(36px);
+  }
+}
+.v2ymiles .v2dcpos {
+  border-radius: 12px;
+}
+.v2ymiles b {
+  display: block;
+  margin-top: 10px;
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 26px;
+  line-height: 1;
+  color: var(--gold);
+}
+.v2ymiles small {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* Suas notas */
+.v2ynts h2 button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.v2ynts h2 b {
+  white-space: nowrap;
+}
+.v2ynts h2 i svg {
+  width: 21px;
+  height: 21px;
+  vertical-align: -1px;
+  fill: var(--gold);
+}
+.v2ycurve {
+  position: relative;
+  margin: 18px -8px 0;
+}
+.v2ycurve > svg {
+  display: block;
+  width: 100%;
+  height: 104px;
+  /* A curva se desenha da esquerda para a direita */
+  animation: v2ydraw 1.2s cubic-bezier(0.4, 0.1, 0.2, 1) both;
+}
+@keyframes v2ydraw {
+  from {
+    clip-path: inset(-10px 100% -10px 0);
+  }
+  to {
+    clip-path: inset(-10px 0 -10px 0);
+  }
+}
+.v2ycurve .ln {
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 3;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.v2ycurve > i {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin: -16px 0 0 -16px;
+  border-radius: 50%;
+  background: var(--card);
+  animation: v2ypop 0.5s cubic-bezier(0.3, 1.9, 0.5, 1) 1s backwards;
+}
+.v2ycurve > i svg {
+  width: 27px;
+  height: 27px;
+  fill: var(--gold);
+}
+/* Cada nota é uma coluna inteira de toque, do topo da curva até o número */
+.v2ycurve > div {
+  position: absolute;
+  inset: 0 0 -32px;
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+}
+.v2ynts {
+  padding-bottom: 46px;
+}
+.v2ycurve button {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0 0 6px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 14px;
+  transition: background 0.15s ease;
+}
+.v2ycurve button:not(:disabled):active {
+  background: rgba(242, 201, 127, 0.12);
+}
+.v2ycurve button.on {
+  color: var(--gold);
+  font-weight: 600;
+}
+
+/* Gêneros */
+.v2ygen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+  margin-top: 12px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  text-align: left;
+  transition: transform 0.15s ease;
+}
+.v2ygen b {
+  font-family: var(--serif);
+  font-weight: 400;
+  line-height: 0.95;
+  color: var(--gold);
+  animation: v2yword 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.1) both;
+}
+@keyframes v2yword {
+  from {
+    opacity: 0;
+    letter-spacing: 0.12em;
+    transform: translateY(14px);
+  }
+}
+.v2ygen span {
+  font-size: 15px;
+}
+.v2ygens {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 18px;
+}
+.v2ygens button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 15px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--card2);
+  color: inherit;
+  font: inherit;
+  font-size: 15px;
+  transition: transform 0.15s ease;
+  animation: v2ypop 0.4s cubic-bezier(0.3, 1.3, 0.5, 1) calc(200ms + var(--i) * 60ms) backwards;
+}
+.v2ygens span {
+  color: var(--muted);
+}
+.v2ygens span.on {
+  color: var(--gold);
+}
+
+/* Diretores e atores */
+.v2yfaces {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+/* Com mais de três, a fileira arrasta, e o quarto rosto aparece pela metade para mostrar isso */
+.v2yfaces.many {
+  display: flex;
+  margin: 12px -18px 0;
+  padding: 8px 18px 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.v2yfaces.many button {
+  flex: 0 0 88px;
+}
+.v2yfaces button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  text-align: center;
+}
+.v2yfaces i {
+  display: block;
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  font-style: normal;
+  animation: v2ypop 0.55s cubic-bezier(0.3, 1.5, 0.5, 1) calc(var(--i) * 90ms) backwards;
+}
+/* O campeão ganha um aro dourado */
+.v2yfaces i.on {
+  box-shadow: 0 0 0 3px var(--card), 0 0 0 5px var(--gold);
+}
+.v2yfaces .face {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  background: linear-gradient(160deg, #3a3040, #2a2430);
+  font-family: var(--serif);
+  font-size: 30px;
+  color: #d8cfbf;
+}
+.v2yfaces b {
+  margin-top: 12px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 18px;
+}
+.v2yfaces span:not(.face) {
+  margin-top: 3px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* Décadas */
+.v2ydecs {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 10px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.v2ydecs button {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  min-width: 38px;
+  padding-top: 8px;
+}
+.v2ydecs b {
+  font-family: var(--serif);
+  font-weight: 400;
+  line-height: 0.9;
+  transform-origin: bottom;
+  animation: v2yrise 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.3) calc(var(--i) * 70ms) backwards;
+}
+.v2ydecs .on b {
+  color: var(--gold);
+}
+.v2ydecs small {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* Onde você viu */
+.v2yplaces {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 16px;
+}
+.v2yplaces button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  padding: 16px 4px 14px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--card2);
+  color: inherit;
+  font: inherit;
+  transition: transform 0.15s ease;
+  animation: v2yin 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.2) calc(var(--i) * 80ms) backwards;
+}
+.v2yplaces button:disabled {
+  opacity: 0.45;
+}
+.v2yplaces button.on {
+  background: linear-gradient(165deg, #f7dca6, var(--gold) 45%, #d49f4e);
+  color: var(--bg);
+}
+.v2yplaces svg {
+  width: 28px;
+  height: 28px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.v2yplaces b {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 36px;
+  line-height: 1;
+}
+.v2yplaces span {
+  font-size: 13px;
+  color: var(--muted);
+}
+.v2yplaces .on span {
+  color: #33291a;
+}
+
+/* ---------- A grade que abre pelo toque (FilmGrid) */
+.v2ygrid {
+  position: relative;
+}
+.v2ygrid::before {
+  content: "";
+  position: absolute;
+  top: -150px;
+  right: -120px;
+  width: 380px;
+  height: 380px;
+  background: radial-gradient(closest-side, rgba(242, 201, 127, 0.2), rgba(242, 201, 127, 0));
+  pointer-events: none;
+}
+.v2ygrid > * {
+  position: relative;
+}
+.v2ygrid h1 {
+  margin: 8px 0 0;
+  font-family: var(--serif);
+  font-weight: 400;
+  font-style: italic;
+  font-size: 58px;
+  line-height: 0.95;
+  letter-spacing: 0;
+  color: var(--gold);
+  animation: v2yword 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.1) both;
+}
+.v2ygrid h1.long {
+  font-size: 42px;
+}
+.v2gstar {
+  width: 1em;
+  height: 1em;
+  fill: var(--gold);
+}
+.v2ygrid h1 .v2gstar {
+  width: 0.8em;
+  height: 0.8em;
+  vertical-align: -0.04em;
+}
+.v2ygrid > p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  margin: 12px 0 20px;
+  font-size: 15px;
+  color: var(--muted);
+}
+.v2ygrid > p span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.v2ygrid > p b {
+  font-weight: 600;
+  color: var(--text);
+}
+.v2ygrid .ui-pgrid {
+  margin: 0 0 26px;
+}
+.v2ygh {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.v2ygh .stars {
+  gap: 2px;
+  margin: 0;
+}
+.v2ygh .star,
+.v2ygh .star svg {
+  width: 20px;
+  height: 20px;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -20,7 +20,7 @@ export type Screen =
   | { k: 'myReviews'; year?: string }
   | { k: 'justSeen' }
   | { k: 'year'; year: string }
-  | { k: 'filmGrid'; title: string; em?: string; sub?: string; films: Film[]; group?: 'nota' }
+  | { k: 'filmGrid'; title: string; em?: string; sub?: string; films: Film[]; group?: 'nota'; only?: number }
   | { k: 'friends' }
   | { k: 'notices' }
   | { k: 'guide' }
@@ -137,6 +137,11 @@ export const nav = {
   },
   /** Troca a tela do topo (ex.: da avaliação para o resultado). */
   replace(screen: Screen) { forget(state.stack.length); set({ stack: [...state.stack.slice(0, -1), screen], progress: null }); scrollTo(0); },
+  /** Troca o ano da tela "Seu ano" sem sair dela: é a mesma tela, então a rolagem, o voltar e o que foi escolhido continuam. */
+  setYear(year: string) {
+    const top = state.stack[state.stack.length - 1];
+    if (top?.k === 'year') set({ stack: [...state.stack.slice(0, -1), { ...top, year }] });
+  },
   setBackHandler(fn: (() => boolean) | null) { backHandler = fn; },
   setOverlayBackHandler(fn: (() => boolean) | null) { overlayBack = fn; },
   /** Volta um passo. Devolve false quando não há para onde voltar (casa, sem nada aberto): aí o app ou o site sai. */

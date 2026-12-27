@@ -61,6 +61,13 @@ export const PeopleIcon = () => (
 export const FlameIcon = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.6 2c.5 3.6 5.9 6.2 5.9 11.8A6.5 6.5 0 0 1 12 20.5a6.5 6.5 0 0 1-6.5-6.6c0-2.5 1.3-4.3 2.7-5.7.2 1.7.9 2.7 1.9 3.100C9.8 8 10.7 4.6 12.6 2z" /></svg>
 );
+/** Viu em casa */
+export const SofaIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11V8.5A2.5 2.5 0 0 1 7.5 6h9A2.5 2.5 0 0 1 19 8.5V11M5 11a2 2 0 0 0-2 2v4h18v-4a2 2 0 0 0-4 0v1H7v-1a2 2 0 0 0-2-2zM6 17v2M18 17v2" /></svg>
+);
+export const EyeIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" /><circle cx="12" cy="12" r="2.8" /></svg>
+);
 export const TAB_ICONS = {
   rate: 'M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z',
   home: 'M12 3 2 12h3v8h5v-6h4v6h5v-8h3L12 3z',

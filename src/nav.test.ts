@@ -97,3 +97,16 @@ describe('casa', () => {
     expect(nav.state.tab).toBe('home');
   });
 });
+
+describe('Seu ano', () => {
+  it('trocar o ano muda a tela aberta, e o voltar continua com um passo só', () => {
+    nav.push({ k: 'year', year: '2026' });
+    nav.setYear('2025');
+    expect(nav.state.stack).toEqual([{ k: 'year', year: '2025' }]);
+    nav.openFilm(FILME);
+    nav.setYear('2024'); // outra tela em cima: não mexe em nada
+    expect(topo()).toMatchObject({ k: 'film' });
+    nav.back();
+    expect(topo()).toEqual({ k: 'year', year: '2025' });
+  });
+});

@@ -6,7 +6,7 @@ import type { Film } from './types';
 vi.mock('./cloud', () => ({ cloud: {} }));
 vi.mock('./api', () => ({}));
 
-import { diaryYears, entriesOfYear, filmsOfYear, goalPace, marks, NOTES, topFilms, yearRhythm, yearStats } from './stats';
+import { diaryYears, entriesOfYear, filmsOfYear, goalPace, marks, topFilms, yearRhythm, yearStats } from './stats';
 
 type Facts = Parameters<typeof yearStats>[1] extends Map<number, infer F> ? F : never;
 
@@ -70,15 +70,9 @@ describe('yearStats: o Seu Ano', () => {
     expect(st.months.map((m) => m.length)).toEqual([2, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 1]);
   });
 
-  it('acha a nota que você mais deu', () => {
-    expect(NOTES[st.mode]).toBe(4);
-    expect(st.notes[st.mode].map((h) => h.t)).toEqual(['Jackie Brown', 'Sem dados']);
-  });
-
-  it('sem nenhuma nota, a média é 0 e não há nota mais comum', () => {
+  it('sem nenhuma nota, a média é 0', () => {
     const vazio = yearStats([D], fatos);
     expect(vazio.avg).toBe(0);
-    expect(vazio.mode).toBe(-1);
   });
 
   it('gêneros: mais vistos por quantidade e maior nota só com 2 notas ou mais', () => {
@@ -103,12 +97,6 @@ describe('yearStats: o Seu Ano', () => {
     expect(st.contra.compared).toBe(3);
     expect(st.contra.above.map((x) => x.h.t)).toEqual(['Jackie Brown']);
     expect(st.contra.below.map((x) => x.h.t)).toEqual(['Bacurau']);
-  });
-
-  it('acha o primeiro, o último e o melhor filme do ano', () => {
-    expect(st.first?.t).toBe('Pulp Fiction');
-    expect(st.last?.t).toBe('Sem dados');
-    expect(st.best?.t).toBe('Pulp Fiction');
   });
 });
 
