@@ -6,7 +6,7 @@ import type { Film } from './types';
 vi.mock('./cloud', () => ({ cloud: {} }));
 vi.mock('./api', () => ({}));
 
-import { diaryYears, entriesOfYear, filmsOfYear, goalPace, marks, NOTES, yearStats } from './stats';
+import { diaryYears, entriesOfYear, filmsOfYear, goalPace, marks, topFilms, yearRhythm, yearStats } from './stats';
 
 type Facts = Parameters<typeof yearStats>[1] extends Map<number, infer F> ? F : never;
 
@@ -70,15 +70,9 @@ describe('yearStats: o Seu Ano', () => {
     expect(st.months.map((m) => m.length)).toEqual([2, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 1]);
   });
 
-  it('acha a nota que você mais deu', () => {
-    expect(NOTES[st.mode]).toBe(4);
-    expect(st.notes[st.mode].map((h) => h.t)).toEqual(['Jackie Brown', 'Sem dados']);
-  });
-
-  it('sem nenhuma nota, a média é 0 e não há nota mais comum', () => {
+  it('sem nenhuma nota, a média é 0', () => {
     const vazio = yearStats([D], fatos);
     expect(vazio.avg).toBe(0);
-    expect(vazio.mode).toBe(-1);
   });
 
   it('gêneros: mais vistos por quantidade e maior nota só com 2 notas ou mais', () => {
@@ -103,12 +97,6 @@ describe('yearStats: o Seu Ano', () => {
     expect(st.contra.compared).toBe(3);
     expect(st.contra.above.map((x) => x.h.t)).toEqual(['Jackie Brown']);
     expect(st.contra.below.map((x) => x.h.t)).toEqual(['Bacurau']);
-  });
-
-  it('acha o primeiro, o último e o melhor filme do ano', () => {
-    expect(st.first?.t).toBe('Pulp Fiction');
-    expect(st.last?.t).toBe('Sem dados');
-    expect(st.best?.t).toBe('Pulp Fiction');
   });
 });
 
@@ -142,6 +130,19 @@ describe('goalPace: a meta do ano', () => {
 
   it('no primeiro dia do ano ainda não dá para projetar', () => {
     expect(goalPace('2026', 0, 52, new Date(2026, 0, 1)).projected).toBe(0);
+  });
+});
+
+describe('yearRhythm: o ritmo de uma meta', () => {
+  it.each([[5, ''], [12, 'cerca de 1 por mês'], [26, 'cerca de 2 por mês'], [52, 'cerca de 1 por semana'], [100, 'cerca de 2 por semana'], [365, 'cerca de 1 por dia']])(
+    'meta de %i: "%s"', (meta, texto) => expect(yearRhythm(meta)).toBe(texto));
+});
+
+describe('topFilms: os pôsteres do topo', () => {
+  it('maiores notas primeiro; em empate, o mais recente; sem nota fica por último', () => {
+    const l = [filme('Visto', { st: 'seen', d: '2026-12-01' }), filme('Antigo', { s: 5, d: '2026-01-01' }), filme('Bom', { s: 4, d: '2026-02-01' }), filme('Novo', { s: 5, d: '2026-06-01' })];
+    expect(topFilms(l).map((h) => h.t)).toEqual(['Novo', 'Antigo', 'Bom']);
+    expect(topFilms(l, 9)).toHaveLength(4);
   });
 });
 
@@ -180,20 +181,14 @@ describe('marks: sequências e marcos', () => {
     expect(marks(lista, '2025', hoje).current).toBeNull();
   });
 
-  it('acha o dia de maratona', () => {
-    expect(m.marathon?.day).toBe('2026-03-10');
-    expect(m.marathon?.films.map((h) => h.t)).toEqual(['M1', 'M2', 'M3']);
-  });
-
   it('separa os filmes por dia da semana', () => {
     // 01/03/2026 foi domingo; 03/03, 10/03 e 24/11 foram terça
     expect(m.week.map((w) => w.length)).toEqual([1, 1, 5, 1, 0, 0, 0]);
   });
 
-  it('com um filme só, não há sequência nem maratona', () => {
+  it('com um filme só, não há sequência', () => {
     const r = marks([dia('2026-02-02')], '2026', hoje);
     expect(r.streak).toBeNull();
-    expect(r.marathon).toBeNull();
     expect(r.milestones).toEqual([]);
   });
 

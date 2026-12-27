@@ -13,17 +13,17 @@ interface Facts {
   r: number;
   /** Gêneros */
   g: string[];
-  /** Diretores [id, nome] */
-  d: [number, string][];
-  /** Elenco principal [id, nome] */
-  a: [number, string][];
+  /** Diretores [id, nome, foto] */
+  d: [number, string, string?][];
+  /** Elenco principal [id, nome, foto] */
+  a: [number, string, string?][];
   /** Nota do público no TMDB, já de 0 a 5 (sem ela quando há poucos votos) */
   p?: number;
 }
 
-const KEY = 'lanterninha.fatos.v2';
-// A v1 não tinha a nota do público: some para não ocupar espaço
-try { localStorage.removeItem('lanterninha.fatos.v1'); } catch { /* ok */ }
+const KEY = 'lanterninha.fatos.v3';
+// A v1 não tinha a nota do público, e a v2 não tinha as fotos: somem para não ocupar espaço
+try { ['v1', 'v2'].forEach((v) => localStorage.removeItem('lanterninha.fatos.' + v)); } catch { /* ok */ }
 const MAX = 1500;
 let store: Record<string, Facts> | null = null;
 
@@ -45,12 +45,14 @@ async function fetchFacts(id: number): Promise<Facts> {
   const [det, cred] = await Promise.all([movieDetails(id), movieCredits(id).catch(() => null)]);
   // A nota do público vem nos detalhes; enquanto o servidor novo não está no ar, pega na função de notas
   const vote = det.vote !== undefined ? det.vote : await movieRatings(id).then((r) => r.tmdb).catch(() => null);
+  // A foto de quem dirigiu vem nos créditos, não nos detalhes
+  const face = (id: number) => cred?.key.find((p) => p.id === id)?.photo || '';
   return {
     ...(vote != null ? { p: Math.round(vote * 5) / 10 } : {}),
     r: det.runtime || 0,
     g: det.genres,
-    d: det.directors.map((p) => [p.id, p.name] as [number, string]),
-    a: (cred?.cast || []).filter((p) => p.id).slice(0, 5).map((p) => [p.id!, p.name] as [number, string]),
+    d: det.directors.map((p) => [p.id, p.name, face(p.id)] as [number, string, string]),
+    a: (cred?.cast || []).filter((p) => p.id).slice(0, 5).map((p) => [p.id!, p.name, p.photo] as [number, string, string]),
   };
 }
 
@@ -124,34 +126,38 @@ export interface Rank<T = string | number> {
   avg: number;
   /** Quantos têm nota */
   rated: number;
+  /** Foto, quando o grupo é uma pessoa */
+  photo?: string;
 }
 /** Os dois jeitos de ver um grupo: os mais vistos e os de maior nota média. */
 export interface Ranks { seen: Rank[]; liked: Rank[] }
 
-const avgOf = (films: Film[]) => {
+/** Média das suas notas (0 se nenhum tem nota) */
+export const avgOf = (films: Film[]) => {
   const r = films.filter(isRated);
   return r.length ? r.reduce((t, h) => t + h.s, 0) / r.length : 0;
 };
-const toRanks = <T,>(groups: Map<T, { label: string; films: Film[] }>): Rank<T>[] =>
+interface Group { label: string; films: Film[]; photo?: string }
+const toRanks = <T,>(groups: Map<T, Group>): Rank<T>[] =>
   [...groups.entries()].map(([key, g]) => ({
-    key, label: g.label, n: g.films.length, films: g.films, avg: avgOf(g.films), rated: g.films.filter(isRated).length,
+    key, label: g.label, n: g.films.length, films: g.films, avg: avgOf(g.films), rated: g.films.filter(isRated).length, photo: g.photo,
   }));
 
 /**
  * Mais vistos (mais filmes primeiro; empate pela ordem do nome) e Maior nota (média, só com 2 notas ou mais,
  * para um filme só não decidir). `min` = mínimo de filmes para entrar nos mais vistos.
  */
-function ranks<T extends string | number>(groups: Map<T, { label: string; films: Film[] }>, top: number, min: number): Ranks {
+function ranks<T extends string | number>(groups: Map<T, Group>, top: number, min: number): Ranks {
   const all = toRanks(groups);
   return {
     seen: all.filter((r) => r.n >= min).sort((a, b) => b.n - a.n || a.label.localeCompare(b.label)).slice(0, top),
     liked: all.filter((r) => r.rated >= 2).sort((a, b) => b.avg - a.avg || b.rated - a.rated).slice(0, top),
   };
 }
-function add<T>(m: Map<T, { label: string; films: Film[] }>, key: T, label: string, h: Film) {
+function add<T>(m: Map<T, Group>, key: T, label: string, h: Film, photo?: string) {
   const g = m.get(key);
-  if (g) g.films.push(h);
-  else m.set(key, { label, films: [h] });
+  if (g) { g.films.push(h); g.photo ||= photo; }
+  else m.set(key, { label, films: [h], photo });
 }
 
 export const NOTES = [0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5];
@@ -165,24 +171,22 @@ export function yearStats(films: Film[], facts: Map<number, Facts>) {
   films.forEach((h) => months[+h.d!.slice(5, 7) - 1]?.push(h));
 
   const notes: RatedFilm[][] = NOTES.map((s) => rated.filter((h) => h.s === s));
-  let mode = -1;
-  notes.forEach((l, i) => { if (l.length && (mode < 0 || l.length >= notes[mode].length)) mode = i; });
 
   const minutes = films.reduce((t, h) => t + (factOf(h)?.r || 0), 0);
   const avg = rated.length ? rated.reduce((t, h) => t + h.s, 0) / rated.length : 0;
 
-  const genres = new Map<string, { label: string; films: Film[] }>();
-  const directors = new Map<number, { label: string; films: Film[] }>();
-  const actors = new Map<number, { label: string; films: Film[] }>();
+  const genres = new Map<string, Group>();
+  const directors = new Map<number, Group>();
+  const actors = new Map<number, Group>();
   films.forEach((h) => {
     const f = factOf(h);
     if (!f) return;
     f.g.forEach((g) => add(genres, g, g, h));
-    f.d.forEach(([id, name]) => add(directors, id, name, h));
-    f.a.forEach(([id, name]) => add(actors, id, name, h));
+    f.d.forEach(([id, name, photo]) => add(directors, id, name, h, photo));
+    f.a.forEach(([id, name, photo]) => add(actors, id, name, h, photo));
   });
 
-  const decades = new Map<string, { label: string; films: Film[] }>();
+  const decades = new Map<string, Group>();
   films.forEach((h) => {
     const d = decade(h.y);
     if (d) add(decades, d, decadeName(d), h);
@@ -197,16 +201,12 @@ export function yearStats(films: Film[], facts: Map<number, Facts>) {
   const above = vs.filter((x) => x.gap >= 1).sort((a, b) => b.gap - a.gap).slice(0, 3);
   const below = vs.filter((x) => x.gap <= -1).sort((a, b) => a.gap - b.gap).slice(0, 3);
 
-  const byDate = [...films].sort((a, b) => (a.d || '').localeCompare(b.d || '') || (a.ts || 0) - (b.ts || 0));
-  const best = [...rated].sort((a, b) => b.s - a.s || (b.d || '').localeCompare(a.d || ''))[0];
-
   return {
     count: films.length,
     hours: Math.round(minutes / 60),
     avg,
     months,
     notes,
-    mode,
     genres: ranks(genres, 6, 1),
     // Diretor e ator só entram com 2 filmes ou mais (um filme só não diz muito)
     directors: ranks(directors, 5, 2),
@@ -214,11 +214,12 @@ export function yearStats(films: Film[], facts: Map<number, Facts>) {
     decades: toRanks(decades).sort((a, b) => String(b.key).localeCompare(String(a.key))),
     where,
     contra: { above, below, compared: vs.length },
-    first: byDate[0],
-    last: byDate[byDate.length - 1],
-    best,
   };
 }
+/** Os filmes do topo da tela: as maiores notas do ano (em empate, os mais recentes). Sem nota, os últimos vistos. */
+export const topFilms = (films: Film[], n = 3): Film[] =>
+  [...films].sort((a, b) => (b.s || 0) - (a.s || 0) || (b.d || '').localeCompare(a.d || '')).slice(0, n);
+
 export type YearStatsData = ReturnType<typeof yearStats>;
 
 /**
@@ -280,6 +281,8 @@ export function goalPace(year: string, count: number, goal: number, now = new Da
     past,
     done: count >= goal,
     left,
+    /** Quanto do ano já passou, de 0 a 1 (é onde fica o risco "hoje" na barra) */
+    part,
     /** Positivo: filmes à frente do ritmo; negativo: atrás */
     ahead: Math.round(count - goal * part),
     /** Com quantos filmes fecha o ano, mantendo o ritmo atual */
@@ -287,6 +290,14 @@ export function goalPace(year: string, count: number, goal: number, now = new Da
     /** O que falta, em linguagem de gente: "4 filmes por semana", "1 filme a cada 10 dias" */
     need: needText(left, daysLeft),
   };
+}
+
+/** O ritmo de uma meta no ano todo, para ajudar a escolher: "cerca de 1 por semana" */
+export function yearRhythm(goal: number): string {
+  if (goal >= 330) return `cerca de ${Math.round(goal / 365) || 1} por dia`;
+  if (goal >= 40) return `cerca de ${Math.round(goal / 52)} por semana`;
+  if (goal >= 9) return `cerca de ${Math.round(goal / 12)} por mês`;
+  return '';
 }
 
 function needText(left: number, days: number): string {
@@ -305,7 +316,7 @@ const isoOf = (n: number) => new Date(n * DAY).toISOString().slice(0, 10);
 
 /**
  * Marcos e sequências, no estilo Duolingo: a maior sequência de dias seguidos com filme, a sequência
- * de agora, o dia de maratona, o dia da semana favorito e os filmes de número redondo (10º, 25º, 50º…).
+ * de agora, o dia da semana favorito e os filmes de número redondo (10º, 25º, 50º…).
  * Recebe as sessões do ano (entriesOfYear): rever conta como um dia com filme, mas não como um filme a mais nos marcos.
  */
 export function marks(films: Film[], year: string, now = new Date()) {
@@ -337,10 +348,6 @@ export function marks(films: Film[], year: string, now = new Date()) {
     while (days.has(k)) { current++; k--; }
   }
 
-  // Dia de maratona: o dia com mais filmes (em empate, o mais recente)
-  let marathon = { day: 0, films: [] as Film[] };
-  keys.forEach((k) => { if (days.get(k)!.length >= marathon.films.length) marathon = { day: k, films: days.get(k)! }; });
-
   // Dia da semana (0 = domingo)
   const week: Film[][] = Array.from({ length: 7 }, () => []);
   byDate.forEach((h) => week[new Date(dayNum(h.d!) * DAY).getUTCDay()].push(h));
@@ -351,8 +358,9 @@ export function marks(films: Film[], year: string, now = new Date()) {
   return {
     streak: best.len > 1 ? { len: best.len, from: isoOf(best.from), to: isoOf(best.to), films: range(best.from, best.to) } : null,
     current: current > 1 ? { len: current, seenToday, films: range(today - current - (seenToday ? -1 : 0), today) } : null,
-    marathon: marathon.films.length > 1 ? { day: isoOf(marathon.day), films: marathon.films } : null,
     week,
+    first: byDate[0] as Film | undefined,
+    last: byDate[byDate.length - 1] as Film | undefined,
     milestones: MILESTONES.filter((n) => n <= firsts.length).map((n) => ({ n, h: firsts[n - 1] })),
   };
 }

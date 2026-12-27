@@ -2,6 +2,16 @@
 
 Mudanças de cada versão do Lanterninha, da mais nova para a mais antiga.
 
+## 2.5.2 (dezembro de 2026)
+
+- Seu ano com visual novo: mais pôsteres e cor, menos texto, e cada parte se anima quando você chega nela.
+- "Do contra" compara a sua nota e a do público em estrelas. Diretores e atores aparecem com foto.
+- A meta tem um botão próprio para mudar, e a barra mostra onde você deveria estar hoje.
+- A grade de filmes que abre pelo toque ganhou o visual novo e a média das suas notas.
+- Correção: mudar a nota de um filme aberto pela grade e voltar mostra a nota nova.
+- Correção: em empate no dia de cinema, a frase cita todos os dias.
+- Saiu o "Dia de maratona".
+
 ## 2.5.1 (dezembro de 2026)
 
 - Correção: as sessões de um filme revisto seguem a data em que você viu. Registrar uma sessão antiga não passa mais na frente da mais nova, e o que já estava trocado se arruma sozinho.

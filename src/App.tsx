@@ -103,7 +103,7 @@ function stackScreen(s: Screen, depth: number) {
     case "year":
       return <YearStats key={`year-${depth}`} year={s.year} />;
     case "filmGrid":
-      return <FilmGrid key={`grid-${depth}`} title={s.title} em={s.em} sub={s.sub} films={s.films} group={s.group} />;
+      return <FilmGrid key={`grid-${depth}`} title={s.title} em={s.em} sub={s.sub} films={s.films} group={s.group} only={s.only} />;
     case "friends":
       return <Friends key="friends" />;
     case "notices":
