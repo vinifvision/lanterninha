@@ -219,6 +219,10 @@ export function yearStats(films: Film[], facts: Map<number, Facts>) {
     best,
   };
 }
+/** Os filmes do topo da tela: as maiores notas do ano (em empate, os mais recentes). Sem nota, os últimos vistos. */
+export const topFilms = (films: Film[], n = 3): Film[] =>
+  [...films].sort((a, b) => (b.s || 0) - (a.s || 0) || (b.d || '').localeCompare(a.d || '')).slice(0, n);
+
 export type YearStatsData = ReturnType<typeof yearStats>;
 
 /**
@@ -280,6 +284,8 @@ export function goalPace(year: string, count: number, goal: number, now = new Da
     past,
     done: count >= goal,
     left,
+    /** Quanto do ano já passou, de 0 a 1 (é onde fica o risco "hoje" na barra) */
+    part,
     /** Positivo: filmes à frente do ritmo; negativo: atrás */
     ahead: Math.round(count - goal * part),
     /** Com quantos filmes fecha o ano, mantendo o ritmo atual */
@@ -287,6 +293,14 @@ export function goalPace(year: string, count: number, goal: number, now = new Da
     /** O que falta, em linguagem de gente: "4 filmes por semana", "1 filme a cada 10 dias" */
     need: needText(left, daysLeft),
   };
+}
+
+/** O ritmo de uma meta no ano todo, para ajudar a escolher: "cerca de 1 por semana" */
+export function yearRhythm(goal: number): string {
+  if (goal >= 330) return `cerca de ${Math.round(goal / 365) || 1} por dia`;
+  if (goal >= 40) return `cerca de ${Math.round(goal / 52)} por semana`;
+  if (goal >= 9) return `cerca de ${Math.round(goal / 12)} por mês`;
+  return '';
 }
 
 function needText(left: number, days: number): string {
@@ -305,7 +319,7 @@ const isoOf = (n: number) => new Date(n * DAY).toISOString().slice(0, 10);
 
 /**
  * Marcos e sequências, no estilo Duolingo: a maior sequência de dias seguidos com filme, a sequência
- * de agora, o dia de maratona, o dia da semana favorito e os filmes de número redondo (10º, 25º, 50º…).
+ * de agora, o dia da semana favorito e os filmes de número redondo (10º, 25º, 50º…).
  * Recebe as sessões do ano (entriesOfYear): rever conta como um dia com filme, mas não como um filme a mais nos marcos.
  */
 export function marks(films: Film[], year: string, now = new Date()) {
@@ -337,10 +351,6 @@ export function marks(films: Film[], year: string, now = new Date()) {
     while (days.has(k)) { current++; k--; }
   }
 
-  // Dia de maratona: o dia com mais filmes (em empate, o mais recente)
-  let marathon = { day: 0, films: [] as Film[] };
-  keys.forEach((k) => { if (days.get(k)!.length >= marathon.films.length) marathon = { day: k, films: days.get(k)! }; });
-
   // Dia da semana (0 = domingo)
   const week: Film[][] = Array.from({ length: 7 }, () => []);
   byDate.forEach((h) => week[new Date(dayNum(h.d!) * DAY).getUTCDay()].push(h));
@@ -351,7 +361,6 @@ export function marks(films: Film[], year: string, now = new Date()) {
   return {
     streak: best.len > 1 ? { len: best.len, from: isoOf(best.from), to: isoOf(best.to), films: range(best.from, best.to) } : null,
     current: current > 1 ? { len: current, seenToday, films: range(today - current - (seenToday ? -1 : 0), today) } : null,
-    marathon: marathon.films.length > 1 ? { day: isoOf(marathon.day), films: marathon.films } : null,
     week,
     milestones: MILESTONES.filter((n) => n <= firsts.length).map((n) => ({ n, h: firsts[n - 1] })),
   };

@@ -1,11 +1,16 @@
 // "2026 em filmes": as estatísticas do ano, no estilo das do Letterboxd. Abre pelo cartão "Seu 2026" no perfil.
 // Tudo é tocável: um mês, uma nota, um gênero ou uma década abrem os filmes; diretor e ator abrem a página da pessoa.
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
+import { ChipMenu } from '../components/ChipMenu';
+import { ClockIcon, FlameIcon, PenIcon, PeopleIcon } from '../components/icons';
 import { Poster } from '../components/Poster';
-import { ChipRow, Chip } from '../components/ui/Chip';
+import { Reveal, useCount } from '../components/Reveal';
+import { Stars } from '../components/Stars';
+import { Avatar } from '../components/ui/Avatar';
+import { useCloud } from '../lib/cloud';
 import { isRated, useFilms } from '../lib/films';
-import { fmt, MONTHS } from '../lib/format';
-import { diaryYears, entriesOfYear, filmsOfYear, goalPace, marks, NOTES, useFacts, useGoal, yearStats, type Rank, type Ranks } from '../lib/stats';
+import { fmt, MONTHS, STAR_PATH } from '../lib/format';
+import { diaryYears, entriesOfYear, filmsOfYear, goalPace, marks, NOTES, topFilms, useFacts, useGoal, yearRhythm, yearStats, type Rank, type Ranks } from '../lib/stats';
 import type { Film } from '../lib/types';
 import { nav, useKept } from '../nav';
 import { byDiary } from './Diary';
@@ -45,8 +50,6 @@ export function YearStats({ year }: { year: string }) {
   }
 
   // Empate: todos os campeões ficam dourados e entram na frase
-  const maxMonth = Math.max(...st.months.map((m) => m.length));
-  const bestMonths = MONTHS.filter((_, i) => st.months[i].length === maxMonth);
   const maxNote = Math.max(1, ...st.notes.map((l) => l.length));
   const bestNotes = NOTES.filter((_, i) => st.notes[i].length === maxNote).map((s) => '★ ' + fmt(s));
   const withWhere = st.where.reduce((t, w) => t + w.films.length, 0);
@@ -54,32 +57,27 @@ export function YearStats({ year }: { year: string }) {
 
   return (
     <div className="screen v2yr">
-      <h1 className="v2yrtitle">{y} <em>em filmes</em></h1>
-
       {years.length > 1 && (
-        <ChipRow label="Ano">
-          {years.map((a) => (
-            <Chip key={a} on={a === y} onClick={() => setY(a)}>{a}</Chip>
-          ))}
-        </ChipRow>
+        <div className="v2yyear">
+          <ChipMenu label="Ano" value={y} onChange={setY} options={years.map((a) => ({ value: a, label: a }))} />
+        </div>
       )}
+      <Hero key={`topo${y}`} year={y} films={films} onAll={() => show(`Seus filmes de ${y}`, y, films)} />
+      <Goal key={y} year={y} count={st.count} />
 
-      <div className="v2ynums">
-        <button type="button" onClick={() => show(`Seus filmes de ${y}`, y, films)}>
-          <b>{st.count}</b><span>{st.count === 1 ? 'filme' : 'filmes'}</span>
-        </button>
-        <div>
-          <b>{st.hours || (loading ? '…' : '–')}</b><span>{st.hours === 1 ? 'hora' : 'horas'}</span>
+      <Reveal className="v2ynums">
+        <div aria-label={st.hours ? `${plural(st.hours, 'hora', 'horas')} de filme` : 'Horas de filme'}>
+          <ClockIcon /><b>{st.hours || (loading ? '…' : '–')}</b><span>h</span>
         </div>
         <button type="button" disabled={!reviews} onClick={() => nav.push({ k: 'myReviews', year: y })}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h9" /></svg>
           <b>{reviews}</b><span>{reviews === 1 ? 'review' : 'reviews'}</span>
         </button>
         <button type="button" disabled={!rated.length} onClick={() => show(`Suas notas em ${y}`, y, rated, { group: 'nota' })}>
-          <b className="g">{st.avg ? '★ ' + fmt(Math.round(st.avg * 10) / 10) : '–'}</b><span>nota média</span>
+          <svg className="on" viewBox="0 0 24 24" aria-hidden="true"><path d={STAR_PATH} /></svg>
+          <b>{st.avg ? fmt(Math.round(st.avg * 10) / 10) : '–'}</b><span>média</span>
         </button>
-      </div>
-
-      <Goal key={y} year={y} count={st.count} />
+      </Reveal>
 
       {loading && (
         <div className="v2yload" role="status">
@@ -88,26 +86,8 @@ export function YearStats({ year }: { year: string }) {
         </div>
       )}
 
-      <section className="v2yc" aria-label="Mês a mês">
-        <h2>Mês a mês</h2>
-        <p>
-          {bestMonths.length === 1
-            ? `${bestMonths[0]} foi o seu mês mais cheio: ${plural(maxMonth, 'filme', 'filmes')}.`
-            : `${join(bestMonths)} foram os seus meses mais cheios: ${plural(maxMonth, 'filme', 'filmes')} cada.`}
-        </p>
-        <div className="v2bars v2ytap">
-          {st.months.map((m, i) => (
-            <button key={i} type="button" disabled={!m.length} aria-label={`${MONTHS[i]}: ${plural(m.length, 'filme', 'filmes')}`}
-              onClick={() => show(`${MONTHS[i]} de ${y}`, MONTHS[i], m)}>
-              {m.length > 0 && <em>{m.length}</em>}
-              <span className={m.length === maxMonth ? 'on' : m.length ? '' : 'z'} style={{ height: m.length ? 8 + Math.round((m.length / maxMonth) * 64) : 4 }} />
-              <small>{MONTHS[i][0]}</small>
-            </button>
-          ))}
-        </div>
-      </section>
-
-      <Marks films={sessions} year={y} show={show} />
+      <Months key={`mes${y}`} year={y} months={st.months} show={show} />
+      <Marks key={`marcos${y}`} films={sessions} year={y} show={show} />
 
       {rated.length > 0 && (
         <section className="v2yc" aria-label="Suas notas">
@@ -129,14 +109,7 @@ export function YearStats({ year }: { year: string }) {
         </section>
       )}
 
-      {(st.contra.above.length > 0 || st.contra.below.length > 0) && (
-        <section className="v2yc" aria-label="Do contra">
-          <h2>Do contra</h2>
-          <p>Onde a sua nota mais fugiu da nota do público (TMDB).</p>
-          {st.contra.above.length > 0 && <Contra title="Você gostou mais que todo mundo" list={st.contra.above} />}
-          {st.contra.below.length > 0 && <Contra title="Todo mundo gostou, você não" list={st.contra.below} />}
-        </section>
-      )}
+      <Contra key={`contra${y}`} above={st.contra.above} below={st.contra.below} />
 
       <RankSection id="gen" title="Gêneros" data={st.genres} onPick={(r) => show(`${r.label} em ${y}`, r.label, r.films)} />
       <RankSection id="dir" title="Diretores" data={st.directors} onPick={person} />
@@ -236,11 +209,42 @@ function Rows({ items, onPick, value = (r) => String(r.n), size = (r) => r.n }: 
   );
 }
 
-const PRESETS: [number, string][] = [[52, '1 por semana'], [100, ''], [150, ''], [200, ''], [365, '1 por dia']];
+const PRESETS = [52, 100, 150, 200, 365];
+
+/** Âmbar mais forte quanto maior o número (t de 0 a 1). O campeão de cada parte é que fica dourado. */
+const amber = (t: number) => {
+  const from = [54, 44, 36], to = [146, 112, 62];
+  return `rgb(${from.map((c, i) => Math.round(c + (to[i] - c) * t)).join(', ')})`;
+};
+/** Posição na fila, para a animação entrar em onda (lida no CSS como --i) */
+const nth = (i: number, more: CSSProperties = {}) => ({ '--i': i, ...more }) as CSSProperties;
+
+/** O topo: quantos filmes, contando do zero, e os três de maior nota abrindo como cartas. */
+function Hero({ year, films, onAll }: { year: string; films: Film[]; onAll: () => void }) {
+  const n = useCount(films.length);
+  const cards = topFilms(films);
+  return (
+    <div className="v2yhero">
+      <h1>
+        <button type="button" aria-label={`${plural(films.length, 'filme', 'filmes')} em ${year}. Ver todos`} onClick={onAll}>
+          <b aria-hidden="true">{n}</b>
+          <span aria-hidden="true">{films.length === 1 ? 'filme' : 'filmes'} <em>em {year}</em></span>
+        </button>
+      </h1>
+      <div className={`v2yfan n${cards.length}`}>
+        {cards.map((h, i) => (
+          <button key={h.id || h.t} type="button" aria-label={h.t} style={nth(i)} onClick={() => nav.openFilm(h)}>
+            <Poster img={h.img} title={h.t} />
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 /**
- * Meta do ano: sem meta, um convite para definir; com meta, o anel de progresso, se está no ritmo
- * e quanto falta por semana. Tocar no anel deixa mudar a meta (dá para digitar o número).
+ * Meta do ano: sem meta, um convite para definir; com meta, a barra, uma frase curta e o botão "Meta 70",
+ * que abre a escolha (dá para digitar o número). O risco "hoje" mostra onde você deveria estar.
  */
 function Goal({ year, count }: { year: string; count: number }) {
   const { goal, save, err } = useGoal(year);
@@ -270,12 +274,10 @@ function Goal({ year, count }: { year: string; count: number }) {
           />
           <button type="button" aria-label="Mais" onClick={() => step(1)}>+</button>
         </div>
-        <p className="v2yhint">Toque no número para digitar.</p>
+        <p className="v2yhint" aria-live="polite">{yearRhythm(n)}</p>
         <div className="v2ypre">
-          {PRESETS.map(([v, t]) => (
-            <button key={v} type="button" className={n === v ? 'on' : ''} onClick={() => setDraft(String(v))}>
-              {v}{t && <small>{t}</small>}
-            </button>
+          {PRESETS.map((v) => (
+            <button key={v} type="button" className={n === v ? 'on' : ''} onClick={() => setDraft(String(v))}>{v}</button>
           ))}
         </div>
         <div className="v2yact">
@@ -289,46 +291,72 @@ function Goal({ year, count }: { year: string; count: number }) {
 
   if (!goal) {
     return (
-      <button type="button" className="v2yc v2ygoal v2ynew" onClick={open}>
-        <span>
-          <b>Meta de {year}</b>
-          <small>Quantos filmes você quer ver este ano?</small>
-        </span>
-        <i aria-hidden="true">Definir</i>
+      <button type="button" className="v2ynew" onClick={open}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="4" /></svg>
+        Definir meta de {year}
       </button>
     );
   }
 
-  const pct = Math.min(1, count / goal);
-  // Um selinho curto com a situação e, embaixo, uma frase só
-  const chip = pace.done ? ['Meta batida', 'up']
-    : past ? ['Não deu', 'down']
-    : pace.ahead > 0 ? [`${pace.ahead} à frente do ritmo`, 'up']
-    : pace.ahead < 0 ? [`${-pace.ahead} atrás do ritmo`, 'down']
-    : ['No ritmo', 'up'];
-  const line = pace.done ? (count > goal ? `${plural(count - goal, 'filme', 'filmes')} além da meta.` : '')
-    : past ? `Faltaram ${plural(pace.left, 'filme', 'filmes')}.`
-    : `Faltam ${pace.left}: ${pace.need}.`;
+  const text = pace.done ? 'Meta batida'
+    : past ? `${pace.left === 1 ? 'Faltou' : 'Faltaram'} ${plural(pace.left, 'filme', 'filmes')}`
+    : pace.ahead > 0 ? `${plural(pace.ahead, 'filme', 'filmes')} à frente`
+    : pace.ahead < 0 ? `${plural(-pace.ahead, 'filme', 'filmes')} atrás`
+    : 'No ritmo';
+  // Quem usa leitor de tela não vê a barra: ouve quanto falta e em que ritmo
+  const spoken = pace.done || past ? '' : ` Faltam ${pace.left}: ${pace.need}.`;
 
   return (
-    <>
-      <button type="button" className={`v2yc v2ygoal${pace.done ? ' done' : ''}`} aria-label={`Meta de ${year}: ${count} de ${goal}. Tocar para mudar`} onClick={open}>
-        <span className="v2yring">
-          <svg viewBox="0 0 70 70" aria-hidden="true">
-            <circle cx="35" cy="35" r="31" className="bg" />
-            <circle cx="35" cy="35" r="31" className="fg" strokeDasharray={`${pct * 195} 195`} transform="rotate(-90 35 35)" />
-          </svg>
-          <b>{Math.round(pct * 100)}%</b>
-        </span>
-        <span className="v2ygt2">
-          <small>Meta de {year}</small>
-          <b>{count} <em>de {goal}</em></b>
-          <i className={chip[1]}>{chip[0]}</i>
-          {line && <span>{line}</span>}
-        </span>
-      </button>
+    <div className="v2ymeta">
+      <div className={`v2ybar${pace.done ? ' done' : ''}`} role="img" aria-label={`${count} de ${goal} filmes.${spoken}`}>
+        <i style={{ width: `${Math.min(1, count / goal) * 100}%` }} />
+        {!pace.done && !past && <span style={{ '--at': `${pace.part * 100}%` } as CSSProperties}><small>hoje</small></span>}
+      </div>
+      <div className="v2ygrow">
+        <b>{text}{pace.done && count > goal && <em> +{count - goal}</em>}</b>
+        <button type="button" aria-label={`Meta de ${goal} filmes. Mudar a meta`} onClick={open}>Meta {goal}<PenIcon /></button>
+      </div>
       {err && <p className="fmsg bad">{err}</p>}
-    </>
+    </div>
+  );
+}
+
+type Show = (title: string, em: string, list: Film[], extra?: { sub?: string }) => void;
+
+/**
+ * Filmes por mês. Abre no campeão ("Novembro foi seu auge"; em empate, todos ficam dourados).
+ * Tocar num mês destaca ele, e o botão embaixo abre os filmes.
+ */
+function Months({ year, months, show }: { year: string; months: Film[][]; show: Show }) {
+  const [sel, setSel] = useKept<number | null>(`mes${year}`, null);
+  const max = Math.max(...months.map((m) => m.length));
+  const best = months.flatMap((m, i) => (m.length === max ? [i] : []));
+  const on = sel === null ? best : [sel];
+  const films = on.flatMap((i) => months[i]);
+  const names = join(on.map((i, k) => (k ? MONTHS[i].toLowerCase() : MONTHS[i])));
+  const top = sel === null || (best.length === 1 && best[0] === sel);
+  return (
+    <Reveal as="section" className="v2yc" label="Filmes por mês">
+      <h2 className="v2ywin" aria-live="polite">
+        {top && on.length > 3 ? <><b>{on.length} meses</b> dividem o seu auge</>
+          : top ? <><b>{names}</b> {on.length === 1 ? 'foi' : 'foram'} seu auge</>
+          : <><b>{names}</b> teve {plural(films.length, 'filme', 'filmes')}</>}
+      </h2>
+      <div className="v2ymonths">
+        {months.map((m, i) => (
+          <button key={i} type="button" disabled={!m.length} className={on.includes(i) ? 'on' : ''} style={nth(i)}
+            aria-pressed={on.includes(i)} aria-label={`${MONTHS[i]}: ${plural(m.length, 'filme', 'filmes')}`} onClick={() => setSel(i)}>
+            <em>{on.includes(i) ? m.length : ''}</em>
+            <span style={{ height: m.length ? Math.max(8, Math.round((m.length / max) * 120)) : 4, background: on.includes(i) ? undefined : amber(m.length / max) }} />
+            <small>{MONTHS[i][0]}</small>
+          </button>
+        ))}
+      </div>
+      <button type="button" className="v2ysee" onClick={() => show(`${names} de ${year}`, names, films)}>
+        {films.length === 1 ? 'Ver o filme' : `Ver os ${films.length} filmes`}
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+      </button>
+    </Reveal>
   );
 }
 
@@ -339,93 +367,141 @@ const dayText = (d: string) => `${+d.slice(8, 10)} de ${MONTHS[+d.slice(5, 7) - 
 const rangeText = (a: string, b: string) =>
   a.slice(5, 7) === b.slice(5, 7) ? `${+a.slice(8, 10)} a ${dayText(b)}` : `${dayText(a)} a ${dayText(b)}`;
 
-type Show = (title: string, em: string, list: Film[], extra?: { sub?: string }) => void;
+/** Até quantas bolinhas cabem em Dias seguidos. Acima disso, só os números. */
+const MAX_DOTS = 10;
 
-/** Marcos e sequências: maior sequência, sequência de agora, maratona, dia favorito e os filmes de número redondo. */
+/** Dias seguidos, dia de cinema e os filmes de número redondo. */
 function Marks({ films, year, show }: { films: Film[]; year: string; show: Show }) {
   const m = marks(films, year);
-  const maxWeek = Math.max(...m.week.map((l) => l.length));
-  const fav = m.week.findIndex((l) => l.length === maxWeek);
-  if (!m.streak && !m.current && !m.marathon && !m.milestones.length && !maxWeek) return null;
-  const tiles = [
-    m.current && {
-      k: 'cur', label: 'Sequência atual', big: plural(m.current.len, 'dia', 'dias'), fire: true,
-      sub: m.current.seenToday ? 'Você já viu hoje' : 'Veja um hoje para não perder',
-      open: () => show(`${m.current!.len} dias seguidos`, `${m.current!.len} dias`, m.current!.films),
-    },
-    m.streak && {
-      k: 'best', label: 'Maior sequência', big: plural(m.streak.len, 'dia', 'dias'),
-      sub: rangeText(m.streak.from, m.streak.to),
-      open: () => show(`${m.streak!.len} dias seguidos`, `${m.streak!.len} dias`, m.streak!.films, { sub: rangeText(m.streak!.from, m.streak!.to) }),
-    },
-    m.marathon && {
-      k: 'mar', label: 'Dia de maratona', big: plural(m.marathon.films.length, 'filme', 'filmes'),
-      sub: dayText(m.marathon.day),
-      open: () => show(`Maratona de ${dayText(m.marathon!.day)}`, dayText(m.marathon!.day), m.marathon!.films),
-    },
-  ].filter(Boolean) as { k: string; label: string; big: string; sub: string; fire?: boolean; open: () => void }[];
-
+  const max = Math.max(...m.week.map((l) => l.length));
+  const fav = m.week.flatMap((l, i) => (max && l.length === max ? [i] : []));
+  const days = join(fav.map((i, k) => (k ? WEEK[i].toLowerCase() : WEEK[i])));
   return (
-    <section className="v2yc" aria-label="Marcos e sequências">
-      <h2>Marcos e sequências</h2>
-      {tiles.length > 0 && (
-        <div className="v2ytiles">
-          {tiles.map((t) => (
-            <button key={t.k} type="button" className={t.fire ? 'fire' : ''} onClick={t.open}>
-              <small>{t.label}</small>
-              <b>{t.big}</b>
-              <span>{t.sub}</span>
-            </button>
-          ))}
-        </div>
-      )}
+    <>
+      <Streak current={m.current} record={m.streak} show={show} />
 
-      {maxWeek > 0 && (
-        <>
-          <p className="v2yfav">Seu dia de cinema é <b>{WEEK[fav].toLowerCase()}</b>.</p>
-          <div className="v2bars v2ytap v2yweek">
-            {m.week.map((l, i) => (
-              <button key={i} type="button" disabled={!l.length} aria-label={`${WEEK[i]}: ${plural(l.length, 'filme', 'filmes')}`}
-                onClick={() => show(`${WEEK[i]}s de ${year}`, `${WEEK[i]}s`, l)}>
-                {l.length > 0 && <em>{l.length}</em>}
-                <span className={l.length === maxWeek ? 'on' : l.length ? '' : 'z'} style={{ height: l.length ? 6 + Math.round((l.length / maxWeek) * 44) : 4 }} />
-                <small>{WEEK[i][0]}</small>
-              </button>
-            ))}
+      {max > 0 && (
+        <Reveal as="section" className="v2yc" label="Dia de cinema">
+          <h2 className="v2ywin">
+            {fav.length > 3 ? <>Todo dia é <b>dia de cinema</b></>
+              : <><b>{days}</b> {fav.length === 1 ? 'é seu dia de cinema' : 'são seus dias de cinema'}</>}
+          </h2>
+          <div className="v2yweek">
+            {m.week.map((l, i) => {
+              const r = l.length / max;
+              const size = l.length ? Math.round(16 + 28 * r * r) : 8;
+              return (
+                <button key={i} type="button" disabled={!l.length} className={fav.includes(i) ? 'on' : ''} style={nth(i)}
+                  aria-label={`${WEEK[i]}: ${plural(l.length, 'filme', 'filmes')}`} onClick={() => show(`${WEEK[i]}s de ${year}`, `${WEEK[i]}s`, l)}>
+                  <span><i style={{ width: size, height: size, background: fav.includes(i) ? undefined : amber(r) }}>{fav.includes(i) && l.length}</i></span>
+                  <small>{WEEK[i].slice(0, 3).toLowerCase()}</small>
+                </button>
+              );
+            })}
           </div>
-        </>
+        </Reveal>
       )}
 
       {m.milestones.length > 0 && (
-        <div className="v2ymiles" aria-label="Marcos do ano">
-          {m.milestones.map(({ n, h }) => (
-            <button key={n} type="button" onClick={() => nav.openFilm(h)}>
-              <span className="v2dcpos"><Poster img={h.img} title={h.t} /><i>{n}º</i></span>
-              <small>{h.d ? dayText(h.d) : ''}</small>
+        <section className="v2yc" aria-label="Marcos do ano">
+          <h2>Marcos</h2>
+          <div className="v2ymiles">
+            {m.milestones.map(({ n, h }) => (
+              <button key={n} type="button" onClick={() => nav.openFilm(h)}>
+                <span className="v2dcpos"><Poster img={h.img} title={h.t} /><i>{n}º</i></span>
+                <small>{h.d ? dayText(h.d) : ''}</small>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+    </>
+  );
+}
+
+type YearMarks = ReturnType<typeof marks>;
+/** A sequência de agora, com o recorde do lado. Sem sequência agora (ou em outro ano), só o recorde. */
+function Streak({ current, record, show }: { current: YearMarks['current']; record: YearMarks['streak']; show: Show }) {
+  const run = current || record;
+  if (!run || !record) return null;
+  const title = `${run.len} dias seguidos`;
+  const isRecord = run.len >= record.len;
+  const waiting = !!current && !current.seenToday;
+  // As bolinhas vão até o recorde. Se hoje ainda falta, a de hoje fica só com a borda
+  const dots = Math.max(record.len, run.len + (waiting ? 1 : 0));
+  const range = rangeText(record.from, record.to);
+  const openRecord = () => show(`${record.len} dias seguidos`, `${record.len} dias`, record.films, { sub: range });
+  return (
+    <Reveal as="section" className={`v2yc v2ystreak${current ? ' lit' : ''}`} label="Dias seguidos">
+      <FlameIcon />
+      <div>
+        <h2><button type="button" onClick={current ? () => show(title, `${run.len} dias`, current.films) : openRecord}>{title}</button></h2>
+        <div className="v2ydots">
+          {dots <= MAX_DOTS && (
+            <span aria-hidden="true">
+              {Array.from({ length: dots }, (_, i) => (
+                <i key={i} style={nth(i)} className={i < run.len ? 'on' : waiting && i === run.len ? 'now' : ''} />
+              ))}
+            </span>
+          )}
+          {waiting && <small>falta hoje</small>}
+          {isRecord ? <small>seu recorde</small>
+            : <button type="button" aria-label={`Seu recorde: ${record.len} dias, ${range}`} onClick={openRecord}>{waiting ? `recorde ${record.len}` : `seu recorde é ${record.len}`}</button>}
+        </div>
+      </div>
+    </Reveal>
+  );
+}
+
+type Versus = { h: Film; pub: number };
+/** Do contra: onde a sua nota mais fugiu da nota do público. Um pôster grande de cada lado, com as duas notas em estrelas. */
+function Contra({ above, below }: { above: Versus[]; below: Versus[] }) {
+  if (!above.length && !below.length) return null;
+  return (
+    <Reveal as="section" className="v2yc" label="Do contra">
+      <h2>Do contra</h2>
+      <div className="v2yvs">
+        {above.length > 0 && <Side id="mais" list={above} title={() => 'Você gostou mais'} />}
+        {/* "Odiou" só para nota baixa de verdade: um 2,5 é só gostar menos que os outros */}
+        {below.length > 0 && <Side id="menos" list={below} title={(s) => (s <= 2 ? 'Você odiou' : 'Você gostou menos')} />}
+      </div>
+      <p className="v2ysrc">Notas do público: TMDB</p>
+    </Reveal>
+  );
+}
+
+/** Um lado do "Do contra". O pôster grande abre o filme; os pequenos trocam o filme em destaque. */
+function Side({ id, list, title }: { id: string; list: Versus[]; title: (mine: number) => string }) {
+  const { profile } = useCloud();
+  const [at, setAt] = useKept(`contra-${id}`, 0);
+  // Trocou de filme pelo toque: as notas já entram, sem esperar o pôster da primeira vez
+  const [tapped, setTapped] = useState(false);
+  const { h, pub } = list[at] || list[0];
+  const mine = h.s || 0;
+  const crowd = Math.round(pub * 10) / 10;
+  const key = h.id || h.t;
+  const wait = tapped ? 120 : 350;
+  return (
+    <div>
+      <h3>{title(mine)}</h3>
+      <button type="button" className="v2yvsp" onClick={() => nav.openFilm(h)}>
+        <span key={key} className={`v2dcpos${tapped ? ' flip' : ''}`}><Poster img={h.img} title={h.t} size="w342" /></span>
+        <b>{h.t}</b>
+      </button>
+      <div key={`n${key}`} className="v2yvsn" role="img" aria-label={`Sua nota: ${fmt(mine)}. Nota do público: ${fmt(crowd)}`}>
+        <div><Avatar p={profile} fallback="V" /><Stars value={mine} anim base={wait} gap={70} /><em>{fmt(mine)}</em></div>
+        <div className="crowd"><PeopleIcon /><Stars value={crowd} tone="gray" anim base={wait + 400} gap={70} /><em>{fmt(crowd)}</em></div>
+      </div>
+      {list.length > 1 && (
+        <div className="v2yvsm">
+          {list.map((x, i) => (
+            <button key={x.h.id || x.h.t} type="button" aria-pressed={x.h === h} aria-label={`Comparar ${x.h.t}`} className={x.h === h ? 'on' : ''}
+              onClick={() => { setTapped(true); setAt(i); }}>
+              <Poster img={x.h.img} title={x.h.t} />
             </button>
           ))}
         </div>
       )}
-    </section>
-  );
-}
-
-/** Os filmes do "Do contra": pôster, sua nota, a do público e a diferença. */
-function Contra({ title, list }: { title: string; list: { h: Film; pub: number; gap: number }[] }) {
-  const one = (n: number) => fmt(Math.round(n * 10) / 10);
-  return (
-    <div className="v2yct">
-      <h3>{title}</h3>
-      {list.map(({ h, pub, gap }) => (
-        <button key={h.id || h.t} type="button" onClick={() => nav.openFilm(h)}>
-          <span className="v2dcpos"><Poster img={h.img} title={h.t} size="w92" /></span>
-          <span className="t">
-            <b>{h.t}</b>
-            <small><em>Você ★ {isRated(h) ? fmt(h.s) : ''}</em><span>Público ★ {one(pub)}</span></small>
-          </span>
-          <i className={gap > 0 ? 'up' : 'down'}>{gap > 0 ? '+' : '−'}{one(Math.abs(gap))}</i>
-        </button>
-      ))}
     </div>
   );
 }
