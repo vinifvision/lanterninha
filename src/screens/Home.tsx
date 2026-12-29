@@ -23,6 +23,7 @@ import type { Film, FriendRating, Profile } from '../lib/types';
 import { nav, useKept } from '../nav';
 import { StarIcon } from '../components/icons';
 import { DiscoverRow } from '../components/DiscoverRow';
+import { OuroCard } from '../components/OuroCard';
 import { Shelf } from '../components/Shelf';
 import { useSeen } from '../components/Spoiler';
 import { DiscoverGrid } from './FullList';
@@ -109,6 +110,7 @@ export function Home() {
 
       {chip === 'pra' && (
         <div className="v2pane" key="pra">
+          <OuroCard />
           {guess && <Hero activity={guess.activity.filter((r) => !same(r, guess.pick))} mine={mine} />}
           {hasFriends && <Twin mine={all} />}
           {liked && <DiscoverRow title="Porque você amou" em={liked.t} film={toInfo(liked)} list="similar" id={liked.id} mine={mine} />}

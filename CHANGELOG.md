@@ -2,6 +2,10 @@
 
 Mudanças de cada versão do Lanterninha, da mais nova para a mais antiga.
 
+## 2.5.3 (dezembro de 2026)
+
+- Cartão "Vem aí o Lanterninha de Ouro" no Início: a votação dos melhores filmes de 2026 começa em janeiro.
+
 ## 2.5.2 (dezembro de 2026)
 
 - Seu ano com visual novo: mais pôsteres e cor, menos texto, e cada parte se anima quando você chega nela.
