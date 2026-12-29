@@ -24,6 +24,7 @@ import './styles/v2-novidades.css';
 import './styles/v2-pessoa.css';
 import './styles/v2-amigo.css';
 import './styles/v2-ano.css';
+import './styles/v2-ouro.css';
 
 cloud.init();
 setupNative();

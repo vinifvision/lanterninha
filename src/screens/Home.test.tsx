@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Início: o Palpite não entrega a nota no "Pra você".
+// Início: o Palpite não entrega a nota no "Pra você", e o cartão do Lanterninha de Ouro respeita o prazo.
 // Usa a lista de filmes, a central e as regras de verdade. Só a nuvem é falsa.
 import { QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
@@ -38,7 +38,26 @@ beforeEach(() => {
   Object.assign(m, { diario: [], chutes: {} });
   m.conta.friends.list = [TETEUS, VANESSA];
 });
-afterEach(() => { cleanup(); nav.home(); });
+afterEach(() => { cleanup(); nav.home(); vi.restoreAllMocks(); });
+
+describe('Lanterninha de Ouro', () => {
+  const cartao = () => screen.queryByRole('region', { name: 'Lanterninha de Ouro' });
+  const em = (dia: string) => vi.spyOn(Date, 'now').mockReturnValue(Date.parse(dia));
+
+  it('o "Vem aí" aparece no "Pra você" e não nas outras abas', () => {
+    em('2026-12-30T12:00:00-03:00');
+    abrir();
+    expect(cartao()).toBeTruthy();
+    aba(/Amigos/);
+    expect(cartao()).toBeNull();
+  });
+
+  it('depois do prazo da votação, o cartão some', () => {
+    em('2027-01-16T12:00:00-03:00');
+    abrir();
+    expect(cartao()).toBeNull();
+  });
+});
 
 describe('Palpite', () => {
   const heroi = () => within(screen.getByRole('region', { name: 'Seus amigos amaram' }));
