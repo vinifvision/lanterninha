@@ -8,7 +8,7 @@ const config: CapacitorConfig = {
   appName: 'Lanterninha',
   webDir: 'dist',
   backgroundColor: '#0b0a0d',
-  server: { url: 'https://lanterninha.vercel.app' },
+  server: { url: 'https://lanterninha.com' },
   // Ícones claros na barra de status e nos botões do celular (o app é escuro)
   plugins: { SystemBars: { style: 'DARK' } },
 };

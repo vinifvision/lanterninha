@@ -7,7 +7,7 @@
 <p align="center">
   Um app de cinema para você e seus amigos darem nota a filmes pela experiência, não pela técnica.
   <br>
-  <a href="https://lanterninha.vercel.app"><b>lanterninha.vercel.app</b></a>
+  <a href="https://lanterninha.com"><b>lanterninha.com</b></a>
 </p>
 
 <p align="center">
