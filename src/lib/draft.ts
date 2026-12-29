@@ -90,6 +90,9 @@ function storeEdits(list: EditDraft[]) {
   } catch { /* sem espaço ou modo privado: segue sem rascunho */ }
 }
 
+/** Tem algo escrito ou mudado que ainda só existe neste aparelho? */
+export const hasDrafts = () => load().length + loadEdits().length > 0;
+
 export const editDrafts = {
   get(key: string): Session | null { return loadEdits().find((d) => d.key === key)?.s || null; },
   keep(key: string, s: Session) { storeEdits([{ key, s: cleanSession(s) }, ...loadEdits().filter((d) => d.key !== key)]); },

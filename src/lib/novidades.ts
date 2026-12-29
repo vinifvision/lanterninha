@@ -5,7 +5,7 @@
 // O id fica guardado na conta (e no aparelho), então cada pessoa vê cada versão uma vez só.
 // Para não mostrar nada numa versão, deixe "itens" vazio.
 import { cloud } from "./cloud";
-import { isNativeApp, SITE_URL } from "./config";
+import { isNativeApp, onPublishedSite } from "./config";
 
 /** Desenhos disponíveis para os itens (ficam em src/overlays/Novidades.tsx). */
 export type NovIcone =
@@ -69,7 +69,7 @@ export const NOVIDADES: {
 
 const KEY = "lantNovidades";
 /** No app ou no site publicado. No computador (npm run dev) e no preview da Vercel, não. */
-const published = () => isNativeApp || location.origin + "/" === SITE_URL;
+const published = () => isNativeApp || onPublishedSite();
 const local = () => {
   try {
     return localStorage.getItem(KEY);

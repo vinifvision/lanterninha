@@ -1,5 +1,5 @@
 // Conversa com as funções em /api (que por sua vez falam com o TMDB usando a chave guardada no servidor).
-import { API_BASE, IMG, SITE_URL } from './config';
+import { API_BASE, IMG, onPublishedSite, SITE_URL } from './config';
 import { POSTER_PATH } from './format';
 import type { MovieDetails, SearchResult } from './types';
 import type { Page } from '../components/Paged';
@@ -248,7 +248,7 @@ export function movieRatings(id: number): Promise<Ratings> {
           mc: n(d.mc, 100), mcVotes: votes(d.mcVotes), mcUrl: url(d.mcUrl),
         }));
     // Nas prévias da Vercel as chaves podem não existir: sem IMDb e sem RT, pergunta ao site principal.
-    const local = API_BASE !== SITE_URL && location.origin + '/' !== SITE_URL;
+    const local = !onPublishedSite();
     p = get(API_BASE).then((r) =>
       local && r.imdb == null && r.rt == null ? get(SITE_URL).catch(() => r) : r,
     );

@@ -3,9 +3,12 @@
 // Espera as outras telas fecharem (ex.: Novidades) para não aparecer por cima delas.
 // Quem está num APK assinado com a chave de debug (até LAST_DEBUG_APK) não consegue instalar por cima:
 // para essas pessoas o aviso vira um passo a passo (baixar, desinstalar, instalar, entrar na conta).
+// Quem está num APK que abre o endereço antigo (até LAST_OLD_SITE_APK) instala por cima, mas entra na conta de novo:
+// o que fica só no aparelho (login, rascunhos) é guardado por endereço. Também ganha um passo a passo.
 import { useEffect, useState } from 'react';
 import { cloud, useCloud } from '../lib/cloud';
-import { APK_URL, LAST_DEBUG_APK, LATEST_APK } from '../lib/config';
+import { APK_URL, LAST_DEBUG_APK, LAST_OLD_SITE_APK, LATEST_APK } from '../lib/config';
+import { hasDrafts } from '../lib/draft';
 import { sfx } from '../lib/sfx';
 import { appBuild, appVersion, devApkBuild } from '../native';
 import { useNav } from '../nav';
@@ -19,14 +22,16 @@ export function UpdateSheet() {
   const [due, setDue] = useState(false);
   const [current, setCurrent] = useState<string | null>(null);
   const [state, setState] = useState<'off' | 'in' | 'out'>('off');
-  const [reinstall, setReinstall] = useState(false);
+  /** normal: só baixar e instalar por cima. moved: mudou o endereço. reinstall: mudou a assinatura (e o endereço) */
+  const [mode, setMode] = useState<'normal' | 'moved' | 'reinstall'>('normal');
   const [downloaded, setDownloaded] = useState(false);
-  const { user } = useCloud();
+  const { user, sync } = useCloud();
+  const reinstall = mode === 'reinstall';
 
   useEffect(() => {
     void appBuild().then((b) => {
       if (b !== null && b < LATEST_APK.build && !snoozed()) setDue(true);
-      if (b !== null && b <= LAST_DEBUG_APK) setReinstall(true);
+      if (b !== null && b <= LAST_OLD_SITE_APK) setMode(b <= LAST_DEBUG_APK ? 'reinstall' : 'moved');
     });
     void appVersion().then(setCurrent);
   }, []);
@@ -38,10 +43,10 @@ export function UpdateSheet() {
     return () => clearTimeout(t);
   }, [due, state, overlays.length]);
 
-  // No passo a passo, garante que os filmes estão salvos na conta antes de a pessoa desinstalar
+  // No passo a passo, garante que os filmes estão salvos na conta antes de a pessoa trocar de app
   useEffect(() => {
-    if (state === 'in' && reinstall && user) void cloud.syncNow();
-  }, [state, reinstall, user]);
+    if (state === 'in' && mode !== 'normal' && user) void cloud.syncNow();
+  }, [state, mode, user]);
 
   if (state === 'off') return null;
   const close = (hours: number) => {
@@ -65,25 +70,36 @@ export function UpdateSheet() {
           )}
           <span className="new">Versão {LATEST_APK.name}</span>
         </div>
-        {reinstall ? (
+        {mode !== 'normal' ? (
           <>
-            <b id="updt">Reinstale o Lanterninha</b>
-            <p>O app ganhou assinatura própria. Por isso, só desta vez, é preciso trocar o app.</p>
+            <b id="updt">{reinstall ? 'Reinstale o Lanterninha' : 'O Lanterninha mudou de endereço'}</b>
+            <p>
+              {reinstall
+                ? 'O app ganhou assinatura própria. Por isso, só desta vez, é preciso trocar o app.'
+                : 'Agora ele mora no lanterninha.com. Por isso, só desta vez, é preciso entrar na conta de novo.'}
+            </p>
             <ol className="upd-steps">
-              <li className={user ? 'ok' : 'warn'}>
-                {user
-                  ? <>Seus filmes estão salvos na conta <em>{user.email}</em></>
-                  : <>Entre na sua conta ou exporte um backup nas Configurações. Sem isso, os filmes se perdem</>}
+              <li className={!user || sync === 'err' ? 'warn' : sync === 'ok' ? 'ok' : ''}>
+                {!user
+                  ? <>Entre na sua conta ou crie uma antes de trocar. Sem isso, seus filmes não aparecem no app novo</>
+                  : sync === 'ok'
+                    ? <>Seus filmes estão salvos na conta <em>{user.email}</em></>
+                    : sync === 'err'
+                      ? <>Não consegui salvar seus filmes na conta. Confira a internet e abra o app de novo antes de trocar</>
+                      : <>Salvando seus filmes na conta…</>}
               </li>
+              {hasDrafts() && (
+                <li className="warn">Você tem uma review ou edição sem salvar. Termine antes de trocar: ela fica só neste app</li>
+              )}
               <li className={downloaded ? 'ok' : ''}>
                 <a className="updgo" id="updgo" href={APK_URL} onClick={() => { sfx.tap(); setDownloaded(true); }}>
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></svg>
                   {downloaded ? 'Baixando… baixar de novo' : `Baixar a versão ${LATEST_APK.name}`}
                 </a>
               </li>
-              <li>Desinstale este app: segure o ícone do Lanterninha e toque em <em>Desinstalar</em></li>
-              <li>Abra o arquivo baixado (na notificação ou em Downloads) e instale</li>
-              <li>Abra o app novo e entre na sua conta</li>
+              {reinstall && <li>Desinstale este app: segure o ícone do Lanterninha e toque em <em>Desinstalar</em></li>}
+              <li>Abra o arquivo baixado (na notificação ou em Downloads) e instale{!reinstall && ' por cima, sem desinstalar'}</li>
+              <li>Abra o app novo e entre na sua conta. Se não lembrar a senha, toque em <em>Esqueci minha senha</em></li>
             </ol>
           </>
         ) : (

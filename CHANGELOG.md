@@ -2,6 +2,12 @@
 
 Mudanças de cada versão do Lanterninha, da mais nova para a mais antiga.
 
+## 2.5.4 (dezembro de 2026)
+
+- O Lanterninha agora mora no lanterninha.com. O endereço antigo continua funcionando durante a troca.
+- APK 2.1.0 (build 6), que abre o endereço novo. Instala por cima do anterior, e só desta vez é preciso entrar na conta de novo.
+- O aviso de atualização mostra o passo a passo e confere se os filmes estão salvos na conta antes da troca.
+
 ## 2.5.3 (dezembro de 2026)
 
 - Cartão "Vem aí o Lanterninha de Ouro" no Início: a votação dos melhores filmes de 2026 começa em janeiro.

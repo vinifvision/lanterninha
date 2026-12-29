@@ -15,7 +15,7 @@ export default {
     let data;
     try {
       // O Nominatim pede que cada app se identifique
-      const r = await fetch(url, { headers: { 'User-Agent': 'Lanterninha/1.1 (https://lanterninha.vercel.app)', Referer: 'https://lanterninha.vercel.app/' } });
+      const r = await fetch(url, { headers: { 'User-Agent': 'Lanterninha/1.1 (https://lanterninha.com)', Referer: 'https://lanterninha.com/' } });
       if (!r.ok) throw new Error(String(r.status));
       data = await r.json();
     } catch (e) {

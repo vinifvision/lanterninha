@@ -7,6 +7,6 @@ export default defineConfig({
   build: { outDir: 'dist', sourcemap: false },
   server: {
     // Em desenvolvimento, as chamadas a /api vão para o site publicado (lá fica a chave do TMDB).
-    proxy: { '/api': { target: 'https://lanterninha.vercel.app', changeOrigin: true } },
+    proxy: { '/api': { target: 'https://lanterninha.com', changeOrigin: true } },
   },
 });
