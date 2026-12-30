@@ -4,7 +4,7 @@ import { posterUrl } from '../lib/api';
 interface Props {
   img?: string;
   title: string;
-  size?: 'w92' | 'w185' | 'w342' | 'w500';
+  size?: 'w92' | 'w185' | 'w342' | 'w500' | 'w780';
   /** Mostra um pôster de reserva (cor + título) quando não há pôster ou ele falha */
   fallback?: boolean;
   className?: string;

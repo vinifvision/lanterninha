@@ -244,3 +244,63 @@ for (const [nome, width, height] of [['pequeno', 360, 640], ['comum', 390, 844],
     await dentro('Pular esta categoria');
   });
 }
+
+test.describe('no computador', () => {
+  test.use({ viewport: { width: 1366, height: 650 }, isMobile: false, hasTouch: false });
+
+  test('tudo à vista junto, e o teclado vota do começo ao fim', async ({ app, page }) => {
+    await tmdb(page);
+    await app.abrir(VISTOS);
+    await app.aba('home');
+    await page.getByRole('button', { name: 'Votar', exact: true }).click();
+    await expect(tela(page).getByRole('button', { name: 'Votar', exact: true })).toBeInViewport({ ratio: 0.99 });
+    await page.keyboard.press('Enter');
+    await expect(tela(page).getByRole('heading', { name: 'Melhor fotografia' })).toBeInViewport({ ratio: 0.99 });
+    await expect(tela(page).getByText('Escolha um filme aqui ao lado')).toBeInViewport({ ratio: 0.99 });
+
+    // Sem escolha, o Enter não pula a categoria sem querer
+    await page.keyboard.press('Enter');
+    await expect(tela(page).getByRole('heading', { name: 'Melhor fotografia' })).toBeVisible();
+
+    // Clicou no filme e apertou Enter: vai para a próxima, em vez de tirar o voto
+    await tela(page).getByRole('button', { name: /^Maré Baixa/ }).click();
+    await expect(tela(page).locator('.vtposter')).toBeInViewport({ ratio: 0.99 });
+    await expect(tela(page).getByText('Fotografia de Clara Dias')).toBeInViewport({ ratio: 0.99 });
+    await expect(tela(page).getByRole('button', { name: 'Próxima' })).toBeInViewport({ ratio: 0.99 });
+    await page.keyboard.press('Enter');
+    await expect(tela(page).getByRole('heading', { name: 'Melhor roteiro' })).toBeVisible();
+
+    // A busca é uma janela por cima, e o Esc fecha só ela
+    await tela(page).getByRole('button', { name: 'Procurar outro filme que você viu' }).click();
+    await expect(page.getByRole('dialog', { name: 'Nome do filme' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog', { name: 'Nome do filme' })).toHaveCount(0);
+    await expect(tela(page).getByRole('heading', { name: 'Melhor roteiro' })).toBeVisible();
+
+    // O mesmo no aviso de filme não visto
+    await tela(page).getByRole('button', { name: /^Farol Aceso/ }).click();
+    await page.keyboard.press('Escape');
+    await expect(tela(page).getByRole('alertdialog')).toHaveCount(0);
+
+    for (let i = 0; i < 13; i++) await pular(page);
+    for (const nome of [/Melhor fotografia/, /Melhor terror/, /Filme do ano/, 'Enviar meus votos']) await expect(tela(page).getByRole('button', { name: nome })).toBeInViewport({ ratio: 0.99 });
+    await page.keyboard.press('Enter');
+    await expect(tela(page).getByRole('heading', { name: /você votou/ })).toBeVisible();
+    expect((await guardados(page)).map((v) => [v.category, v.film_id])).toEqual([['foto', 1]]);
+  });
+
+  test('mudar o tamanho da janela troca o desenho sem perder o voto nem a categoria', async ({ app, page }) => {
+    await tmdb(page);
+    await app.abrir(VISTOS);
+    await app.aba('home');
+    await entrar(page);
+    await pular(page);
+    await tela(page).getByRole('button', { name: /^Maré Baixa/ }).click();
+    for (const [width, height] of [[500, 800], [2560, 1080], [900, 600]] as const) {
+      await page.setViewportSize({ width, height });
+      await expect(tela(page).getByRole('heading', { name: 'Melhor roteiro' })).toBeInViewport({ ratio: 0.99 });
+      await expect(tela(page).locator('.vtname')).toContainText('Maré Baixa');
+      await expect(tela(page).getByRole('button', { name: 'Próxima' })).toBeInViewport({ ratio: 0.99 });
+    }
+  });
+});

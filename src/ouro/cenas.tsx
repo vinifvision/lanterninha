@@ -1,6 +1,7 @@
 // As telas da votação do Lanterninha de Ouro. Tudo na frente da cortina fechada: palco e estatueta são a surpresa do resultado.
 // Portado de lanterninha-ouro/desenho/Main.dc.html. As medidas moram no votar.css.
 import { useEffect, useRef } from 'react';
+import { useWide } from '../components/hooks';
 import { Poster } from '../components/Poster';
 import { fmt } from '../lib/format';
 import { OURO_CATS, OURO_INFO, OURO_MIN_SEEN } from '../lib/ouro';
@@ -59,6 +60,7 @@ const size = (t: string) => (t.length > 34 ? 'xs' : t.length > 24 ? 's' : undefi
 
 export function Voting({ v }: { v: Votar }) {
   const { name, hint } = OURO_INFO[v.cat];
+  const wide = useWide(); // no computador as fotos são maiores: pede arquivos maiores
   const grid = useRef<HTMLDivElement>(null);
   useEffect(() => { grid.current?.scrollTo?.({ top: 0 }); }, [v.cat]);
   const empty = !v.loading && !v.choices.length;
@@ -81,9 +83,9 @@ export function Voting({ v }: { v: Votar }) {
           {!v.vote ? <div className="vtempty">{invite}</div> : v.vote.person ? (
             <>
               <div className="vtface"><Face key={v.vote.person.id} name={v.vote.person.name} photo={v.vote.person.photo} big /></div>
-              <div className="vtmini"><Poster key={v.vote.film.id} img={v.vote.film.img} title={v.vote.film.t} /></div>
+              <div className="vtmini"><Poster key={v.vote.film.id} img={v.vote.film.img} title={v.vote.film.t} size={wide ? 'w342' : 'w185'} /></div>
             </>
-          ) : <div className="vtposter"><Poster key={v.vote.film.id} img={v.vote.film.img} title={v.vote.film.t} size="w500" /></div>}
+          ) : <div className="vtposter"><Poster key={v.vote.film.id} img={v.vote.film.img} title={v.vote.film.t} size={wide ? 'w780' : 'w500'} /></div>}
           {v.vote && (
             <div className="vtname">
               <b data-size={size(v.vote.person?.name ?? v.vote.film.t)}>{v.vote.person?.name ?? v.vote.film.t}</b>
@@ -97,10 +99,10 @@ export function Voting({ v }: { v: Votar }) {
             <button key={key} aria-label={label(o, seen)} aria-pressed={on} onClick={() => v.pick(o)}>
               {o.person ? (
                 <>
-                  <span className="vtp"><span className="f"><Face name={o.person.name} photo={o.person.photo} /></span><span className="m"><Poster img={o.film.img} title={o.film.t} size="w92" /></span></span>
+                  <span className="vtp"><span className="f"><Face name={o.person.name} photo={o.person.photo} /></span><span className="m"><Poster img={o.film.img} title={o.film.t} size={wide ? 'w185' : 'w92'} /></span></span>
                   <b>{o.person.name}</b><small>{o.film.t}</small>
                 </>
-              ) : <><span className="vtf"><Poster img={o.film.img} title={o.film.t} /></span><b>{o.s ? <><i>★</i> {fmt(o.s)}</> : seen ? 'Já vi' : null}</b></>}
+              ) : <><span className="vtf"><Poster img={o.film.img} title={o.film.t} size={wide ? 'w342' : 'w185'} /></span><b>{o.s ? <><i>★</i> {fmt(o.s)}</> : seen ? 'Já vi' : null}</b></>}
             </button>
           ))}
           {/* "Roubado do cinema" só tem os filmes da lista: não há como conferir a janela de cinema de outro */}
@@ -120,7 +122,7 @@ export function SearchView({ v }: { v: Votar }) {
   const s = v.search;
   const hint = v.person ? 'Nome da pessoa ou do filme' : 'Nome do filme';
   return (
-    <div className="vtsearch" role="dialog" aria-label={hint}>
+    <div className="vtsearch" role="dialog" aria-label={hint} onClick={(e) => { if (e.target === e.currentTarget) s.close(); }}>
       <div className="vtsbox">
         <div className="vtshead">
           <button className="vtback" aria-label="Fechar a busca" onClick={s.close}><BackIcon /></button>
@@ -183,7 +185,7 @@ export function List({ v }: { v: Votar }) {
       </div>
       <footer>
         {v.error && <p role="alert">{v.error}</p>}
-        <button className="vtgo" disabled={!v.canSend || v.sending || (v.sent && !v.changed)} onClick={() => void v.send()}>
+        <button className="vtgo" disabled={!v.canSave} onClick={() => void v.send()}>
           {!v.canSend ? 'Escolha pelo menos um' : v.sending ? 'Enviando…' : v.sent ? (v.changed ? 'Salvar mudanças' : 'Seus votos estão guardados') : 'Enviar meus votos'}
         </button>
         {v.sent && !v.sending && (v.changed

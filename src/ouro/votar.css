@@ -12,6 +12,7 @@
   color: #f4eee3;
   font: 400 15px/1.4 var(--sans);
   animation: fade 0.25s both;
+  outline: 0;
 }
 .vt .pc {
   display: none;

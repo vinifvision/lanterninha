@@ -111,6 +111,13 @@ export function useVotar(start?: 'lista') {
     go(END);
   };
 
+  const toGo = Math.max(0, OURO_MIN_SEEN - seen);
+  const canSave = canSend(votes) && !sending && !(sent && sameSet(votes, sentVotes));
+  const next = () => go(editing ? LIST : step + 1);
+  /** O que o Enter faz: o botão principal da tela. Sem escolha feita, nada, para ninguém pular uma categoria sem querer */
+  const enter = !uid || !sentQuery.isSuccess || toGo ? null
+    : step === 0 ? next : step === LIST ? (canSave ? () => void send() : null) : step === END ? null : vote || editing ? next : null;
+
   return {
     step, cat, person, votes, vote, choices, editing, sending, error, sent,
     loggedIn: !!uid,
@@ -118,10 +125,12 @@ export function useVotar(start?: 'lista') {
     ready: account.checked && (!uid || sentQuery.isSuccess),
     failed: sentQuery.isError, retry: () => void sentQuery.refetch(),
     /** Quantos filmes vistos ainda faltam para poder votar */
-    toGo: Math.max(0, OURO_MIN_SEEN - seen),
+    toGo,
     /** Mudou algo depois de enviar e ainda não salvou */
     changed: sent && !sameSet(votes, sentVotes),
     canSend: canSend(votes),
+    /** Dá para enviar agora: tem voto, não está enviando e mudou alguma coisa */
+    canSave, enter,
     madeBy: voteFilm ? madeBy(cat, voteFilm) : '',
     loading: mine.isPending, missing: mine.data?.missing ?? 0, noList: !!mine.data && !mine.data.list.length, reload: () => void mine.refetch(),
     pick: choose,
@@ -131,7 +140,7 @@ export function useVotar(start?: 'lista') {
       yes: () => { late.add(ask.film.id); films.setStatus(ask.film, 'seen', undefined, false, ''); cast(ask); setAsk(null); closeSearch(); },
       no: () => setAsk(null),
     },
-    next: () => go(editing ? LIST : step + 1),
+    next,
     open: (i: number) => { go(i + 1); setEditing(true); },
     back: () => { if (!back()) nav.close(); },
     review: () => go(LIST),
