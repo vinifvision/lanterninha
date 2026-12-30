@@ -1,5 +1,5 @@
 // Escolher a nota direto nas estrelas: tocar (metade esquerda = meia estrela) ou arrastar o dedo.
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { fmt } from '../lib/format';
 import { sfx } from '../lib/sfx';
 import { Stars } from './Stars';
@@ -8,11 +8,15 @@ interface Props {
   /** Nota escolhida (0 = nenhuma ainda) */
   value: number;
   onChange: (v: number) => void;
+  /** Só com mouse: a nota embaixo da seta, antes do clique (0 = saiu das estrelas) */
+  onHover?: (v: number) => void;
 }
 
-export function StarPicker({ value, onChange }: Props) {
+export function StarPicker({ value, onChange, onHover }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const drag = useRef(false);
+  const [hover, setHover] = useState(0);
+  const peek = (v: number) => { if (v !== hover) { setHover(v); onHover?.(v); } };
   const last = useRef(value);
   last.current = value;
 
@@ -41,8 +45,12 @@ export function StarPicker({ value, onChange }: Props) {
       aria-valuemax={5}
       aria-valuenow={value || undefined}
       aria-valuetext={value ? `${fmt(value)} ${value === 1 ? 'estrela' : 'estrelas'}` : 'Nenhuma nota ainda'}
-      onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); drag.current = true; set(at(e.clientX)); }}
-      onPointerMove={(e) => { if (drag.current) set(at(e.clientX)); }}
+      onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); drag.current = true; peek(0); set(at(e.clientX)); }}
+      onPointerMove={(e) => {
+        if (drag.current) set(at(e.clientX));
+        else if (onHover && e.pointerType === 'mouse') peek(at(e.clientX));
+      }}
+      onPointerLeave={() => peek(0)}
       onPointerUp={() => { drag.current = false; }}
       onPointerCancel={() => { drag.current = false; }}
       onKeyDown={(e) => {
@@ -50,7 +58,7 @@ export function StarPicker({ value, onChange }: Props) {
         if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { e.preventDefault(); set(Math.max(0.5, (value || 1) - 0.5)); }
       }}
     >
-      <Stars value={value} />
+      <Stars value={hover || value} />
     </div>
   );
 }

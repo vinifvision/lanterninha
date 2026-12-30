@@ -25,7 +25,8 @@
   .app:has(> .top .back:not(.gone)) {
     --pt: calc(var(--bar) + 76px);
   }
-  body:not(.tabs-on) .app {
+  body:not(.tabs-on) .app,
+  body:not(.tabs-on) .app:has(> .top .back:not(.gone)) {
     --pt: 88px; /* avaliando: a barra sai de cena e fica só o Voltar */
   }
   .stage {
@@ -274,11 +275,84 @@
     grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
     gap: 22px 16px;
   }
+  /* Estante (components/Shelf.tsx): uma linha só, com setas. --n é quantos pôsteres cabem, conforme o espaço da fileira */
+  .shelf {
+    container-type: inline-size;
+  }
+  .shelf .v2h {
+    align-items: center;
+    min-height: 40px;
+    margin-bottom: 14px;
+  }
+  .shelf .v2h h2 {
+    margin-right: auto;
+    font-size: 30px;
+  }
   .hrow {
-    flex-wrap: wrap;
+    --n: 8;
+    gap: 16px;
     margin: 0;
-    padding: 2px 0 6px;
-    overflow: visible;
+    padding: 0;
+    border-radius: 12px;
+    scroll-snap-type: x mandatory;
+  }
+  .hrow > .hp {
+    width: calc((100cqw - (var(--n) - 1) * 16px) / var(--n));
+    scroll-snap-align: start;
+  }
+  .hp .ph {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 2 / 3;
+  }
+  @container (max-width: 1000px) {
+    .hrow {
+      --n: 6;
+    }
+  }
+  @container (max-width: 860px) {
+    .hrow {
+      --n: 5;
+    }
+  }
+  .hp .ph img {
+    transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.3, 1);
+  }
+  .hp:hover .ph img {
+    transform: scale(1.045);
+  }
+  .arrows {
+    flex: none;
+    display: flex;
+    gap: 8px;
+    margin-left: 4px;
+  }
+  .v2h .arrows button {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 20px;
+    background: var(--card2);
+    color: var(--text);
+    transition: background 0.2s, color 0.2s;
+  }
+  .v2h .arrows button:not(:disabled):hover {
+    background: #2f2a34;
+  }
+  .v2h .arrows button:disabled {
+    background: var(--card);
+    color: #5d565f;
+    cursor: default;
+  }
+  .arrows svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
   }
   .crcast {
     grid-template-columns: repeat(6, 1fr);
@@ -337,6 +411,334 @@
   }
   .seentw {
     bottom: 32px;
+  }
+
+  /* ---------- Página do filme: pôster e botões na esquerda, você e as reviews no meio, a galera na direita */
+  .fpgrid {
+    position: relative;
+    display: grid;
+    grid-template-columns: 280px minmax(0, 1fr);
+    align-items: start;
+    gap: 48px;
+    margin-top: -250px;
+  }
+  .hero.noimg + .fpgrid {
+    margin-top: -90px;
+  }
+  /* Acompanha a rolagem enquanto o resto passa (só em janela alta o bastante para caber inteira) */
+  @media (min-height: 760px) {
+    .fpside {
+      position: sticky;
+      top: calc(var(--bar) + 24px);
+    }
+  }
+  .fpwide .fposter2 {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 2 / 3;
+    border-radius: 16px;
+  }
+  .fpwide .fact2 .avaliar {
+    height: 54px;
+    font-size: 16px;
+  }
+  .fpwide .tri {
+    gap: 8px;
+  }
+  .fpwide .tri > button,
+  .fpwide .tri > a {
+    border-radius: 16px;
+    background: var(--card2);
+    font-size: 12.5px;
+  }
+  .tri > *:not(:disabled):hover,
+  .ecard:hover,
+  .dsay:hover {
+    background: #2a262e;
+  }
+  .fact2 .avaliar:not(:disabled):hover {
+    filter: brightness(1.05);
+  }
+  .fpbody {
+    display: grid;
+    gap: 36px 40px;
+  }
+  .fphead {
+    min-height: 214px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 16px;
+  }
+  .hero.noimg + .fpgrid .fphead {
+    min-height: 0;
+  }
+  .fphead h1 {
+    margin: 0;
+    font: 400 clamp(48px, 5.6vw, 80px) / 0.96 var(--serif);
+    letter-spacing: -0.6px;
+    color: var(--screen);
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
+  .fphead p {
+    margin: 10px 0 0;
+    font-size: 16px;
+    color: #e4dccd;
+  }
+  .fphead .orig {
+    font: italic 400 22px/1.2 var(--serif);
+    color: #c9c0b2;
+  }
+  .fphead .dir button {
+    font-size: 16px;
+  }
+  .fpwide .scores {
+    margin: 0;
+    max-width: 560px;
+  }
+  .fpwide .sc {
+    background: rgba(21, 19, 24, 0.8);
+  }
+  .fpmain > :first-child,
+  .fpaside > :first-child {
+    margin-top: 0;
+  }
+  .fpmain .sinopse {
+    margin-top: 28px;
+    max-width: 68ch;
+    font-size: 16px;
+    line-height: 1.6;
+    color: #d6cebf;
+  }
+  .fpmain .sinopse:first-child {
+    margin-top: 0;
+  }
+  .fpwide .mr {
+    padding: 24px 24px 22px;
+  }
+  .fpwide .mr .rvolds {
+    margin: 18px -24px -22px;
+    padding: 2px 24px;
+  }
+  .fpwide .mrnote b {
+    font-size: 72px;
+  }
+  .fpwide .mrtxt span {
+    font-size: 23px;
+    -webkit-line-clamp: 8;
+  }
+  .disse h2 {
+    font-size: 30px;
+  }
+  .dsay {
+    padding: 18px 20px;
+  }
+  .fpaside > * {
+    margin: 16px 0 0;
+  }
+  .fpaside .galera,
+  .fpaside .about {
+    padding: 22px;
+    border-radius: 18px;
+    background: var(--card);
+  }
+  .fpaside .galera h2,
+  .fpaside .about .sec {
+    margin: 0;
+    color: var(--text);
+    font: 400 24px/1.1 var(--serif);
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  .fpaside .gcol .av {
+    box-shadow: 0 0 0 2px var(--card);
+  }
+  .fpaside .gcol {
+    gap: 3px;
+  }
+  .fpaside .gchart {
+    gap: 5px;
+  }
+  .fpaside .ui-card.ecard {
+    margin-top: 16px;
+  }
+  .fpsim {
+    margin-top: 56px;
+  }
+  .fpwide .acts {
+    max-width: 280px;
+    margin: 40px auto 0;
+  }
+  @media (min-width: 1160px) {
+    .fpbody {
+      grid-template-columns: minmax(0, 1fr) 320px;
+    }
+    .fphead {
+      grid-column: 1 / -1;
+    }
+  }
+  @media (max-width: 1159px) {
+    .fpgrid {
+      grid-template-columns: 240px minmax(0, 1fr);
+      gap: 36px;
+    }
+  }
+
+  /* ---------- Dar a nota: o pôster na esquerda, embaixo do projetor. A luz cresce com a nota (--lit, de 0 a 1) */
+  .stage[data-mode="q"] .nwide {
+    max-width: 980px;
+    display: grid;
+    grid-template-columns: minmax(0, 420px) minmax(0, 1fr);
+    column-gap: 84px;
+    align-content: center;
+    animation-name: fade;
+  }
+  .nwide > * {
+    grid-column: 2;
+    justify-self: start;
+  }
+  .nbigp {
+    position: relative;
+    grid-column: 1;
+    grid-row: 1 / span 12;
+    align-self: center;
+    justify-self: end;
+    width: min(100%, calc((100vh - 200px) * 2 / 3));
+    aspect-ratio: 2 / 3;
+    border-radius: 18px;
+    overflow: hidden;
+    background: var(--card);
+    box-shadow: 0 40px 80px rgba(0, 0, 0, 0.6);
+    animation: fp2in 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  .nbigp img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: brightness(calc(0.62 + var(--lit) * 0.42));
+    transition: filter 0.6s;
+  }
+  .nbigp::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(90% 70% at 50% 0%, #ffe7b5, rgba(242, 201, 127, 0));
+    mix-blend-mode: soft-light;
+    opacity: var(--lit);
+    transition: opacity 0.6s;
+  }
+  .nbeam {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: calc(50% - 280px);
+    width: 620px;
+    pointer-events: none;
+    transform: translateX(-50%);
+    clip-path: polygon(47.5% 0, 52.5% 0, 100% 100%, 0 100%);
+    background: linear-gradient(rgba(242, 201, 127, 0.5), rgba(242, 201, 127, 0.04) 90%);
+    opacity: calc(0.12 + var(--lit) * 0.88);
+    transition: opacity 0.6s;
+  }
+  .nwide .nhead {
+    width: 100%;
+  }
+  .nwide .nposter {
+    display: none;
+  }
+  .nwide .ntit b {
+    font-size: clamp(40px, 4.4vw, 60px);
+    line-height: 1;
+    color: var(--screen);
+    text-wrap: balance;
+  }
+  .nwide .ntit small {
+    margin-top: 8px;
+    font-size: 16px;
+  }
+  .nwide .x2 {
+    position: absolute;
+    top: 24px;
+    right: var(--side);
+  }
+  .nwide .nbig {
+    display: flex;
+    align-items: baseline;
+    gap: 18px;
+    min-height: 108px;
+    margin-top: 24px;
+    text-align: left;
+  }
+  .nwide .nnum {
+    font-size: 120px;
+  }
+  .nwide .nnum.none {
+    display: none;
+  }
+  .nwide .nbig:has(.none) {
+    align-items: flex-end;
+  }
+  .nwide .nword {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 600;
+  }
+  .nwide .spick {
+    margin-top: 12px;
+    margin-left: -6px;
+    cursor: pointer;
+  }
+  .nwide .stars {
+    justify-content: flex-start;
+  }
+  .nwide .star,
+  .nwide .star svg {
+    width: 72px;
+    height: 72px;
+  }
+  .nwide .nhint {
+    text-align: left;
+  }
+  .nwide .wday,
+  .nwide .btn {
+    width: 100%;
+    max-width: 400px;
+  }
+  .nwide .ui-chips.nchips {
+    margin-top: 18px;
+    justify-content: flex-start;
+  }
+  .nwide .grow {
+    display: none;
+  }
+  .nwide .nhelp {
+    width: auto;
+    justify-content: flex-start;
+    font-size: 15px;
+  }
+  /* Notebook com pouca altura: tudo um pouco menor, para o Continuar caber sem rolar */
+  @media (max-height: 760px) {
+    .nwide .nbig {
+      min-height: 80px;
+      margin-top: 12px;
+    }
+    .nwide .nnum {
+      font-size: 88px;
+    }
+    .nwide .star,
+    .nwide .star svg {
+      width: 60px;
+      height: 60px;
+    }
+    .nwide .btn {
+      margin-top: 16px;
+    }
+    .nwide .nhelp {
+      margin-top: 4px;
+    }
   }
 
   /* ---------- Créditos, sorteio e Seu ano (já eram assim no computador) */

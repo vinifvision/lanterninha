@@ -18,7 +18,7 @@ const conta = (vistas: string) => ({
 
 const CORALINE = { id: 77, title: 'Coraline', original: 'Coraline', year: '2009', poster: '/coraline.jpg' };
 const DETALHES = {
-  overview: 'Sinopse do filme.', runtime: 100, release: '2009-02-06', genres: ['Animação'], director: 'Henry Selick', backdrop: '/fundo.jpg',
+  overview: 'Sinopse do filme.', runtime: 100, release: '2009-02-06', genres: ['Animação'], director: 'Henry Selick', directors: [{ id: 9, name: 'Henry Selick' }], backdrop: '/fundo.jpg',
   cast: [], trailer: '', providers: { stream: [], rent: [], buy: [] },
 };
 
