@@ -8,7 +8,7 @@ const KEY_ROLES = [
   ['Director of Photography', 'Direção de fotografia'],
   ['Editor', 'Montagem'],
   ['Original Music Composer', 'Trilha sonora'], ['Music', 'Trilha sonora'],
-  ['Production Design', 'Design de produção'],
+  ['Production Designer', 'Design de produção'], ['Production Design', 'Design de produção'],
   ['Costume Design', 'Figurino'],
   ['Producer', 'Produção'],
 ];
@@ -28,7 +28,7 @@ const JOBS = {
   Editor: 'Montagem', Colorist: 'Colorização',
   'Original Music Composer': 'Trilha sonora', Music: 'Música', 'Music Supervisor': 'Supervisão musical',
   'Sound Designer': 'Desenho de som', 'Sound Mixer': 'Mixagem de som', 'Supervising Sound Editor': 'Supervisão de edição de som',
-  'Production Design': 'Design de produção', 'Art Direction': 'Direção de arte', 'Set Decoration': 'Cenografia',
+  'Production Designer': 'Design de produção', 'Production Design': 'Design de produção', 'Art Direction': 'Direção de arte', 'Set Decoration': 'Cenografia',
   'Costume Design': 'Figurino', 'Makeup Artist': 'Maquiagem', 'Hair Designer': 'Cabelo', 'Makeup Department Head': 'Chefe de maquiagem',
   'Visual Effects Supervisor': 'Supervisão de efeitos visuais', 'Stunt Coordinator': 'Coordenação de dublês',
 };
