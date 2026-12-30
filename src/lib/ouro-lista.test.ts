@@ -19,4 +19,12 @@ describe('public/ouro-2026.json', () => {
     expect(list.some((f) => f.film.id === 693134), 'Duna 2 é de 2024').toBe(false);
     expect(list.some((f) => f.film.id === 1368166), 'A Empregada entra').toBe(true);
   });
+  it('terror, animação e roubado do cinema têm os filmes conferidos', () => {
+    const list = JSON.parse(raw!) as OuroFilm[];
+    const nomes = (c: 'terror' | 'animacao' | 'roubado') => list.filter((f) => f.cats?.includes(c));
+    expect([nomes('terror').length, nomes('animacao').length, nomes('roubado').length], 'rode: node scripts/ouro-lista.mjs').toEqual([16, 11, 18]);
+    // Todo roubado diz quanto passou no cinema, sem citar plataforma, e só ele diz
+    for (const f of list) expect(!!f.cinema, f.film.t).toBe(!!f.cats?.includes('roubado'));
+    for (const f of nomes('roubado')) expect(f.cinema).not.toMatch(/netflix|prime|paramount|disney|hbo|apple/i);
+  });
 });

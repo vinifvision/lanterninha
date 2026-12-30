@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import regras from '../../supabase-ouro-regras.sql?raw';
 import sql from '../../supabase-ouro.sql?raw';
+import categorias from '../../supabase-ouro-categorias.sql?raw';
 import { canSend, OURO_CATS, OURO_DATES, OURO_MIN_SEEN, ouroPhase, rowToVote, testPhase, toggleVote, voteToRow, type OuroVote } from './ouro';
 
 const ms = (quando: string) => Date.parse(quando);
@@ -77,7 +78,7 @@ describe('votos', () => {
     expect(rowToVote({ ...linha, info: { t: 'Bacurau', img: 'https://outro.com/x.jpg' } })?.film.img).toBe('');
   });
   it('as categorias são as mesmas aceitas pelo banco', () => {
-    const lista = /category in\s*\(('foto'[^)]*)\)/.exec(sql)![1];
+    const lista = /category in\s*\(('foto'[^)]*)\)/.exec(categorias)![1];
     expect(lista.replace(/'/g, '').split(',')).toEqual([...OURO_CATS]);
   });
 });

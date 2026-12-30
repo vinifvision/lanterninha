@@ -162,6 +162,20 @@ describe('a lista fixa de 2026', () => {
   it('nacional usa a mesma lista, só com os brasileiros', () => {
     expect(nomes(optionsFor('nac', joinList([], [fixo(1), fixo(2, { brazilian: true })], new Set())))).toEqual([2]);
   });
+  it('terror, animação e roubado mostram só os da categoria, e o mesmo filme pode estar em mais de uma', () => {
+    const todos = joinList([], [fixo(1, { cats: ['terror'] }), fixo(2, { cats: ['animacao', 'roubado'], cinema: 'Ficou 15 dias no cinema' }), fixo(3)], new Set());
+    expect(nomes(optionsFor('terror', todos))).toEqual([1]);
+    expect(nomes(optionsFor('animacao', todos))).toEqual([2]);
+    expect(nomes(optionsFor('roubado', todos))).toEqual([2]);
+    expect(nomes(optionsFor('ano', todos))).toEqual([1, 2, 3]);
+    expect(madeBy('roubado', todos[1])).toBe('Ficou 15 dias no cinema');
+    expect(madeBy('ano', todos[1])).toBe('');
+  });
+  it('filme visto fora da lista entra em terror e animação pelo gênero do TMDB, mas nunca em roubado', async () => {
+    m.filmes = { 8: { release: '2026-02-01', genreIds: [27, 16] }, 9: { release: '2026-02-01', genreIds: [18] } };
+    const { films } = await loadOuroFilms([visto(8, '2026', 5), visto(9, '2026', 4)]);
+    expect([nomes(optionsFor('terror', films)), nomes(optionsFor('animacao', films)), optionsFor('roubado', films)]).toEqual([[8], [8], []]);
+  });
   it('sem a lista, quem viu ainda consegue votar no que viu', async () => {
     m.lista = null;
     m.filmes = { 1: { release: '2026-02-01' } };

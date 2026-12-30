@@ -4,8 +4,10 @@ import { OLD_SITE_URL, SITE_URL } from './config';
 import { POSTER_PATH } from './format';
 import type { FilmInfo } from './types';
 
-/** As categorias, na ordem da votação e da cerimônia. Os nomes são os mesmos aceitos pelo banco. */
-export const OURO_CATS = ['foto', 'roteiro', 'trilha', 'design', 'surpresa', 'decepcao', 'atriz', 'ator', 'dir', 'nac', 'ano'] as const;
+/** As categorias, na ordem da votação e da cerimônia. Os nomes são os mesmos aceitos pelo banco (supabase-ouro-categorias.sql). */
+export const OURO_CATS = [
+  'foto', 'roteiro', 'trilha', 'design', 'surpresa', 'decepcao', 'terror', 'atriz', 'ator', 'animacao', 'dir', 'roubado', 'nac', 'ano',
+] as const;
 export type OuroCat = (typeof OURO_CATS)[number];
 /** Categorias em que se vota numa pessoa (e no filme dela). */
 export const isPersonCat = (c: OuroCat) => c === 'atriz' || c === 'ator' || c === 'dir';
@@ -25,9 +27,12 @@ export const OURO_INFO: Record<OuroCat, { name: string; hint: string }> = {
   design: { name: 'Melhor design de produção', hint: 'Os cenários e os objetos de cena' },
   surpresa: { name: 'Maior surpresa', hint: 'Você não esperava nada e adorou' },
   decepcao: { name: 'Maior decepção', hint: 'Só você vê essa resposta' },
+  terror: { name: 'Melhor terror', hint: 'O que te fez dormir de luz acesa' },
   atriz: { name: 'Melhor atriz', hint: '' },
   ator: { name: 'Melhor ator', hint: '' },
+  animacao: { name: 'Melhor animação', hint: 'A que mais te encantou' },
   dir: { name: 'Melhor direção', hint: '' },
+  roubado: { name: 'Roubado do cinema', hint: 'O streaming levou. Qual fez mais falta na tela grande?' },
   nac: { name: 'Melhor filme nacional', hint: '' },
   ano: { name: 'Filme do ano', hint: 'De tudo que você viu, qual foi o melhor?' },
 };

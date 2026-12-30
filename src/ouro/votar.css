@@ -342,8 +342,10 @@
   font-size: 34px;
 }
 .vtvote header p {
-  height: 20px;
-  margin-top: 4px;
+  height: 20px; /* frase comprida desce para a segunda linha sem empurrar o palco */
+  max-width: 260px;
+  margin: 4px auto 0;
+  text-wrap: balance;
   font-size: 14px;
   color: #d3cabb;
 }

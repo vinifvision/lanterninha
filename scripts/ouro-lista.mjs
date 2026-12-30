@@ -19,7 +19,7 @@ const FILMES = {
   // Animação e família
   1084244: 'Toy Story 5', 1226863: 'Super Mario Galaxy: O Filme', 1315772: 'Minions & Monstros', 1327819: 'Cara de Um, Focinho de Outro',
   1297842: 'Um Cabra Bom de Bola', 1007757: 'Como Mágica', 980431: 'Avatar Aang: O Último Mestre do Ar', 1204680: 'Coyote vs. Acme',
-  1108427: 'Moana', 1301421: 'As Ovelhas Detetives',
+  1108427: 'Moana', 1301421: 'As Ovelhas Detetives', 940009: 'Ray Gunn', 791523: 'O Bosque Selvagem', 1465063: 'A Ilha Esquecida',
   // Terror e suspense
   1339713: 'Obsessão', 1083381: 'Backrooms: Um Não-Lugar', 1368166: 'A Empregada', 1198994: 'Socorro!', 1304313: 'Maldição da Múmia',
   1272837: 'Extermínio: O Templo dos Ossos', 1159559: 'Pânico 7', 1212763: 'A Morte do Demônio: Em Chamas', 1266127: 'Casamento Sangrento: A Viúva',
@@ -35,11 +35,40 @@ const FILMES = {
   1306368: 'Dinheiro Suspeito', 1171145: 'Caminhos do Crime', 1318447: 'O Jogo do Predador', 1290821: 'Missão Refúgio', 1236153: 'Justiça Artificial',
   840464: 'Destruição Final 2', 1168190: 'Dupla Perigosa', 875828: 'Peaky Blinders: O Homem Imortal', 1119449: 'Boa Sorte, Divirta-se, Não Morra',
   1284465: 'A Morte de Robin Hood', 1202033: 'Enola Holmes 3', 1330021: 'Criaturas Extraordinariamente Brilhantes', 1302904: 'Da Magia à Sedução: Feitiço de Amor',
+  860508: 'O Homem que Sussurra', 1034716: 'De Férias com Você', 1032863: 'A Hipótese do Amor',
   // Nacionais
   1487861: 'Elize: Sombras de uma Mulher', 1263532: 'Corrida dos Bichos', 1418582: 'Quinze Dias', 1426964: 'Salve Geral: Irmandade',
   1257147: 'Minha Melhor Amiga', 1362786: 'Velhos Bandidos', 1487864: 'Nando Entre Dois Mundos: Um Filme Sintonia', 1315843: 'Um Pai em Apuros',
   1393615: 'Feito Pipa', 1307474: 'Vicentina Pede Desculpas', 1272129: 'O Rei da Internet', 1523898: 'Se Eu Fosse Você 3',
   1432241: 'Cinco Tipos de Medo', 1403903: 'Ato Noturno', 1369243: '(Des)controle',
+};
+// As três categorias de lista própria, conferidas pelo Vinícius em 30/12/2026
+/** Terror: o gênero do TMDB, menos A Morte de Robin Hood, Godzilla Minus Zero e A Noiva! */
+const TERROR = [1339713, 1083381, 1423191, 1304313, 1198994, 1212763, 1272837, 1266127, 1159559, 1400940, 1291595, 1430077, 1368314, 1408208, 1315303, 680493];
+/** Animação: o gênero do TMDB */
+const ANIMACAO = [1084244, 1226863, 1315772, 1327819, 1297842, 1007757, 980431, 1204680, 940009, 791523, 1465063];
+/** Roubado do cinema: foi direto para o streaming ou ficou menos de 30 dias só no cinema. O TMDB não informa: cada um foi conferido na imprensa.
+ *  O texto aparece embaixo do filme. Nunca com nome de plataforma. */
+const NUNCA = 'Nunca passou no cinema';
+const ROUBADO = {
+  940009: 'Ficou 15 dias no cinema', // 3/12 a 18/12/2026, AdoroCinema
+  1457866: 'Só passou em 2 salas no Brasil', // Campinas e Curitiba, por duas semanas, AdoroCinema e Game Over Drive
+  980431: NUNCA, // Avatar Aang, 25/07
+  875828: NUNCA, // Peaky Blinders, 20/03
+  860508: NUNCA, // O Homem que Sussurra, 28/08
+  1306368: NUNCA, // Dinheiro Suspeito, 16/01
+  1034716: NUNCA, // De Férias com Você, 09/01
+  1168190: NUNCA, // Dupla Perigosa, 28/01
+  1426964: NUNCA, // Salve Geral: Irmandade, 11/02
+  1265609: NUNCA, // Máquina de Guerra, 06/03
+  1318447: NUNCA, // O Jogo do Predador, 24/04
+  1007757: NUNCA, // Como Mágica, 01/05
+  1330021: NUNCA, // Criaturas Extraordinariamente Brilhantes, 08/05
+  1202033: NUNCA, // Enola Holmes 3, 01/07
+  1487861: NUNCA, // Elize, 22/07
+  1263532: NUNCA, // Corrida dos Bichos, 07/08
+  1487864: NUNCA, // Nando Entre Dois Mundos, 12/08
+  1032863: NUNCA, // A Hipótese do Amor, 23/09
 };
 /** A data do TMDB está errada para estes: conferido à mão. */
 const DATA_CERTA = {
@@ -102,7 +131,8 @@ async function montar(f) {
   return {
     film: { id: f.id, t: f.title, y: (m.release || estreia).slice(0, 4), img: f.poster },
     brazilian: m.brazilian,
-    genres: m.genreIds,
+    cats: [...(TERROR.includes(f.id) ? ['terror'] : []), ...(ANIMACAO.includes(f.id) ? ['animacao'] : []), ...(ROUBADO[f.id] ? ['roubado'] : [])],
+    ...(ROUBADO[f.id] ? { cinema: ROUBADO[f.id] } : {}),
     cast: cast.slice(0, MAX_CAST).map(({ id, name, photo, gender }) => nome({ id, name, photo, gender })),
     heads: Object.fromEntries(Object.entries(c.heads).map(([area, pessoas]) => [area, pessoas.map(nome)])),
   };
@@ -116,6 +146,10 @@ writeFileSync(OUT, '[\n' + lista.map((f) => JSON.stringify(f)).join(',\n') + '\n
 console.log(`\n${lista.length} filmes gravados (${lista.filter((f) => f.brazilian).length} brasileiros).`);
 if (fora.length) console.log('\nFicaram de fora, não estrearam em 2026:\n  ' + fora.join('\n  '));
 if (falta.size) console.log('\nNão achei na lista do TMDB:\n  ' + [...falta].map((id) => `${FILMES[id]} (${id})`).join('\n  '));
+const quantos = (cat) => lista.filter((f) => f.cats.includes(cat)).length;
+console.log(`Terror: ${quantos('terror')}. Animação: ${quantos('animacao')}. Roubado do cinema: ${quantos('roubado')}.`);
+const perdidos = [...TERROR, ...ANIMACAO, ...Object.keys(ROUBADO).map(Number)].filter((id) => !FILMES[id]);
+if (perdidos.length) console.log('\nEstão numa categoria, mas não na lista de filmes: ' + perdidos.join(', '));
 const semAtuacao = lista.filter((f) => !f.cast.length).map((f) => f.film.t);
 if (semAtuacao.length) console.log('\nSem elenco (não aparecem em atriz e ator):\n  ' + semAtuacao.join('\n  '));
 const estranho = lista.flatMap((f) => [...f.cast, ...Object.values(f.heads).flat()]).filter((p) => /[^\u0000-\u024f\u1e00-\u1eff\u2010-\u203a\u02bb\u02bc]/.test(p.name));

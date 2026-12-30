@@ -14,7 +14,7 @@ const OLDEST = 2024;
 const LEADS = 4;
 /** Quem aparece como a própria pessoa (documentário, participação especial) não está atuando. */
 const SELF = /\b(self|himself|herself|themselves)\b|\bel[ea] mesm[oa]\b/i;
-const DOCUMENTARY = 99; // gênero no TMDB
+const DOCUMENTARY = 99, ANIMATION = 16, HORROR = 27; // gêneros no TMDB
 /** Quantas pessoas do resto do elenco aparecem antes de digitar na busca. */
 const MAX_MORE = 60;
 /** Quantos resultados da busca são conferidos no TMDB. */
@@ -22,6 +22,10 @@ const MAX_FILMS = 8, MAX_PEOPLE = 4;
 
 type VoteFilm = OuroVote['film'];
 type VotePerson = NonNullable<OuroVote['person']>;
+
+/** Categorias em que nem todo filme concorre. */
+type OwnList = 'terror' | 'animacao' | 'roubado';
+const hasOwnList = (c: OuroCat): c is OwnList => c === 'terror' || c === 'animacao' || c === 'roubado';
 
 /** Um filme que pode receber voto. */
 export interface OuroFilm {
@@ -32,6 +36,10 @@ export interface OuroFilm {
   /** Quem atua. Vazio em documentário */
   cast: Pick<Credits['cast'][number], 'id' | 'name' | 'photo' | 'gender'>[];
   heads: Credits['heads'];
+  /** Categorias de lista própria em que o filme concorre. Na lista fixa, conferidas à mão */
+  cats?: OwnList[];
+  /** Só em "Roubado do cinema": quanto ele passou no cinema (ex.: "Nunca passou no cinema"). O TMDB não informa: vem da lista fixa */
+  cinema?: string;
   /** Está na parte da lista fixa, depois dos que a pessoa já tinha visto */
   listed?: true;
 }
@@ -73,7 +81,9 @@ async function check(film: VoteFilm, s?: number): Promise<OuroFilm | null> {
   const c = await movieCredits(film.id).catch(() => null);
   return { film, ...(s ? { s } : {}), brazilian: d.brazilian,
     cast: d.genreIds?.includes(DOCUMENTARY) ? [] : (c?.cast ?? []).filter((p) => !SELF.test(p.character)),
-    heads: c?.heads ?? NO_HEADS };
+    heads: c?.heads ?? NO_HEADS,
+    // Filme fora da lista fixa: vale o gênero do TMDB. "Roubado do cinema" só tem os da lista, porque ninguém informa a janela de cinema
+    cats: [...(d.genreIds?.includes(HORROR) ? ['terror' as const] : []), ...(d.genreIds?.includes(ANIMATION) ? ['animacao' as const] : [])] };
 }
 
 /** Os seus filmes que valem e a lista fixa. `missing`: quantos seus não deu para conferir agora (sem internet, por exemplo).
@@ -122,7 +132,7 @@ export function moreFor(cat: OuroCat, films: OuroFilm[]): OuroOption[] {
 /** O que aparece para votar numa categoria. Em atriz e ator, só os protagonistas. */
 export function optionsFor(cat: OuroCat, films: OuroFilm[]): OuroOption[] {
   if (isPersonCat(cat)) return onePerPerson(films.flatMap((f) => peopleOf(f, cat, true).map((person): OuroOption => ({ film: f.film, person, s: f.s }))));
-  const list = cat === 'nac' ? films.filter((f) => f.brazilian) : films;
+  const list = cat === 'nac' ? films.filter((f) => f.brazilian) : hasOwnList(cat) ? films.filter((f) => f.cats?.includes(cat)) : films;
   // Decepção começa pela sua menor nota; a lista fixa continua no fim
   const order = cat === 'decepcao' ? [...list.filter((f) => !f.listed).reverse(), ...list.filter((f) => f.listed)] : list;
   return order.map((f) => ({ film: f.film, s: f.s }));
@@ -131,8 +141,9 @@ export function optionsFor(cat: OuroCat, films: OuroFilm[]): OuroOption[] {
 const AREA: Partial<Record<OuroCat, [HeadArea, string]>> = {
   foto: ['foto', 'Fotografia de '], roteiro: ['roteiro', 'Roteiro de '], trilha: ['trilha', 'Música de '], design: ['design', 'Design de '],
 };
-/** "Fotografia de Fulana e Beltrano". Vazio nas outras categorias ou se o TMDB não souber. */
+/** O que vai embaixo do filme escolhido: "Fotografia de Fulana e Beltrano" ou, em "Roubado do cinema", quanto ele passou no cinema. Vazio nas outras categorias ou se o TMDB não souber. */
 export function madeBy(cat: OuroCat, f: OuroFilm): string {
+  if (cat === 'roubado') return f.cinema ?? '';
   const area = AREA[cat];
   const names = area ? f.heads[area[0]].map((p) => p.name) : [];
   if (!area || !names.length) return '';

@@ -63,7 +63,7 @@ export function Voting({ v }: { v: Votar }) {
   useEffect(() => { grid.current?.scrollTo?.({ top: 0 }); }, [v.cat]);
   const empty = !v.loading && !v.choices.length;
   const invite = empty
-    ? v.cat === 'nac' ? 'Você ainda não marcou um filme brasileiro de 2026' : 'Você ainda não marcou um filme de 2026'
+    ? { nac: 'Você ainda não marcou um filme brasileiro de 2026', terror: 'Você ainda não marcou um terror de 2026', animacao: 'Você ainda não marcou uma animação de 2026', roubado: 'A lista não carregou' }[v.cat as string] ?? 'Você ainda não marcou um filme de 2026'
     : v.person ? <><span className="cel">Escolha alguém aqui embaixo</span><span className="pc">Escolha alguém aqui ao lado</span></>
       : <><span className="cel">Escolha um filme aqui embaixo</span><span className="pc">Escolha um filme aqui ao lado</span></>;
   const last = v.step === OURO_CATS.length;
@@ -103,9 +103,10 @@ export function Voting({ v }: { v: Votar }) {
               ) : <><span className="vtf"><Poster img={o.film.img} title={o.film.t} /></span><b>{o.s ? <><i>★</i> {fmt(o.s)}</> : seen ? 'Já vi' : null}</b></>}
             </button>
           ))}
-          <button className="vtother" onClick={v.search.start} aria-label={v.person ? 'Procurar outra pessoa' : 'Procurar outro filme que você viu'}>
+          {/* "Roubado do cinema" só tem os filmes da lista: não há como conferir a janela de cinema de outro */}
+          {v.cat !== 'roubado' && <button className="vtother" onClick={v.search.start} aria-label={v.person ? 'Procurar outra pessoa' : 'Procurar outro filme que você viu'}>
             {v.person ? <><span><FindIcon /></span>Outra pessoa</> : <span><FindIcon />Vi outro</span>}
-          </button>
+          </button>}
           {v.noList && <p className="vtmiss">Não consegui carregar a lista de filmes de 2026. <button onClick={v.reload}>Tentar de novo</button></p>}
           {v.missing > 0 && <p className="vtmiss">Não consegui conferir {v.missing === 1 ? '1 filme' : `${v.missing} filmes`}. <button onClick={v.reload}>Tentar de novo</button></p>}
         </div>
@@ -127,7 +128,7 @@ export function SearchView({ v }: { v: Votar }) {
         </div>
         <p role="status">
           {s.failed ? 'Não consegui buscar agora. Confira a internet e tente de novo.'
-            : s.none ? 'Não achei nenhum lançamento de 2026 com esse nome.'
+            : s.none ? `Não achei ${v.cat === 'terror' ? 'nenhum terror' : v.cat === 'animacao' ? 'nenhuma animação' : v.cat === 'nac' ? 'nenhum filme brasileiro' : 'nenhum lançamento'} de 2026 com esse nome.`
               : s.busy ? 'Procurando…'
                 : s.idle && s.results.length ? 'O resto do elenco dos filmes que você viu. Ou procure pelo nome.'
                   : s.results.length ? '' : 'Valem os filmes que estrearam no Brasil em 2026.'}
