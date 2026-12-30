@@ -217,6 +217,84 @@ test('sem conta, a abertura leva para criar conta ou para entrar', async ({ app,
   await expect(page.locator('#suform')).toBeVisible();
 });
 
+test('o voto entra no envelope antes da próxima categoria, e nada se perde no caminho', async ({ app, page }) => {
+  await tmdb(page);
+  await app.abrir(VISTOS);
+  await app.aba('home');
+  await entrar(page);
+  await tela(page).getByRole('button', { name: /^Maré Baixa/ }).click();
+  await expect(tela(page).locator('.vtfly')).toHaveAttribute('data-fly', 'true');
+  await proxima(page);
+  await expect(tela(page).locator('.vtslip')).toContainText('Melhor fotografia');
+  await page.goBack(); // voltar no meio da cena não atrapalha
+  await expect(tela(page).getByRole('heading', { name: 'Melhor roteiro' })).toBeVisible();
+  await expect(tela(page).locator('.vtslip')).toHaveCount(0);
+  await expect(tela(page).locator('.vtpaper')).toHaveCount(1);
+
+  // Maior decepção é só da pessoa: não vira ingresso nem entra no envelope
+  for (let i = 0; i < 4; i++) await pular(page);
+  await expect(tela(page).getByRole('heading', { name: 'Maior decepção' })).toBeVisible();
+  await tela(page).getByRole('button', { name: /^Linha 9/ }).click();
+  await proxima(page);
+  await expect(tela(page).getByRole('heading', { name: 'Melhor terror' })).toBeVisible();
+  await expect(tela(page).locator('.vtpaper')).toHaveCount(1);
+});
+
+test('o som liga e desliga, e o aparelho lembra', async ({ app, page }) => {
+  const sons: string[] = [];
+  page.on('request', (r) => { if (r.url().endsWith('.mp3')) sons.push(r.url()); });
+  await tmdb(page);
+  await app.abrir(VISTOS);
+  await app.aba('home');
+  expect(sons).toHaveLength(0); // só baixa quem abre a votação
+  await entrar(page);
+  await expect.poll(() => sons.length).toBeGreaterThan(20);
+  await tela(page).getByRole('button', { name: 'Desligar o som' }).click();
+  await expect(tela(page).getByRole('button', { name: 'Ligar o som' })).toBeVisible();
+
+  await page.reload();
+  await app.aba('home');
+  sons.length = 0;
+  await entrar(page);
+  await expect(tela(page).getByRole('button', { name: 'Ligar o som' })).toBeVisible();
+  expect(sons).toHaveLength(0);
+});
+
+test('quem já votou ouve a música assim que abre os votos', async ({ app, page }) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as { camadas: number }, start = AudioBufferSourceNode.prototype.start;
+    w.camadas = 0;
+    AudioBufferSourceNode.prototype.start = function (...a) { if (this.loop) w.camadas++; return start.apply(this, a); };
+  });
+  const camadas = () => page.evaluate(() => (window as unknown as { camadas: number }).camadas);
+  await tmdb(page);
+  await app.abrir(VISTOS);
+  await app.aba('home');
+  await entrar(page);
+  await tela(page).getByRole('button', { name: /^Maré Baixa/ }).click();
+  await proxima(page);
+  for (let i = 0; i < 13; i++) await pular(page);
+  await tela(page).getByRole('button', { name: 'Enviar meus votos' }).click();
+  await tela(page).getByRole('button', { name: 'Voltar ao início' }).click();
+  await page.reload();
+  await app.aba('home');
+  expect(await camadas()).toBe(0);
+  await page.getByRole('button', { name: 'Ver ou mudar meus votos' }).click();
+  await expect.poll(camadas).toBe(3);
+});
+
+test('com "reduzir movimento", vota sem nenhuma cena', async ({ app, page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await tmdb(page);
+  await app.abrir(VISTOS);
+  await app.aba('home');
+  await entrar(page);
+  await tela(page).getByRole('button', { name: /^Maré Baixa/ }).click();
+  await proxima(page);
+  expect(await tela(page).locator('.vtslip').count()).toBe(0);
+  await expect(tela(page).getByRole('heading', { name: 'Melhor roteiro' })).toBeVisible({ timeout: 500 });
+});
+
 test('se a parte da votação não baixar, avisa e deixa voltar', async ({ app, page }) => {
   await page.route('**/assets/Votar-*.js', (r) => r.abort());
   await app.abrir(VISTOS);
@@ -287,6 +365,26 @@ test.describe('no computador', () => {
     await page.keyboard.press('Enter');
     await expect(tela(page).getByRole('heading', { name: /você votou/ })).toBeVisible();
     expect((await guardados(page)).map((v) => [v.category, v.film_id])).toEqual([['foto', 1]]);
+  });
+
+  test('as janelas ficam por cima do pôster escolhido', async ({ app, page }) => {
+    await tmdb(page);
+    await app.abrir(VISTOS);
+    await app.aba('home');
+    await entrar(page);
+    await tela(page).getByRole('button', { name: /^Maré Baixa/ }).click();
+    // O que está na frente no pedaço em que a janela cobre o pôster ou o nome (o inert esconderia o de trás da conta)
+    const naFrente = (janela: string) => page.evaluate((j) => {
+      document.querySelector('.vtcol')!.removeAttribute('inert');
+      const a = document.querySelector(j)!.getBoundingClientRect(), b = document.querySelector('.vtposter')!.getBoundingClientRect();
+      const x = (Math.max(a.left, b.left) + Math.min(a.right, b.right)) / 2, y = (Math.max(a.top, b.top) + Math.min(a.bottom, b.bottom)) / 2;
+      return !!document.elementFromPoint(x, y)?.closest(j);
+    }, janela);
+    await tela(page).getByRole('button', { name: /^Farol Aceso/ }).click();
+    expect(await naFrente('.vtask > div')).toBe(true);
+    await page.keyboard.press('Escape');
+    await tela(page).getByRole('button', { name: 'Procurar outro filme que você viu' }).click();
+    expect(await naFrente('.vtsbox')).toBe(true);
   });
 
   test('mudar o tamanho da janela troca o desenho sem perder o voto nem a categoria', async ({ app, page }) => {

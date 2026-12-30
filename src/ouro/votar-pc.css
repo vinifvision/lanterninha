@@ -71,9 +71,22 @@
 
   /* ---------- Abertura */
   .vtenv {
+    --lift: -250px;
     left: 570px;
     top: var(--dy);
+    transform: translateY(calc(1000px + var(--dy))) scale(1.12);
+  }
+  .vtenv[data-side] {
+    transform: translate(-290px, calc(1000px + var(--dy))) scale(1.12); /* na votação, desce embaixo da luz, à esquerda */
+  }
+  .vtenv[data-place="intro"] {
     transform: translateY(236px) scale(0.96);
+  }
+  .vtenv[data-place="up"] {
+    transform: translate(-290px, 508px) scale(1.12);
+  }
+  .vtenv[data-scene="g3"] {
+    transform: translate(-290px, 532px) scale(1.12);
   }
   .vtintro,
   .vtintro:has(.vtalt, .tall) {
@@ -106,9 +119,10 @@
   }
   .vtsteps {
     gap: 6px;
-    margin: 0 360px 0 200px;
+    margin: 0 302px 0 200px;
   }
-  .vtvote > .vtfade {
+  .vtmain {
+    --fall: 620px;
     position: absolute;
     left: 0;
     top: var(--dy);
@@ -143,7 +157,8 @@
     height: 600px;
   }
   .vtempty,
-  .vtposter {
+  .vtposter,
+  .vtwave {
     left: 308px;
     top: 34px;
     width: 244px;
@@ -153,7 +168,8 @@
     padding: 0 36px;
     font-size: 18px;
   }
-  .vtface {
+  .vtface,
+  .vtwave.round {
     left: 258px;
     top: 36px;
     width: 320px;

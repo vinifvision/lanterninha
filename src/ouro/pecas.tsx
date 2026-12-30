@@ -1,6 +1,10 @@
-// Peças da votação: ícones, foto da pessoa e o envelope aberto. Medidas e desenhos do Main.dc.html.
-import { useId, useState } from 'react';
+// Peças da votação: ícones, foto da pessoa, o pôster que voa e o envelope. Medidas e desenhos do Main.dc.html.
+import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { posterUrl } from '../lib/api';
+import { usePlayerOn } from '../lib/player';
+import { OURO_INFO } from '../lib/ouro';
+import { som } from './som';
+import type { From, Votacao } from './useCenas';
 
 const LINE = { fill: 'none', stroke: 'currentColor', strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true } as const;
 export const BackIcon = () => <svg width="20" height="20" viewBox="0 0 24 24" strokeWidth="2.2" {...LINE}><path d="M15 5l-7 7 7 7" /></svg>;
@@ -22,11 +26,50 @@ export function Faces({ who, big }: { who: { name: string; photo: string; photo2
   return <span className="vtduo"><Face name={first} photo={who.photo} big={big} /><Face name={second} photo={who.photo2} big={big} /></span>;
 }
 
-/** O envelope aberto, esperando os votos. (O fechado, do Início, é o components/Envelope.) */
-export function OpenEnvelope() {
-  const id = useId().replace(/:/g, '');
+/** Liga e desliga o som. O aparelho lembra da escolha. */
+export function SoundButton() {
+  const on = usePlayerOn(som);
   return (
-    <div className="vtenv" aria-hidden="true"><div>
+    <button className="vtsound" aria-label={on ? 'Desligar o som' : 'Ligar o som'} onClick={() => som.toggle()}>
+      <svg width="19" height="19" viewBox="0 0 24 24" strokeWidth="2" {...LINE}>
+        <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5Z" />
+        <path d={on ? 'M15.5 9a4.2 4.2 0 0 1 0 6 M18 6.5a7.8 7.8 0 0 1 0 11' : 'M16 9.5l5 5 M21 9.5l-5 5'} />
+      </svg>
+    </button>
+  );
+}
+
+/** Foto grande por cima da pequena. A pequena já está na tela, na lista: assim nada voa vazio enquanto a grande baixa. */
+export const Photo = ({ small, big }: { small: ReactNode; big: ReactNode }) => <span className="vtphoto"><span aria-hidden="true">{small}</span><span>{big}</span></span>;
+
+/** O escolhido voa da lista até a luz, e uma onda dourada sai dele quando chega. Sem `n`, já nasce no lugar. */
+export function Flight({ n, from, children }: { n: number; from: From | null; children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = box.current, target = el?.querySelector<HTMLElement>('.vtposter, .vtface'), stage = el?.parentElement;
+    if (!n || !el || !target || !stage) return;
+    const r = stage.getBoundingClientRect(), k = r.width / stage.offsetWidth;
+    if (!from || !k) return;
+    // Onde a foto está em relação ao meio do palco, que é o ponto em volta do qual o conjunto encolhe
+    const px = target.offsetLeft + target.offsetWidth / 2 - stage.offsetWidth / 2, py = target.offsetTop + target.offsetHeight / 2 - stage.offsetHeight / 2;
+    const s = from.w / k / target.offsetWidth;
+    el.style.setProperty('--x', `${(from.x - r.left - r.width / 2) / k - s * px}px`);
+    el.style.setProperty('--y', `${(from.y - r.top - r.height / 2) / k - s * py}px`);
+    el.style.setProperty('--s', String(s));
+  }, [n, from]);
+  return <div className="vtfly" ref={box} data-fly={n > 0 || undefined}>{children}</div>;
+}
+
+const TILT = [-2.2, 1.6, -0.8, 2.4, -1.6, 0.6];
+
+/** O envelope aberto da votação: espera na abertura, sobe para receber cada voto e desce com ele. (O fechado, do Início, é o components/Envelope.) */
+export function VoteEnvelope({ v, intro }: { v: Votacao; intro: boolean }) {
+  const id = useId().replace(/:/g, '');
+  const s = v.scene;
+  const place = intro && s !== 'i1' ? 'intro' : s === 'g1' || s === 'g2' || s === 'g3' ? 'up' : 'down';
+  const name = v.vote ? v.vote.person?.name ?? v.vote.film.t : '';
+  return (
+    <div className="vtenv" data-place={place} data-scene={s ?? undefined} data-side={v.voting || undefined} aria-hidden="true"><div>
       <svg viewBox="0 0 300 204" width="300" height="204"><rect width="300" height="204" rx="16" fill="#4a0a10" /></svg>
       <div className="vtaba">
         <svg viewBox="0 0 300 140" width="300" height="140">
@@ -35,6 +78,13 @@ export function OpenEnvelope() {
           <path d="M14 9 L141 108 Q150 115 159 108 L286 9Z" fill="#f2c97f" />
         </svg>
       </div>
+      {Array.from({ length: v.papers }, (_, i) => <i key={i} className="vtpaper" style={{ top: 16 - 7 * (v.papers - i), transform: `rotate(${TILT[i]}deg)` }} />)}
+      {(s === 'g0' || s === 'g1' || s === 'g2') && (
+        <div className="vtslip"><div>
+          <small>{OURO_INFO[v.cat].name}</small>
+          <b data-size={name.length > 40 ? 'xs' : name.length > 26 ? 's' : undefined}>{name}</b>
+        </div></div>
+      )}
       <svg className="vtfrente" viewBox="0 0 300 204" width="300" height="204">
         <defs>
           <linearGradient id={`${id}f`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#b8272f" /><stop offset="1" stopColor="#8a1820" /></linearGradient>

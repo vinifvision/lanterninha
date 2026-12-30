@@ -1,7 +1,7 @@
 // A lógica da votação do Lanterninha de Ouro: em que tela a pessoa está, o que escolheu, a busca e o envio.
 // É uma só para celular e computador: as telas (cenas.tsx) só mostram o que vem daqui.
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { cloud, useCloud } from '../lib/cloud';
 import { films, useFilms } from '../lib/films';
 import { keys } from '../lib/keys';
@@ -11,7 +11,7 @@ import { ouroDraft } from '../lib/ouro-rascunho';
 import { queryClient } from '../lib/query';
 import { nav } from '../nav';
 
-/** 0 é a abertura, 1 a 11 as categorias, depois "Seus votos" e "Pronto, você votou!". */
+/** 0 é a abertura, 1 a 14 as categorias, depois "Seus votos" e "Pronto, você votou!". */
 export const LIST = OURO_CATS.length + 1, END = LIST + 1;
 
 /** Uma opção pronta para mostrar. */
@@ -20,7 +20,8 @@ export interface Choice { key: string; option: OuroOption; on: boolean; seen: bo
 const optionKey = (o: OuroOption) => `${o.person?.id ?? ''}|${o.film.id}`;
 const sameSet = (a: OuroVote[], b: OuroVote[]) => a.length === b.length && a.every((v) => b.some((x) => sameVote(v, x)));
 
-export function useVotar(start?: 'lista') {
+/** `busy`: tem uma cena no meio (useCenas.ts). O voltar do celular espera ela acabar. */
+export function useVotar(start?: 'lista', busy?: RefObject<boolean>) {
   const edition = useRef(ouroEdition()).current;
   const account = useCloud();
   const uid = account.user?.id ?? '';
@@ -83,7 +84,7 @@ export function useVotar(start?: 'lista') {
 
   /** Volta um passo. Devolve false quando não há mais para onde: aí a votação fecha. */
   const back = (): boolean => {
-    if (sending) return true;
+    if (sending || busy?.current) return true;
     if (ask) setAsk(null);
     else if (text !== null) closeSearch();
     else if (editing) go(LIST);
@@ -133,7 +134,7 @@ export function useVotar(start?: 'lista') {
     canSave, enter,
     madeBy: voteFilm ? madeBy(cat, voteFilm) : '',
     loading: mine.isPending, missing: mine.data?.missing ?? 0, noList: !!mine.data && !mine.data.list.length, reload: () => void mine.refetch(),
-    pick: choose,
+    pick: choose, chosen, isSeen,
     ask: ask && {
       film: ask.film,
       /** "Já vi": o filme entra nos vistos e recebe o voto. Sem data: marcar vários aqui não pode virar "viu tudo hoje" no diário */
