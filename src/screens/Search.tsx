@@ -7,6 +7,7 @@ import { FilmRow } from '../components/ui/FilmRow';
 import { PosterCell, PosterGrid } from '../components/ui/PosterGrid';
 import { useAsync } from '../components/hooks';
 import { moodPage, movieCredits, posterUrl, searchNames, searchPage, type Mood, type NameHit, type PersonKind } from '../lib/api';
+import { PosterActions } from '../components/PosterActions';
 import { MineBadge } from '../components/MineBadge';
 import { ListEnd, usePages } from '../components/Paged';
 import { fkey, isRated, useFilms } from '../lib/films';
@@ -248,10 +249,12 @@ export function Search() {
               ) : !paneFilms ? <p className="rh2note">Carregando…</p> : paneFilms.length === 0 ? <p className="rh2note">Nada por aqui agora.</p> : (
                 <PosterGrid>
                   {paneFilms.map((f, i) => (
-                    <PosterCell
-                      key={fkey(f)} img={f.img} title={f.t} index={i} onClick={() => open(f)}
-                      badge={<MineBadge film={mine.get(fkey(f))} />}
-                    />
+                    <PosterActions key={fkey(f)} film={f}>
+                      <PosterCell
+                        img={f.img} title={f.t} index={i} onClick={() => open(f)}
+                        badge={<MineBadge film={mine.get(fkey(f))} />}
+                      />
+                    </PosterActions>
                   ))}
                 </PosterGrid>
               )}

@@ -271,9 +271,27 @@
   }
 
   /* ---------- Grades e fileiras */
+  /* Grade de pôsteres (components/ui/PosterGrid.tsx), a de todas as listas: cabem quantos couberem, com pelo menos 150 px */
+  .ui-pgrid,
+  .ui-pgrid.c4 {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 24px 16px;
+  }
+  .ui-poster {
+    border-radius: 12px;
+  }
+  .ui-poster.sm {
+    border-radius: 6px;
+  }
+  .ui-pcell {
+    width: 100%;
+  }
   .grid {
     grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
     gap: 22px 16px;
+  }
+  .v2h h2 {
+    font-size: 30px;
   }
   /* Estante (components/Shelf.tsx): uma linha só, com setas. --n é quantos pôsteres cabem, conforme o espaço da fileira */
   .shelf {
@@ -286,7 +304,6 @@
   }
   .shelf .v2h h2 {
     margin-right: auto;
-    font-size: 30px;
   }
   .hrow {
     --n: 8;
@@ -296,9 +313,13 @@
     border-radius: 12px;
     scroll-snap-type: x mandatory;
   }
-  .hrow > .hp {
+  .hrow > * {
     width: calc((100cqw - (var(--n) - 1) * 16px) / var(--n));
     scroll-snap-align: start;
+  }
+  .pa > .hp {
+    display: block;
+    width: 100%;
   }
   .hp .ph {
     width: 100%;
@@ -315,10 +336,18 @@
       --n: 5;
     }
   }
-  .hp .ph img {
+  @container (max-width: 640px) {
+    .hrow {
+      --n: 4;
+    }
+  }
+  .hp .ph img,
+  .ui-pcell .ui-poster img {
     transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.3, 1);
   }
-  .hp:hover .ph img {
+  .hp:hover .ph img,
+  .ui-pcell:hover .ui-poster img,
+  .pa:hover :is(.ph, .ui-poster) img {
     transform: scale(1.045);
   }
   .arrows {
@@ -411,6 +440,414 @@
   }
   .seentw {
     bottom: 32px;
+  }
+
+  /* ---------- Botões no pôster (components/PosterActions.tsx) */
+  .pa {
+    position: relative;
+    min-width: 0;
+  }
+  .pabar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    aspect-ratio: 2 / 3;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 6px;
+    padding: 0 6px 10px;
+    border-radius: 12px;
+    background: linear-gradient(0deg, rgba(11, 10, 13, 0.92), rgba(11, 10, 13, 0) 46%);
+    color: var(--text);
+    font: 500 13px var(--sans);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .pabar > * {
+    transform: translateY(8px);
+    transition: transform 0.25s cubic-bezier(0.2, 0.9, 0.3, 1.2), background 0.2s;
+  }
+  @media (hover: hover) {
+    .pa:hover .pabar {
+      opacity: 1;
+    }
+    .pa:hover .pabar > * {
+      transform: none;
+    }
+    .pa:hover .pabar button {
+      pointer-events: auto;
+    }
+  }
+  .pa.on .pabar,
+  .pa.on .pabar > * {
+    opacity: 1;
+    transform: none;
+  }
+  .pabar span {
+    padding-bottom: 10px;
+  }
+  .pabar button {
+    display: grid;
+    place-items: center;
+    flex: 0 1 38px;
+    aspect-ratio: 1;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(42, 38, 46, 0.96);
+    color: var(--text);
+  }
+  .pabar button:hover {
+    background: #46404c;
+  }
+  .pabar svg {
+    width: 17px;
+    height: 17px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .pabar .rate {
+    color: var(--gold);
+  }
+  .pabar .rate svg,
+  .pabar [aria-pressed="true"] svg {
+    fill: currentColor;
+  }
+
+  /* ---------- Início */
+  .v2home > .ui-chips {
+    position: relative;
+    z-index: 3;
+    flex-wrap: wrap;
+    margin: 0 0 24px;
+    padding: 0;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  .v2home > .ui-chips .ui-chip {
+    height: 40px;
+    padding: 0 18px;
+  }
+  .v2home > .ui-chips .ui-chip:not(.on) {
+    background: rgba(11, 10, 13, 0.5);
+    box-shadow: inset 0 0 0 1px rgba(251, 243, 226, 0.18);
+  }
+  .v2home > .ui-chips .ui-chip:not(.on):hover {
+    background: rgba(42, 38, 46, 0.8);
+  }
+  .v2home .v2pane {
+    animation-name: fade;
+  }
+  /* O destaque sobe até o topo da janela, por trás da barra e dos chips */
+  .v2stage {
+    position: relative;
+    height: clamp(480px, 70vh, 680px);
+    margin: calc(-1 * (var(--pt) + 64px)) calc(50% - 50vw) 40px;
+    background: #0e0c11;
+    overflow: hidden;
+  }
+  .v2scene {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 25%;
+    opacity: 0;
+    transform: translateX(5%) scale(1.1);
+    transition: opacity 0.8s, transform 1.1s cubic-bezier(0.2, 0.7, 0.3, 1);
+  }
+  .v2scene.on {
+    opacity: 1;
+    transform: none;
+  }
+  .v2scene.past {
+    transform: translateX(-5%) scale(1.1);
+  }
+  .v2scene.soft img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: blur(40px) saturate(1.3);
+    transform: scale(1.2);
+  }
+  .v2scenes::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(90deg, rgba(11, 10, 13, 0.86), rgba(11, 10, 13, 0.5) 34%, rgba(11, 10, 13, 0) 66%),
+      linear-gradient(0deg, var(--bg), rgba(11, 10, 13, 0.5) 22%, rgba(11, 10, 13, 0) 48%),
+      linear-gradient(rgba(11, 10, 13, 0.6), rgba(11, 10, 13, 0) 24%);
+  }
+  .v2stagein {
+    position: absolute;
+    left: 50%;
+    bottom: 36px;
+    width: min(100vw, calc(var(--page) + 2 * var(--side)));
+    padding: 0 var(--side);
+    box-sizing: border-box;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 40px;
+  }
+  .v2staget {
+    max-width: 620px;
+    min-width: 0;
+    animation: stagein 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  .v2staget p {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--screen);
+  }
+  .v2staget h1 {
+    margin: 14px 0 18px;
+    font: 400 clamp(48px, 6vw, 84px) / 0.96 var(--serif);
+    letter-spacing: -0.6px;
+    color: var(--screen);
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    padding-bottom: 0.08em; /* o corte não come a perna do "g" e do "p" */
+  }
+  .v2stagew {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 24px;
+  }
+  .v2stagew > span {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 15px;
+  }
+  .v2stagew .av {
+    width: 30px;
+    height: 30px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .v2stagew em {
+    font-style: normal;
+    font-weight: 600;
+    color: var(--gold);
+  }
+  .v2stageb {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 24px;
+  }
+  .v2stageb .btn {
+    width: auto;
+    height: 48px;
+    margin: 0;
+    padding: 0 24px;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    background: rgba(42, 38, 46, 0.9);
+  }
+  .v2stageb .btn.cream {
+    background: var(--screen);
+    color: #1a1408;
+  }
+  .v2stageb svg {
+    width: 19px;
+    height: 19px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.9;
+    stroke-linejoin: round;
+  }
+  .v2stageb .on svg {
+    fill: currentColor;
+  }
+  .v2stagep {
+    flex: none;
+    display: flex;
+    gap: 12px;
+  }
+  .v2stagef {
+    width: clamp(60px, 5.8vw, 84px);
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  .v2stagef > span {
+    display: block;
+    aspect-ratio: 2 / 3;
+    border-radius: 10px;
+    overflow: hidden;
+    background: var(--card2);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.4);
+    filter: brightness(0.62);
+    transition: transform 0.35s cubic-bezier(0.3, 1.4, 0.5, 1), filter 0.25s, box-shadow 0.25s;
+  }
+  .v2stagef:hover > span {
+    filter: brightness(0.9);
+  }
+  .v2stagef[aria-current="true"] > span {
+    filter: none;
+    transform: translateY(-8px);
+    box-shadow: 0 0 0 2px var(--screen), 0 16px 30px rgba(0, 0, 0, 0.5);
+  }
+  .v2stagef img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  /* O tempo de cada filme: a barrinha embaixo do pôster */
+  .v2stagef > i {
+    display: block;
+    height: 4px;
+    margin-top: 12px;
+    border-radius: 2px;
+    background: rgba(251, 243, 226, 0.24);
+    overflow: hidden;
+  }
+  .v2stagef .autobar {
+    background: var(--screen);
+  }
+  /* Pausar: discreto, ao lado dos pôsteres */
+  .v2stageh {
+    align-self: flex-end;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    margin: 0 0 -12px;
+    padding: 0;
+    border: 0;
+    border-radius: 16px;
+    background: none;
+    color: var(--screen);
+    opacity: 0.55;
+    transition: opacity 0.2s, background 0.2s;
+  }
+  .v2stageh:hover,
+  .v2stageh:focus-visible {
+    opacity: 1;
+    background: rgba(42, 38, 46, 0.8);
+  }
+  .v2stageh svg {
+    width: 16px;
+    height: 16px;
+    fill: currentColor;
+  }
+  /* Lanterninha de Ouro: uma faixa logo abaixo do destaque, para aparecer sem rolar */
+  .v2stage:has(+ .ouro) {
+    margin-bottom: 20px;
+  }
+  .v2pane > .ouro {
+    min-height: 124px;
+    margin-bottom: 40px;
+    padding: 14px 28px;
+    border-radius: 18px;
+  }
+  .v2pane > .ouro .ourot {
+    max-width: 560px;
+  }
+  .v2pane > .ouro .ourot h2 {
+    font-size: 30px;
+  }
+  .v2pane > .ouro .envelope {
+    right: 24px;
+  }
+  .homegrid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(300px, 27vw, 344px);
+    gap: 56px;
+    align-items: start;
+  }
+  .homegrid .hsec {
+    margin-bottom: 40px;
+  }
+  .homegrid > aside > * {
+    margin: 0 0 16px;
+  }
+  .homegrid .tnstrip {
+    right: -100px; /* coluna estreita: menos quadros, para não passarem por cima do texto */
+  }
+  .homegrid .v2twin,
+  .homegrid .tncard,
+  .homegrid .ui-card {
+    border-radius: 18px;
+  }
+  .hmposts {
+    padding: 0 18px 4px;
+    border-radius: 18px;
+    background: var(--card);
+  }
+  .hmposts .v2h {
+    align-items: center;
+    margin: 0;
+    padding: 16px 0 4px;
+  }
+  .hmposts .v2h h2 {
+    margin-right: auto;
+  }
+  .hmposts .v2post {
+    margin: 0;
+    padding: 14px 0 16px;
+    border-radius: 0;
+    background: none;
+  }
+  .hmposts .v2post + .v2post {
+    border-top: 1px solid #26222b;
+  }
+  .hmposts .v2posth .av {
+    width: 26px;
+    height: 26px;
+    font-size: 11px;
+  }
+  .hmposts .v2postb {
+    margin-top: 10px;
+  }
+  .hmposts .v2postp {
+    width: 58px;
+    height: 87px;
+  }
+  .hmposts .v2postt {
+    gap: 4px;
+  }
+  .hmposts .v2postt q {
+    -webkit-line-clamp: 2;
+    font-size: 16px;
+  }
+  /* Aba Amigos: rostos em cima e o diário em duas colunas */
+  .v2frpane {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .v2frpane > .v2faces,
+  .v2frpane > .hnote {
+    grid-column: 1 / -1;
+  }
+  .v2frpane > .v2faces {
+    margin: 0;
+    padding: 0 0 8px;
+    gap: 20px;
+  }
+  .v2frpane > .v2post,
+  .v2frpane > .v2guess {
+    margin: 0;
+    padding: 20px;
   }
 
   /* ---------- Página do filme: pôster e botões na esquerda, você e as reviews no meio, a galera na direita */
@@ -759,6 +1196,12 @@
     right: 34px;
   }
 }
+@keyframes stagein {
+  from {
+    opacity: 0;
+    transform: translateX(36px);
+  }
+}
 @keyframes winin {
   from {
     opacity: 0;
@@ -766,8 +1209,12 @@
   }
 }
 @media (min-width: 900px) and (prefers-reduced-motion: reduce) {
-  .tbbeam {
+  .tbbeam,
+  .v2scene {
     transition: none;
+  }
+  .v2staget {
+    animation: none;
   }
   .ov > div,
   .fixsheet {

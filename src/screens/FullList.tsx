@@ -1,6 +1,7 @@
 // Lista completa de uma categoria (o "Ver todos" das fileiras do Início, e os chips No cinema e Clássicos):
 // uma grade de pôsteres que vai carregando mais filmes conforme a pessoa desce.
 import { useMemo } from 'react';
+import { PosterActions } from '../components/PosterActions';
 import { MineBadge } from '../components/MineBadge';
 import { ListEnd, usePages } from '../components/Paged';
 import { Button } from '../components/ui/Button';
@@ -33,10 +34,12 @@ export function DiscoverGrid({ title, em, list, id, film, mine }: { title: strin
         <PosterGrid>
           {!p.items && <PosterSkeleton />}
           {p.items?.map((m, i) => (
-            <PosterCell
-              key={m.id} img={m.poster} title={m.title} index={i} onClick={() => nav.openFilm(toFilm(m))}
-              badge={<MineBadge film={mine.get('m' + m.id)} />}
-            />
+            <PosterActions key={m.id} film={toFilm(m)}>
+              <PosterCell
+                img={m.poster} title={m.title} index={i} onClick={() => nav.openFilm(toFilm(m))}
+                badge={<MineBadge film={mine.get('m' + m.id)} />}
+              />
+            </PosterActions>
           ))}
         </PosterGrid>
       )}

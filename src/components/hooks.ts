@@ -67,15 +67,12 @@ export function useAsync<T>(load: () => Promise<T>, deps: unknown[], keep = fals
 
 /** Tela de computador: 900 px ou mais, o mesmo ponto do styles/desktop.css. Muda sozinho se a janela mudar de tamanho.
  *  Use só quando o CSS não resolve (ex.: uma peça que troca de lugar). */
-const WIDE = '(min-width: 900px)';
-const wideQuery = () => (typeof matchMedia === 'function' ? matchMedia(WIDE) : null);
+const wideQuery = typeof matchMedia === 'function' ? matchMedia('(min-width: 900px)') : null; // um só para o app inteiro
+const onWide = (changed: () => void) => {
+  wideQuery?.addEventListener?.('change', changed);
+  return () => wideQuery?.removeEventListener?.('change', changed);
+};
+const isWide = () => !!wideQuery?.matches;
 export function useWide(): boolean {
-  return useSyncExternalStore(
-    (changed) => {
-      const q = wideQuery();
-      q?.addEventListener?.('change', changed);
-      return () => q?.removeEventListener?.('change', changed);
-    },
-    () => !!wideQuery()?.matches,
-  );
+  return useSyncExternalStore(onWide, isWide);
 }
