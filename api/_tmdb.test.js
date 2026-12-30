@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { brRelease, genderOf, headsOf, isBrazilian } from './_tmdb.js';
 import credits from './credits.js';
 import movie from './movie.js';
+import person from './person.js';
 
 const datas = (iso, ...lista) => ({ results: [{ iso_3166_1: 'US', release_dates: [{ type: 3, release_date: '2025-10-01T00:00:00.000Z' }] }, { iso_3166_1: iso, release_dates: lista.map(([type, d]) => ({ type, release_date: d + 'T00:00:00.000Z' })) }] });
 
@@ -44,10 +45,10 @@ describe('pessoas', () => {
 
 describe('as funções da /api', () => {
   afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
-  const chama = async (fn, resposta) => {
+  const chama = async (fn, resposta, busca = 'id=1') => {
     const pedido = vi.fn(async () => Response.json(resposta));
     vi.stubEnv('TMDB_KEY', 'x'); vi.stubGlobal('fetch', pedido);
-    const r = await fn.fetch(new Request('https://x.com/api?id=1'));
+    const r = await fn.fetch(new Request(`https://x.com/api?${busca}`));
     return { json: await r.json(), url: String(pedido.mock.calls[0][0]) };
   };
   it('movie pede as datas ao TMDB e devolve a estreia e a origem', async () => {
@@ -59,5 +60,13 @@ describe('as funções da /api', () => {
     const { json } = await chama(credits, { cast: [{ id: 9, name: 'Ana', gender: 1 }], crew: [{ id: 3, name: 'Bia', job: 'Director', department: 'Directing' }] });
     expect(json.cast[0]).toMatchObject({ id: 9, gender: 'f' });
     expect(json.heads.dir).toEqual([{ id: 3, name: 'Bia', photo: '' }]);
+  });
+  it.each(['Production Designer', 'Production Design'])('design de produção: vale o nome "%s" do TMDB', async (job) => {
+    const { json } = await chama(credits, { cast: [], crew: [{ id: 4, name: 'Thales', job, department: 'Art' }] });
+    expect(json.heads.design).toEqual([{ id: 4, name: 'Thales', photo: '' }]);
+    expect(json.key).toEqual([{ id: 4, name: 'Thales', photo: '', role: 'Design de produção' }]);
+    expect(json.depts[0].people[0].job).toBe('Design de produção');
+    const pessoa = await chama(person, { name: 'Thales', movie_credits: { crew: [{ id: 1, title: 'Filme', release_date: '2025-01-01', job }] } }, 'type=person&id=4');
+    expect(pessoa.json.films[0].roles).toEqual(['Design de produção']);
   });
 });

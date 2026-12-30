@@ -2,6 +2,10 @@
 
 Mudanças de cada versão do Lanterninha, da mais nova para a mais antiga.
 
+## 2.6.1 (dezembro de 2026)
+
+- Correção: quem fez o design de produção agora aparece nos destaques da equipe, com o cargo em português, e na página da pessoa.
+
 ## 2.6.0 (dezembro de 2026)
 
 - Versão de computador: a partir de 900 px, o app usa a largura da tela em todas as telas. No celular, o visual continua o mesmo.
