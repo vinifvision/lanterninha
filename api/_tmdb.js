@@ -22,7 +22,7 @@ const HEADS = {
   roteiro: ['Screenplay', 'Writer'],
   foto: ['Director of Photography'],
   trilha: ['Original Music Composer', 'Music'],
-  design: ['Production Design'],
+  design: ['Production Designer', 'Production Design'], // o TMDB já usou os dois nomes
 };
 
 /** Quem assina cada parte do filme, até 3 pessoas por área, sem repetir. O primeiro cargo da lista vem antes. */

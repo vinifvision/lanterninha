@@ -7,7 +7,7 @@ const JOBS = {
   'Director of Photography': 'Fotografia',
   Editor: 'Montagem',
   'Original Music Composer': 'Trilha sonora', Music: 'Trilha sonora',
-  'Production Design': 'Design de produção',
+  'Production Designer': 'Design de produção', 'Production Design': 'Design de produção',
   'Costume Design': 'Figurino',
 };
 const KNOWN = {
