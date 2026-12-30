@@ -140,7 +140,10 @@
   }
   .vtsteps {
     gap: 6px;
-    margin: 0 302px 0 200px;
+    margin: 0 0 0 200px;
+  }
+  .vtcount {
+    margin-right: 240px;
   }
   .vtmain {
     --fall: 620px;
@@ -255,8 +258,19 @@
     height: 159px;
     border-radius: 11px;
   }
-  .vtgrid b {
+  .vtgrid h2 {
+    font-size: 17px;
+    line-height: 22px;
+  }
+  .vtcount {
+    font-size: var(--s14);
+  }
+  .vtgrid:not(.people) small {
     margin-top: 8px;
+    font-size: var(--s14);
+  }
+  .vtgrid b {
+    margin-top: 4px;
     font-size: var(--s14);
   }
   .vtp {

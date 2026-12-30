@@ -9,7 +9,7 @@ const VISTOS: SavedFilm[] = [
 ];
 const pessoa = (id: number, name: string, gender = '') => ({ id, name, photo: '', gender, character: '' });
 const TMDB: Record<string, { filme: object; creditos: object }> = Object.fromEntries([
-  [1, '2026-03-05', '2026-03-05', true], [2, '2025-09-01', '2026-01-22', false], [3, '2026-06-01', '', false], [5, '2025-05-01', '2025-06-01', false], [8, '2026-08-20', '2026-08-20', true],
+  [1, '2026-03-05', '2026-03-05', true], [2, '2025-09-01', '2026-01-22', false], [3, '2026-06-01', '2026-06-11', false], [5, '2025-05-01', '2025-06-01', false], [8, '2026-08-20', '2026-08-20', true],
 ].map(([id, release, releaseBR, brazilian]) => [String(id), {
   filme: { release, releaseBR, brazilian, genres: [], cast: [], providers: {} },
   creditos: { cast: [pessoa(Number(id) * 10, `Atriz ${id}`, 'f'), pessoa(Number(id) * 10 + 1, `Ator ${id}`, 'm')], heads: { dir: [pessoa(Number(id) * 10 + 2, `Diretora ${id}`)], foto: [pessoa(99, 'Clara Dias')], roteiro: [], trilha: [], design: [] } },
@@ -49,6 +49,8 @@ test('vota, sai no meio sem perder, envia e muda depois', async ({ app, page }) 
   const filmes = tela(page).getByRole('group', { name: 'Filmes' }).locator('[aria-pressed=false]');
   await expect(filmes).toHaveCount(4);
   await expect(filmes.first()).toHaveAccessibleName('Maré Baixa, sua nota 5');
+  await expect(tela(page).getByRole('heading', { name: 'Você viu' })).toBeVisible();
+  await expect(tela(page).getByRole('heading', { name: 'Outros de 2026' })).toBeVisible();
   await filmes.first().click();
   await expect(tela(page).getByText('Fotografia de Clara Dias')).toBeVisible();
   await proxima(page);

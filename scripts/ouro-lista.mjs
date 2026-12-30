@@ -124,8 +124,10 @@ await varrer('&m=br', 6);
 const fora = [];
 async function montar(f) {
   const [m, c] = [await get('movie?id=' + f.id), await get('credits?id=' + f.id)];
-  const estreia = DATA_CERTA[f.id] || m.releaseBR || m.release;
-  if (!estreia.startsWith(YEAR)) { fora.push(`${f.title}: estreou em ${estreia || 'data desconhecida'}`); return null; }
+  // Mesma regra de isEligible, em src/lib/ouro-filmes.ts: estrear só lá fora não basta
+  const chegou = m.brazilian || Object.values(m.providers || {}).some((onde) => onde?.length > 0);
+  const estreia = DATA_CERTA[f.id] || m.releaseBR || (chegou ? m.release : '');
+  if (!estreia.startsWith(YEAR)) { fora.push(`${f.title}: ${estreia ? 'estreou em ' + estreia : 'sem sinal de lançamento no Brasil'}`); return null; }
   if (f.title !== FILMES[f.id]) console.log(`  confira o nome: esperava "${FILMES[f.id]}", veio "${f.title}"`);
   const cast = m.genreIds.includes(DOCUMENTARY) ? [] : c.cast.filter((p) => p.id && !SELF.test(p.character || ''));
   return {
@@ -144,7 +146,7 @@ const lista = prontos.filter(Boolean);
 // 3. Grava, um filme por linha: no Git dá para ver o que mudou
 writeFileSync(OUT, '[\n' + lista.map((f) => JSON.stringify(f)).join(',\n') + '\n]\n');
 console.log(`\n${lista.length} filmes gravados (${lista.filter((f) => f.brazilian).length} brasileiros).`);
-if (fora.length) console.log('\nFicaram de fora, não estrearam em 2026:\n  ' + fora.join('\n  '));
+if (fora.length) console.log('\nFicaram de fora, não estrearam no Brasil em 2026:\n  ' + fora.join('\n  '));
 if (falta.size) console.log('\nNão achei na lista do TMDB:\n  ' + [...falta].map((id) => `${FILMES[id]} (${id})`).join('\n  '));
 const quantos = (cat) => lista.filter((f) => f.cats.includes(cat)).length;
 console.log(`Terror: ${quantos('terror')}. Animação: ${quantos('animacao')}. Roubado do cinema: ${quantos('roubado')}.`);

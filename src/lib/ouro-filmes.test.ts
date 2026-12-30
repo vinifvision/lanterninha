@@ -10,7 +10,7 @@ const m = vi.hoisted(() => ({
 }));
 vi.mock('./ouro-lista', () => ({ ouroList: async () => { if (!m.lista) throw new Error('rede'); return m.lista; } }));
 vi.mock('./api', () => ({
-  movieDetails: async (id: number) => { m.pediu.push(id); if (!m.filmes[id]) throw new Error('rede'); return { releaseBR: '', brazilian: false, ...m.filmes[id] }; },
+  movieDetails: async (id: number) => { m.pediu.push(id); if (!m.filmes[id]) throw new Error('rede'); return { releaseBR: m.filmes[id].release, brazilian: false, ...m.filmes[id] }; },
   movieCredits: async (id: number) => { if (!m.creditos[id]) throw new Error('rede'); return m.creditos[id]; },
   personPage: async (_: string, id: number) => m.paginas[id],
   searchPage: async () => ({ results: m.busca }),
@@ -24,10 +24,15 @@ const cred = (cast: unknown[], heads: object = {}) => ({ cast, heads: { dir: [],
 beforeEach(() => { Object.assign(m, { lista: [], filmes: {}, creditos: {}, paginas: {}, busca: [], nomes: [], pediu: [] }); });
 
 describe('quais filmes valem', () => {
-  it('conta a estreia no Brasil; sem ela, a mundial', () => {
+  it('conta a estreia no Brasil, e estrear só lá fora não basta', () => {
     expect(isEligible({ release: '2025-10-01', releaseBR: '2026-01-22' })).toBe(true);
     expect(isEligible({ release: '2026-12-01', releaseBR: '2027-01-14' })).toBe(false);
-    expect(isEligible({ release: '2026-05-01', releaseBR: '' })).toBe(true);
+    // Primetime: estreou nos EUA em setembro de 2026 e não chegou aqui
+    const nada = { stream: [], rent: [], buy: [] };
+    expect(isEligible({ release: '2026-09-23', releaseBR: '', brazilian: false, providers: nada })).toBe(false);
+    // Sem a data daqui no TMDB, mas já no streaming do Brasil, ou brasileiro
+    expect(isEligible({ release: '2026-05-01', releaseBR: '', providers: { ...nada, stream: [{ name: 'X', logo: '' }] } })).toBe(true);
+    expect(isEligible({ release: '2026-05-01', releaseBR: '', brazilian: true })).toBe(true);
     expect(isEligible({ release: '', releaseBR: '' })).toBe(false);
   });
   it('clássico que só voltou aos cinemas em 2026 não vale', () => {
@@ -171,6 +176,13 @@ describe('a lista fixa de 2026', () => {
     expect(nomes(optionsFor('ano', todos))).toEqual([9, 3, 1, 2]);
     expect(nomes(optionsFor('decepcao', todos))).toEqual([3, 9, 1, 2]);
     expect(optionsFor('atriz', todos).map((o) => o.person!.id)).toEqual([30, 10, 20]);
+  });
+  it('destaca o brasileiro: um em cada quatro, e na frente quando a nota empata', async () => {
+    const br = { brazilian: true };
+    const lista = [1, 2, 3, 4, 5, 6, 7].map((id) => fixo(id)).concat(fixo(20, br), fixo(21, br));
+    expect(nomes(joinList([], lista, new Set()))).toEqual([20, 1, 2, 3, 4, 5, 21, 6, 7]);
+    const meus = [{ ...fixo(1), s: 5 }, { ...fixo(2), s: 4 }, { ...fixo(20, br), s: 4 }];
+    expect(nomes(joinList(meus, [], new Set()))).toEqual([1, 20, 2]);
   });
   it('filme marcado como visto durante a votação não muda de lugar', async () => {
     m.lista = [fixo(1), fixo(2), fixo(3)];
