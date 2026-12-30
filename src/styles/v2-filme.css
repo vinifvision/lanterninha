@@ -33,7 +33,7 @@
   font-size: 16px;
   color: var(--muted);
 }
-.fhead2 .dir b {
+.ft .dir b {
   font-weight: 600;
   color: var(--text);
 }
