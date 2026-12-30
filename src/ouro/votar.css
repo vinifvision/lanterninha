@@ -36,6 +36,7 @@
   top: 0;
   width: 390px;
   height: 100%;
+  isolation: isolate; /* as camadas da cena não passam por cima da busca nem do "Você já viu?" */
 }
 .vt button {
   margin: 0;
@@ -100,9 +101,6 @@
   width: 44px;
   height: 44px;
 }
-.vtfade {
-  animation: vtfade 0.3s cubic-bezier(0.2, 0.9, 0.3, 1) both;
-}
 
 /* ---------- Cortina e luz. Passam da área segura, até as bordas do celular */
 .vtcurtain {
@@ -122,17 +120,61 @@
   top: 0;
   bottom: 0;
   width: calc(50% + 6px);
+  transition: transform 0.9s cubic-bezier(0.3, 0, 0.2, 1);
+}
+/* O pano respira numa camada só dele: a de fora é a que abre a fresta no envio */
+.vtc::before {
+  content: "";
+  position: absolute;
+  inset: 0;
   background: var(--folds);
+  transform-origin: inherit;
+  animation: vtbreathe 9s ease-in-out infinite alternate;
 }
 .vtc.l {
   left: -6px;
   transform-origin: 0 0;
-  animation: vtbreathe 9s ease-in-out infinite alternate;
 }
 .vtc.r {
   right: -6px;
   transform-origin: 100% 0;
-  animation: vtbreathe 11s ease-in-out infinite alternate;
+}
+.vtc.r::before {
+  animation-duration: 11s;
+}
+.vtcurtain:is([data-scene="f5"], [data-scene="f6"]) .vtc {
+  transform: scaleX(var(--open, 0.8));
+}
+.vtcurtain:is([data-scene="f7"], [data-end]) .vtc {
+  transition: transform 0.5s cubic-bezier(0.5, 0, 0.4, 1);
+}
+/* A luz atrás da cortina e o clarão que passa pela fresta */
+.vtslit {
+  left: 34.5%;
+  top: 0;
+  bottom: 0;
+  width: 31%;
+  background: linear-gradient(180deg, #8a5a20 0, #ffdf9c 26%, #fff6e0 42%, #ffdf9c 60%, #a06a26 100%);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.vtcurtain:is([data-scene="f5"], [data-scene="f6"], [data-scene="f7"]) .vtslit {
+  opacity: 1;
+}
+.vtglare {
+  left: calc(50% - 255px);
+  top: 0;
+  bottom: 0;
+  width: 510px;
+  background: radial-gradient(ellipse 34px 430px at 50% 44%, rgba(255, 244, 214, 0.95) 0, rgba(255, 222, 150, 0.75) 55%, rgba(255, 200, 110, 0) 100%), radial-gradient(ellipse 210px 430px at 50% 44%, rgba(255, 190, 96, 0.55) 0, rgba(255, 170, 80, 0) 100%);
+  mix-blend-mode: screen;
+  opacity: 0;
+  transform: scaleX(0.12);
+  transition: opacity 0.5s, transform 0.8s cubic-bezier(0.3, 0, 0.2, 1);
+}
+.vtcurtain:is([data-scene="f5"], [data-scene="f6"]) .vtglare {
+  opacity: 1;
+  transform: none;
 }
 .vtgap {
   left: calc(50% - 1px);
@@ -206,6 +248,12 @@
   opacity: 0.5;
   transform: translateY(90px) scale(1.1);
 }
+.vtcurtain[data-scene="f4"] .vtlight {
+  transform: scale(1.15); /* o lacre bate e a luz cresce junto */
+}
+.vtcurtain:is([data-scene="f5"], [data-scene="f6"], [data-scene="f7"]) .vtlight {
+  opacity: 0.35;
+}
 .vttop {
   left: -10px;
   right: -10px;
@@ -223,13 +271,136 @@
   top: 0;
   width: 300px;
   height: 204px;
-  transform: translateY(226px) scale(0.9);
+  transform: translateY(calc(var(--h) + 16px)) scale(0.8);
+  opacity: 0;
   pointer-events: none;
+  transition: transform 0.46s cubic-bezier(0.3, 0.9, 0.3, 1), opacity 0.1s;
+}
+.vtenv[data-place="intro"] {
+  transform: translateY(226px) scale(0.9);
+  opacity: 1;
+}
+.vtenv[data-place="up"] {
+  transform: translateY(430px) scale(0.8);
+  opacity: 1;
+}
+.vtenv[data-scene="g3"] {
+  transform: translateY(452px) scale(0.8); /* o ingresso caiu: o envelope sente o peso */
+  transition: transform 0.16s ease-out;
+}
+/* O envio: chega ao centro, é lacrado e some pela fresta */
+.vtenv[data-place="center"] {
+  transform: translateY(214px) scale(0.98);
+  opacity: 1;
+  transition-duration: 0.55s, 0.1s;
+  transition-timing-function: cubic-bezier(0.2, 1.1, 0.3, 1), ease;
+}
+.vtenv[data-place="gone"] {
+  transform: translateY(150px) scale(0.12);
+  transition: none;
+}
+.vtenv[data-scene="f6"] {
+  transition: transform 0.95s cubic-bezier(0.55, 0, 0.75, 0.35), opacity 0.2s 0.75s;
+}
+.vtenv[data-scene="f4"] > div {
+  animation: vtshake 0.4s 0.2s;
+}
+.vtenv[data-scene="i1"] {
+  opacity: 1;
+}
+.vtenv:is([data-scene="g4"], [data-scene="i1"]) {
+  transition-delay: 0s, 0.4s; /* some só depois de descer */
 }
 .vtenv > div {
   position: absolute;
   inset: 0;
+}
+.vtenv[data-place="intro"] > div {
   animation: vtfloat 3.2s ease-in-out infinite alternate;
+}
+.vtenv .vtfrente {
+  z-index: 3;
+}
+.vtaba {
+  z-index: 1;
+}
+/* Os votos que já estão dentro */
+.vtpaper {
+  position: absolute;
+  z-index: 2;
+  left: 42px;
+  width: 216px;
+  height: 116px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #fffaf0, #ead7b0);
+  box-shadow: 0 -1px 0 #c9973f, 0 -4px 10px rgba(0, 0, 0, 0.25);
+  transition: top 0.4s cubic-bezier(0.5, 0, 0.6, 1);
+}
+/* O voto virando ingresso */
+.vtslip {
+  position: absolute;
+  z-index: 2;
+  left: 42px;
+  top: 34px;
+  filter: drop-shadow(0 14px 22px rgba(0, 0, 0, 0.45));
+  transition: transform 0.34s cubic-bezier(0.2, 1.2, 0.3, 1), opacity 0.12s;
+}
+[data-scene="g0"] .vtslip {
+  opacity: 0;
+  transform: translateY(var(--lift, -262px)) scale(0.8, 0.5);
+}
+[data-scene="g1"] .vtslip {
+  transform: translateY(var(--lift, -262px)) scale(1.12) rotate(-4deg);
+}
+[data-scene="g2"] .vtslip {
+  transform: translateY(0) rotate(-2deg);
+  transition: transform 0.34s cubic-bezier(0.6, 0, 0.85, 0.5);
+}
+.vtslip > div {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 216px;
+  height: 116px;
+  padding: 0 24px;
+  border-radius: 10px;
+  background: linear-gradient(160deg, #fffaf0, #f3e4c4);
+  color: #1b1307;
+  text-align: center;
+  --cut: radial-gradient(circle 9px at 0 50%, transparent 98%, #000) left / 51% 100% no-repeat, radial-gradient(circle 9px at 100% 50%, transparent 98%, #000) right / 51% 100% no-repeat;
+  -webkit-mask: var(--cut);
+  mask: var(--cut);
+}
+.vtslip > div::before {
+  content: "";
+  position: absolute;
+  inset: 7px 16px;
+  border: solid #c9973f;
+  border-width: 1.5px 0;
+}
+.vtslip small {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: #a3222a;
+}
+.vtslip b {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  margin-top: 4px;
+  font: 400 27px/0.98 var(--serif);
+  text-wrap: balance;
+}
+.vtslip b[data-size="s"] {
+  font-size: 22px;
+}
+.vtslip b[data-size="xs"] {
+  font-size: 18px;
 }
 .vtenv svg {
   position: absolute;
@@ -245,6 +416,35 @@
   height: 140px;
   transform: scaleY(-1);
   transform-origin: 50% 7px;
+  transition: transform 0.55s cubic-bezier(0.5, 0, 0.3, 1);
+}
+.vtlining {
+  transition: opacity 0.12s 0.2s;
+}
+[data-shut] .vtaba {
+  z-index: 5;
+  transform: none;
+}
+[data-shut] .vtlining {
+  opacity: 0;
+}
+.vtseal {
+  position: absolute;
+  z-index: 6;
+  left: 106px;
+  top: 78px;
+  width: 88px;
+  height: 88px;
+}
+.vtseal i {
+  position: absolute;
+  inset: 0;
+  border: 3px solid #ffe6b0;
+  border-radius: 50%;
+  animation: vtring 0.7s 0.02s ease-out both;
+}
+.vtseal svg {
+  animation: vtstamp 0.26s cubic-bezier(0.6, 0, 0.9, 0.6) both;
 }
 .vtintro {
   position: absolute;
@@ -255,7 +455,12 @@
   align-items: center;
   padding: 0 28px 28px;
   text-align: center;
-  animation: vtfade 0.4s both;
+  animation: vtfade 0.4s backwards;
+  transition: opacity 0.3s, transform 0.4s;
+}
+.vtintro[data-out] {
+  opacity: 0;
+  transform: translateY(24px);
 }
 .vtintro > b {
   font-weight: 600;
@@ -306,7 +511,16 @@
   flex: 1;
   display: flex;
   gap: 4px;
-  margin-right: 14px;
+}
+.vt .vtsound {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-left: auto;
+  color: #fff3df;
 }
 .vtsteps i {
   flex: 1;
@@ -319,7 +533,7 @@
   background: #f2c97f;
 }
 .vtvote,
-.vtvote > .vtfade {
+.vtmain {
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -327,8 +541,101 @@
 .vtvote {
   height: 100%;
 }
-.vtvote > .vtfade {
+.vtmain {
   flex: 1;
+}
+/* A troca de categoria: tudo sai quando o voto vai embora, e a próxima entra já escondida (data-out) e sobe */
+.vtmain header {
+  transition: opacity 0.28s, transform 0.4s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+.vtstage {
+  transition: opacity 0.16s, transform 0.2s;
+}
+.vtmain .vtgrid {
+  transition: opacity 0.28s, transform 0.42s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+.vtmain footer {
+  transition: opacity 0.25s;
+}
+.vtmain[data-scene]:not([data-scene="g4"]) {
+  pointer-events: none;
+}
+.vtmain:is([data-scene="g1"], [data-scene="g2"], [data-scene="g3"], [data-scene="p1"], [data-scene="p2"]) header,
+.vtmain:is([data-scene="g1"], [data-scene="g2"], [data-scene="g3"], [data-scene="p2"]) .vtstage,
+.vtmain[data-scene]:not([data-scene="g4"]) :is(.vtgrid, footer) {
+  opacity: 0;
+}
+.vtmain:is([data-scene="g1"], [data-scene="g2"], [data-scene="g3"]) .vtstage {
+  transform: scale(0.72);
+}
+.vtmain[data-scene="p2"] .vtstage {
+  transform: translateY(var(--fall, 420px)) scale(0.5) rotate(8deg);
+  transition: transform 0.4s cubic-bezier(0.6, 0, 0.9, 0.5), opacity 0.3s 0.14s;
+}
+.vtmain[data-scene]:not([data-scene="g4"]) .vtgrid {
+  transform: translateY(40px);
+}
+.vtmain[data-out] :is(header, .vtstage, .vtgrid, footer) {
+  opacity: 0;
+  transition: none;
+}
+/* Nada da categoria anterior (o anel dourado, a cor do botão) aparece mudando na nova */
+.vt .vtmain[data-out] * {
+  transition: none;
+}
+.vtmain[data-out] header {
+  transform: translateY(16px);
+}
+.vtmain[data-out] .vtgrid {
+  transform: translateY(26px);
+}
+/* O escolhido voa da lista até a luz. --x, --y e --s: de onde sai (pecas.tsx) */
+.vtfly {
+  position: absolute;
+  inset: 0;
+}
+.vtfly[data-fly] {
+  animation: vtfly 0.5s cubic-bezier(0.2, 1.05, 0.3, 1);
+}
+.vtstage:has([data-fly]) {
+  z-index: 1; /* passa por cima da lista */
+}
+.vtwave {
+  position: absolute;
+  left: 129px;
+  top: 42px;
+  box-sizing: border-box;
+  width: 132px;
+  height: 198px;
+  border: 3px solid #ffe6b0;
+  border-radius: 12px;
+  opacity: 0;
+}
+.vtwave.round {
+  left: 98px;
+  top: 46px;
+  width: 180px;
+  height: 180px;
+  border-radius: 50%;
+}
+[data-fly] .vtname {
+  animation: vtname 0.5s both; /* o nome só aparece na chegada, para não passar por cima da lista */
+}
+[data-fly] .vtwave {
+  animation: vtwave 0.6s 0.34s ease-out;
+}
+.vtphoto {
+  position: relative;
+}
+.vtphoto > span {
+  position: absolute;
+  inset: 0;
+}
+.vtphoto > span > * {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 .vtvote header {
   padding: 18px 24px 0;
@@ -427,7 +734,7 @@
   font: 400 28px/1 var(--serif);
 }
 /* Direção em dupla: meia foto de cada um, com um fio escuro no meio */
-.vt :is(.vtface, .f, .who) > .vtduo {
+.vt :is(.vtface, .f, .who) .vtduo {
   display: flex;
   gap: 2px;
 }
@@ -769,6 +1076,12 @@
   display: flex;
   flex-direction: column;
   height: 100%;
+  transition: opacity 0.35s, transform 0.45s cubic-bezier(0.5, 0, 0.8, 0.4);
+}
+.vtlist[data-out] {
+  opacity: 0;
+  transform: translateY(60px) scale(0.92);
+  pointer-events: none;
 }
 .vtlist h1 {
   margin: 22px 24px 0;
@@ -798,6 +1111,7 @@
   padding: 8px 0;
   border-bottom: 1px solid rgba(255, 230, 180, 0.1);
   text-align: left;
+  animation: vtenter 0.4s cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
 }
 .vtrows .vtthumb {
   width: 36px;
@@ -855,6 +1169,7 @@
   font-size: 56px;
   line-height: 0.96;
   text-shadow: 0 2px 26px rgba(0, 0, 0, 0.8);
+  animation: vtenter 0.7s cubic-bezier(0.2, 0.9, 0.2, 1) backwards;
 }
 .vtend p {
   margin-top: 18px;
@@ -862,11 +1177,44 @@
   line-height: 1.5;
   color: #eadfcb;
   text-shadow: 0 1px 12px rgba(0, 0, 0, 0.9);
+  animation: vtenter 0.7s 0.25s cubic-bezier(0.2, 0.9, 0.2, 1) backwards;
 }
 .vtend .vtgo {
   font-size: 17px;
 }
+.vtend button {
+  animation: vtenter 0.6s 0.6s backwards;
+}
+.vtend .vtalt {
+  animation-delay: 0.7s;
+}
 
+@keyframes vtfly {
+  from { transform: translate(var(--x, 0px), var(--y, 240px)) scale(var(--s, 0.6)); opacity: 0.7; }
+}
+@keyframes vtring {
+  0%, 30% { opacity: 0; transform: none; }
+  34% { opacity: 1; }
+  100% { opacity: 0; transform: scale(2.3); }
+}
+@keyframes vtstamp {
+  from { opacity: 0; transform: scale(2.6) rotate(-24deg); }
+}
+@keyframes vtshake {
+  0%, 100% { transform: none; }
+  20% { transform: translateY(7px) scale(0.985); }
+  55% { transform: translateY(-3px); }
+}
+@keyframes vtname {
+  from, 40% { opacity: 0; }
+}
+@keyframes vtwave {
+  from { opacity: 0.9; transform: none; }
+  to { opacity: 0; transform: scale(1.32); }
+}
+@keyframes vtenter {
+  from { opacity: 0.2; transform: translateY(14px); }
+}
 @keyframes vtfade {
   from { opacity: 0; transform: translateY(14px); }
 }

@@ -81,6 +81,7 @@ export function Settings() {
         <span>Versão {APP_VERSION}</span>
         <span>Criado por Vinícius Fernandes</span>
         <a href="/privacidade.html" target="_blank" rel="noopener">Política de privacidade</a>
+        <a href="/licencas-sons.txt" target="_blank" rel="noopener">Licenças dos sons</a>
         <small>
           Dados e imagens de filmes: <a href="https://www.themoviedb.org/" target="_blank" rel="noopener noreferrer">TMDB</a>.
           Onde assistir: JustWatch. Este produto usa a API do TMDB, mas não é endossado nem certificado pelo TMDB.

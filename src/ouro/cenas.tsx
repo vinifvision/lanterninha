@@ -7,32 +7,33 @@ import { fmt } from '../lib/format';
 import { OURO_CATS, OURO_INFO, OURO_MIN_SEEN } from '../lib/ouro';
 import type { OuroOption } from '../lib/ouro-filmes';
 import { nav } from '../nav';
-import { BackIcon, Faces, FindIcon, GoIcon, OpenEnvelope } from './pecas';
-import { END, LIST, type Votar } from './useVotar';
+import { BackIcon, Faces, FindIcon, Flight, GoIcon, Photo, SoundButton } from './pecas';
+import { sealing, type Votacao } from './useCenas';
+import { END, LIST } from './useVotar';
 
 /** A cortina, a sombra e a luz: procura enquanto ninguém foi escolhido e para em cima do escolhido. */
-export function Curtain({ v }: { v: Votar }) {
-  const voting = v.step > 0 && v.step < LIST;
-  const light = !voting ? (v.step === LIST ? 'off' : 'wide') : !v.vote ? 'seek' : v.cat === 'decepcao' ? 'dim' : 'on';
+export function Curtain({ v }: { v: Votacao }) {
+  // Com o envelope ainda descendo, a luz espera para voltar a procurar
+  const light = !v.voting ? (v.step === LIST && sealing(v.scene) < 0 ? 'off' : 'wide') : !v.vote ? (v.scene ? 'off' : 'seek') : v.cat === 'decepcao' ? 'dim' : 'on';
   return (
-    <div className="vtcurtain" data-light={light} data-front={v.step === 0 || v.step === END || undefined} data-end={v.step === END || undefined} aria-hidden="true">
+    <div className="vtcurtain" data-light={light} data-scene={v.scene ?? undefined} data-front={v.step === 0 || v.step === END || sealing(v.scene) > 0 || undefined} data-end={v.step === END || undefined} aria-hidden="true">
+      <i className="vtslit" />
       <i className="vtc l" /><i className="vtc r" />
       <i className="vtgap" /><i className="vtshade" /><i className="vtshade2" />
-      <i className="vtseek" /><i className="vtlight" />
+      <i className="vtseek" /><i className="vtlight" /><i className="vtglare" />
       <i className="vttop" />
     </div>
   );
 }
 
-const Back = ({ v }: { v: Votar }) => <button className="vtback" aria-label="Voltar" onClick={v.back}><BackIcon /></button>;
+const Back = ({ v }: { v: Votacao }) => <button className="vtback" aria-label="Voltar" onClick={v.back}><BackIcon /></button>;
 
-export function Intro({ v }: { v: Votar }) {
+export function Intro({ v }: { v: Votacao }) {
   const leave = (to: () => void) => { nav.close(); to(); };
   return (
     <>
-      <OpenEnvelope />
       <div className="vtbar"><Back v={v} /></div>
-      <div className="vtintro">
+      <div className="vtintro" data-out={v.scene === 'i1' || undefined}>
         <b>Lanterninha de Ouro 2026</b>
         <h1>Qual foi o melhor filme de&nbsp;2026?</h1>
         {!v.loggedIn ? (
@@ -58,7 +59,7 @@ const label = (o: OuroOption, seen: boolean) => (o.person ? `${o.person.name}, $
 /** Nome comprido encolhe para não descer em cima da lista. */
 const size = (t: string) => (t.length > 34 ? 'xs' : t.length > 24 ? 's' : undefined);
 
-export function Voting({ v }: { v: Votar }) {
+export function Voting({ v }: { v: Votacao }) {
   const { name, hint } = OURO_INFO[v.cat];
   const wide = useWide(); // no computador as fotos são maiores: pede arquivos maiores
   const grid = useRef<HTMLDivElement>(null);
@@ -69,6 +70,7 @@ export function Voting({ v }: { v: Votar }) {
     : v.person ? <><span className="cel">Escolha alguém aqui embaixo</span><span className="pc">Escolha alguém aqui ao lado</span></>
       : <><span className="cel">Escolha um filme aqui embaixo</span><span className="pc">Escolha um filme aqui ao lado</span></>;
   const last = v.step === OURO_CATS.length;
+  const who = v.choices.find((c) => c.on)?.option.person ?? v.vote?.person; // na lista vem a dupla de direção completa
   return (
     <div className="vtvote">
       <div className="vtbar">
@@ -76,27 +78,37 @@ export function Voting({ v }: { v: Votar }) {
         <div className="vtsteps" role="img" aria-label={`Categoria ${v.step} de ${OURO_CATS.length}`}>
           {OURO_CATS.map((c, i) => <i key={c} className={i < v.step ? 'on' : ''} />)}
         </div>
+        <SoundButton />
       </div>
-      <div className="vtfade" key={v.cat}>
+      <div className="vtmain" data-scene={v.scene ?? undefined} data-out={v.out || undefined}>
         <header><h1 className={name.length > 22 ? 'long' : ''}>{name}</h1><p>{hint}</p></header>
         <div className="vtstage" aria-live="polite">
-          {!v.vote ? <div className="vtempty">{invite}</div> : v.vote.person ? (
-            <>
-              <div className="vtface"><Faces key={v.vote.person.id} who={v.choices.find((c) => c.on)?.option.person ?? v.vote.person} big /></div>
-              <div className="vtmini"><Poster key={v.vote.film.id} img={v.vote.film.img} title={v.vote.film.t} size={wide ? 'w342' : 'w185'} /></div>
-            </>
-          ) : <div className="vtposter"><Poster key={v.vote.film.id} img={v.vote.film.img} title={v.vote.film.t} size={wide ? 'w780' : 'w500'} /></div>}
-          {v.vote && (
-            <div className="vtname">
-              <b data-size={size(v.vote.person?.name ?? v.vote.film.t)}>{v.vote.person?.name ?? v.vote.film.t}</b>
-              <small>{v.vote.person ? v.vote.film.t : v.madeBy}</small>
-            </div>
+          {!v.vote ? <div className="vtempty">{invite}</div> : (
+            <Flight key={v.flight.n} {...v.flight}>
+              {v.vote.person ? (
+                <>
+                  <i className="vtwave round" />
+                  <div className="vtface"><Photo key={v.vote.person.id} small={<Faces who={who!} />} big={<Faces who={who!} big />} /></div>
+                  <div className="vtmini"><Poster key={v.vote.film.id} img={v.vote.film.img} title={v.vote.film.t} size={wide ? 'w342' : 'w185'} /></div>
+                </>
+              ) : (
+                <>
+                  <i className="vtwave" />
+                  <div className="vtposter"><Photo key={v.vote.film.id} small={<Poster img={v.vote.film.img} title={v.vote.film.t} size={wide ? 'w342' : 'w185'} />}
+                    big={<Poster img={v.vote.film.img} title={v.vote.film.t} size={wide ? 'w780' : 'w500'} fallback={false} />} /></div>
+                </>
+              )}
+              <div className="vtname">
+                <b data-size={size(v.vote.person?.name ?? v.vote.film.t)}>{v.vote.person?.name ?? v.vote.film.t}</b>
+                <small>{v.vote.person ? v.vote.film.t : v.madeBy}</small>
+              </div>
+            </Flight>
           )}
         </div>
         <div className={`vtgrid${v.person ? ' people' : ''}${v.vote ? ' chosen' : ''}`} ref={grid} role="group" aria-label={v.person ? 'Pessoas' : 'Filmes'}>
           {v.loading && !v.choices.length && Array.from({ length: v.person ? 6 : 8 }, (_, i) => <span key={i} className="vtwait" aria-hidden="true" />)}
-          {v.choices.map(({ key, option: o, on, seen }) => (
-            <button key={key} aria-label={label(o, seen)} aria-pressed={on} onClick={() => v.pick(o)}>
+          {v.choices.map((c) => { const { key, option: o, on, seen } = c; return (
+            <button key={key} aria-label={label(o, seen)} aria-pressed={on} onClick={(e) => v.pick(c, e.currentTarget.querySelector('.vtf, .f') ?? e.currentTarget)}>
               {o.person ? (
                 <>
                   <span className="vtp"><span className="f"><Faces who={o.person} /></span><span className="m"><Poster img={o.film.img} title={o.film.t} size={wide ? 'w185' : 'w92'} /></span></span>
@@ -104,7 +116,7 @@ export function Voting({ v }: { v: Votar }) {
                 </>
               ) : <><span className="vtf"><Poster img={o.film.img} title={o.film.t} size={wide ? 'w342' : 'w185'} /></span><b>{o.s ? <><i>★</i> {fmt(o.s)}</> : seen ? 'Já vi' : null}</b></>}
             </button>
-          ))}
+          ); })}
           {/* "Roubado do cinema" só tem os filmes da lista: não há como conferir a janela de cinema de outro */}
           {v.cat !== 'roubado' && <button className="vtother" onClick={v.search.start} aria-label={v.person ? 'Procurar outra pessoa' : 'Procurar outro filme que você viu'}>
             {v.person ? <><span><FindIcon /></span>Outra pessoa</> : <span><FindIcon />Vi outro</span>}
@@ -118,7 +130,7 @@ export function Voting({ v }: { v: Votar }) {
   );
 }
 
-export function SearchView({ v }: { v: Votar }) {
+export function SearchView({ v }: { v: Votacao }) {
   const s = v.search;
   const hint = v.person ? 'Nome da pessoa ou do filme' : 'Nome do filme';
   return (
@@ -137,7 +149,7 @@ export function SearchView({ v }: { v: Votar }) {
         </p>
         <div className="vtfound">
           {!s.busy && s.results.map((o) => (
-            <button key={`${o.person?.id}|${o.film.id}`} onClick={() => s.pick(o)}>
+            <button key={`${o.person?.id}|${o.film.id}`} onClick={() => s.pick({ option: o, on: v.chosen(o), seen: v.isSeen(o) })}>
               {o.person ? <span className="vtthumb who"><Faces who={o.person} /></span>
                 : <span className="vtthumb"><Poster img={o.film.img} title={o.film.t} size="w92" /></span>}
               <span><b>{o.person?.name ?? o.film.t}</b><small>{o.person ? o.film.t : o.film.y}</small></span>
@@ -150,7 +162,7 @@ export function SearchView({ v }: { v: Votar }) {
 }
 
 /** Escolheu um filme que não está nos vistos: pergunta antes de votar. */
-export function AskSeen({ v }: { v: Votar }) {
+export function AskSeen({ v }: { v: Votacao }) {
   const a = v.ask!;
   return (
     <div className="vtask" onClick={(e) => { if (e.target === e.currentTarget) a.no(); }}>
@@ -165,17 +177,21 @@ export function AskSeen({ v }: { v: Votar }) {
   );
 }
 
-export function List({ v }: { v: Votar }) {
+export function List({ v }: { v: Votacao }) {
+  // Enviando, o texto fica como estava: ele não pode mudar enquanto a lista sai da tela
+  const text = useRef(v);
+  if (!v.sending) text.current = v;
+  const { changed, sent } = text.current;
   return (
-    <div className="vtlist vtfade">
-      <div className="vtbar"><Back v={v} /></div>
+    <div className="vtlist" data-out={v.scene === 'f0' || undefined}>
+      <div className="vtbar"><Back v={v} /><SoundButton /></div>
       <h1>Seus votos</h1>
-      <p>{v.changed ? 'Você ainda não enviou as mudanças. Até lá, valem os votos de antes.' : <>{v.sent && 'Já enviados. '}<span className="cel">Toque</span><span className="pc">Clique</span> em um para mudar.</>}</p>
+      <p>{changed ? 'Você ainda não enviou as mudanças. Até lá, valem os votos de antes.' : <>{sent && 'Já enviados. '}<span className="cel">Toque</span><span className="pc">Clique</span> em um para mudar.</>}</p>
       <div className="vtrows">
         {OURO_CATS.map((c, i) => {
           const x = v.votes.find((y) => y.cat === c);
           return (
-            <button key={c} onClick={() => v.open(i)}>
+            <button key={c} style={{ animationDelay: `${i * 0.035}s` }} onClick={() => v.open(i)}>
               <span className="vtthumb">{x && <Poster img={x.film.img} title={x.film.t} size="w92" />}</span>
               <span><small>{OURO_INFO[c].name}{c === 'decepcao' ? ', só você vê' : ''}</small><b className={x ? '' : 'no'}>{x ? x.person?.name ?? x.film.t : 'Sem voto'}</b></span>
               <GoIcon />
@@ -196,9 +212,9 @@ export function List({ v }: { v: Votar }) {
   );
 }
 
-export function End({ v }: { v: Votar }) {
+export function End({ v }: { v: Votacao }) {
   return (
-    <div className="vtend vtfade">
+    <div className="vtend">
       <h1>Pronto, <br />você votou!</h1>
       <p>A cortina abre no dia 16, às 19h.<br />Dá para mudar seus votos até o dia 15.</p>
       <span />

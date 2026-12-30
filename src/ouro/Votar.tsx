@@ -4,7 +4,9 @@
 import { useEffect, useLayoutEffect, useRef, type CSSProperties } from 'react';
 import { useWide } from '../components/hooks';
 import { AskSeen, Curtain, End, Intro, List, SearchView, Voting } from './cenas';
-import { END, LIST, useVotar, type Votar as Vote } from './useVotar';
+import { VoteEnvelope } from './pecas';
+import { sealing, useCenas, type Votacao } from './useCenas';
+import { END, LIST } from './useVotar';
 import './votar.css';
 import './votar-pc.css';
 
@@ -36,7 +38,7 @@ function useScale(size: { w: number; h: number }) {
 
 /** Teclado: Enter faz o botão principal da tela, Esc fecha a janela aberta.
  *  Quem anda com Tab continua escolhendo com Enter: aí ele vale para o botão em foco. */
-function useKeys(v: Vote) {
+function useKeys(v: Votacao) {
   const last = useRef(v);
   last.current = v;
   useEffect(() => {
@@ -57,7 +59,7 @@ function useKeys(v: Vote) {
 }
 
 export default function Votar({ start }: { start?: 'lista' }) {
-  const v = useVotar(start);
+  const v = useCenas(start);
   const wide = useWide();
   const box = useScale(wide ? PC : PHONE);
   useKeys(v);
@@ -66,6 +68,7 @@ export default function Votar({ start }: { start?: 'lista' }) {
   useEffect(() => { root.current?.focus({ preventScroll: true }); }, []);
   // Com uma janela por cima, o que está atrás não recebe foco nem clique (o React 18 ainda não conhece o atributo)
   const behind = (v.search.open || v.ask ? { inert: '' } : {}) as object;
+  const intro = v.step === 0 || !v.loggedIn || v.toGo > 0;
   return (
     <div className="vt" ref={root} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Votação do Lanterninha de Ouro">
       <div className="vtbox" ref={box} style={{ '--k': 1, '--w': `${PHONE.w}px`, '--h': '100%' } as CSSProperties}>
@@ -77,8 +80,9 @@ export default function Votar({ start }: { start?: 'lista' }) {
                 <button className="vtalt" onClick={v.back}>Voltar</button>
                 {v.failed && <><p>Não consegui carregar seus votos. Confira a internet.</p><button className="vtgo" onClick={v.retry}>Tentar de novo</button></>}
               </div>
-            ) : v.step === 0 || !v.loggedIn || v.toGo > 0 ? <Intro v={v} />
-              : v.step === LIST ? <List v={v} /> : v.step === END ? <End v={v} /> : v.search.open && !wide ? null : <Voting v={v} />}
+            ) : intro ? <Intro v={v} />
+              : v.step === LIST ? (sealing(v.scene) < 1 ? <List v={v} /> : null) : v.step === END ? <End v={v} /> : v.search.open && !wide ? null : <Voting v={v} />}
+            {v.ready && <VoteEnvelope v={v} intro={intro} />}
           </div>
           {v.search.open && <SearchView v={v} />}
           {v.ask && <AskSeen v={v} />}
