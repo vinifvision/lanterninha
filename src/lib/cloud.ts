@@ -8,6 +8,7 @@ import { pastDate, pname, POSTER_PATH, UUID } from './format';
 import type { CineTag, Film, FilmInfo, FriendRating, Friends, Profile, RatedFilm, Rec, TagStatus, TopItem } from './types';
 import { queryClient } from './query';
 import { newsAt, type MyLikes, type SeenMap } from './avisos';
+import { rowToVote, voteToRow, type OuroDates, type OuroVote } from './ouro';
 
 export type SyncState = 'off' | 'busy' | 'ok' | 'err';
 export interface CloudUser { id: string; email: string }
@@ -771,6 +772,37 @@ export const cloud = {
       const { error } = await sb.from('friend_seen').upsert({ user_id: user.id, friend_id: friendId, seen_until: new Date(ts).toISOString() });
       return !error;
     } catch { return false; }
+  },
+
+  // ---------- Lanterninha de Ouro (script supabase-ouro.sql). Quem confere o prazo é o banco.
+
+  /** As datas de uma edição. Vale também sem conta. Dá erro sem internet ou sem a tabela. */
+  async ouroDates(edition: string): Promise<OuroDates> {
+    if (!sb) throw new Error('sem conexão');
+    const { data, error } = await sb.from('ouro_editions').select('opens_at,closes_at,result_at').eq('id', edition).maybeSingle();
+    if (error) throw error;
+    const at = (v: unknown) => Date.parse(String(v));
+    const d: OuroDates = { opens: at(data?.opens_at), closes: at(data?.closes_at), result: at(data?.result_at) };
+    if (!Object.values(d).every(Number.isFinite)) throw new Error('datas da votação indisponíveis');
+    return d;
+  },
+  /** Os seus votos já enviados. Dá erro se não conseguiu ler: [] quer dizer que você ainda não votou. */
+  async myOuro(edition: string): Promise<OuroVote[]> {
+    if (!sb || !user) return [];
+    const { data, error } = await sb.from('ouro_votes').select('category,film_id,person_id,info').eq('user_id', user.id).eq('edition', edition);
+    if (error) throw error;
+    return (data || []).map(rowToVote).filter((v): v is OuroVote => !!v);
+  },
+  /** Envia os votos, no lugar dos que já existiam: ou troca todos, ou nenhum. Devolve '' quando deu certo. */
+  async sendOuro(edition: string, votes: OuroVote[]): Promise<string> {
+    if (!sb || !user) return 'Entre na sua conta para votar.';
+    try {
+      const { error } = await sb.rpc('ouro_send', { ed: edition, votes: votes.map(voteToRow) });
+      if (!error) return '';
+      if (error.message.includes('votacao_fechada')) return 'A votação não está aberta agora.';
+      if (error.message.includes('sem_voto')) return 'Escolha pelo menos um.';
+    } catch { /* sem internet: cai no aviso abaixo */ }
+    return 'Não consegui enviar seus votos. Confira a internet e tente de novo.';
   },
 };
 

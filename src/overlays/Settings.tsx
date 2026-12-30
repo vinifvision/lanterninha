@@ -66,7 +66,7 @@ export function Settings() {
       <p className="setnote">Mostra de novo, passo a passo, como dar uma nota.</p>
 
       <Backup />
-      <p className="setnote">O backup guarda seus filmes em um arquivo, para o caso de você querer uma cópia fora da conta.</p>
+      <p className="setnote">O backup guarda seus filmes e seus votos do Lanterninha de Ouro em um arquivo, para o caso de você querer uma cópia fora da conta.</p>
 
       {user && (
         <>
@@ -80,6 +80,7 @@ export function Settings() {
         <b>Lanterninha</b>
         <span>Versão {APP_VERSION}</span>
         <span>Criado por Vinícius Fernandes</span>
+        <a href="/privacidade.html" target="_blank" rel="noopener">Política de privacidade</a>
         <small>
           Dados e imagens de filmes: <a href="https://www.themoviedb.org/" target="_blank" rel="noopener noreferrer">TMDB</a>.
           Onde assistir: JustWatch. Este produto usa a API do TMDB, mas não é endossado nem certificado pelo TMDB.

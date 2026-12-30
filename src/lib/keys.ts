@@ -38,4 +38,8 @@ export const keys = {
   friendSeen: (userId: string) => ['amigos', 'vistos', userId] as const,
   /** As curtidas nas suas reviews e até quando você já viu (o aviso no Início). */
   myLikes: (userId: string) => ['amigos', 'curtidas', userId] as const,
+  /** As datas de uma edição do Lanterninha de Ouro. */
+  ouroDates: (edition: string) => ['ouro', edition, 'datas'] as const,
+  /** Os votos que você já enviou no Lanterninha de Ouro. */
+  myOuro: (edition: string, userId: string) => ['ouro', edition, 'votos', userId] as const,
 };
