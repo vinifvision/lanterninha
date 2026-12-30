@@ -40,6 +40,8 @@ export function toggleVote(votes: OuroVote[], v: OuroVote): OuroVote[] {
   const rest = votes.filter((x) => x.cat !== v.cat);
   return sameVote(votes.find((x) => x.cat === v.cat), v) ? rest : [...rest, v];
 }
+/** Quantos filmes a pessoa precisa ter visto para votar (de qualquer ano). O banco confere: supabase-ouro-regras.sql. */
+export const OURO_MIN_SEEN = 5;
 /** Precisa de pelo menos um voto que conte: a decepção é só da pessoa. */
 export const canSend = (votes: OuroVote[]) => votes.some((v) => v.cat !== 'decepcao');
 
@@ -79,6 +81,11 @@ export function rowToVote(row: unknown): OuroVote | null {
 
 /** Momentos da edição, em milissegundos. */
 export interface OuroDates { opens: number; closes: number; result: number }
+/** As datas de 2026, iguais às do supabase-ouro.sql (o ouro.test.ts confere). Servem até as do banco chegarem.
+ *  O -03:00 é o horário de Recife e vale para qualquer fuso de celular. */
+export const OURO_DATES: OuroDates = {
+  opens: Date.parse('2027-01-08T00:00-03:00'), closes: Date.parse('2027-01-16T00:00-03:00'), result: Date.parse('2027-01-16T19:00-03:00'),
+};
 export type OuroPhase = 'vemai' | 'votar' | 'votou' | 'hoje' | 'resultado';
 
 /** Em que fase a premiação está. `voted`: a pessoa já enviou os votos dela. */
@@ -103,11 +110,3 @@ export function testPhase(dev: boolean = import.meta.env.DEV, at: Pick<Location,
 
 /** A edição em uso. No modo de teste os votos vão para uma edição separada, que não conta para o resultado. */
 export const ouroEdition = () => (testPhase() ? 'teste' : '2026');
-
-// ---------- cartão "Vem aí" (até as telas de votar ficarem prontas)
-
-/** Fim da votação: meia-noite de 15 para 16/01/2027 em Recife (o -03:00 vale para qualquer fuso de celular). */
-const VOTACAO_ATE = Date.parse('2027-01-16T00:00:00-03:00');
-
-/** O "Vem aí" some sozinho quando o prazo passa, para não ficar anunciando algo que já foi. */
-export const ouroVemAi = () => Date.now() < VOTACAO_ATE;

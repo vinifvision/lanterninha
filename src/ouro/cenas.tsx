@@ -1,0 +1,189 @@
+// As telas da votação do Lanterninha de Ouro. Tudo na frente da cortina fechada: palco e estatueta são a surpresa do resultado.
+// Portado de lanterninha-ouro/desenho/Main.dc.html. As medidas moram no votar.css.
+import { useEffect, useRef } from 'react';
+import { Poster } from '../components/Poster';
+import { fmt } from '../lib/format';
+import { OURO_CATS, OURO_INFO, OURO_MIN_SEEN } from '../lib/ouro';
+import type { OuroOption } from '../lib/ouro-filmes';
+import { nav } from '../nav';
+import { BackIcon, Face, FindIcon, GoIcon, OpenEnvelope } from './pecas';
+import { END, LIST, type Votar } from './useVotar';
+
+/** A cortina, a sombra e a luz: procura enquanto ninguém foi escolhido e para em cima do escolhido. */
+export function Curtain({ v }: { v: Votar }) {
+  const voting = v.step > 0 && v.step < LIST;
+  const light = !voting ? (v.step === LIST ? 'off' : 'wide') : !v.vote ? 'seek' : v.cat === 'decepcao' ? 'dim' : 'on';
+  return (
+    <div className="vtcurtain" data-light={light} data-front={v.step === 0 || v.step === END || undefined} data-end={v.step === END || undefined} aria-hidden="true">
+      <i className="vtc l" /><i className="vtc r" />
+      <i className="vtgap" /><i className="vtshade" /><i className="vtshade2" />
+      <i className="vtseek" /><i className="vtlight" />
+      <i className="vttop" />
+    </div>
+  );
+}
+
+const Back = ({ v }: { v: Votar }) => <button className="vtback" aria-label="Voltar" onClick={v.back}><BackIcon /></button>;
+
+export function Intro({ v }: { v: Votar }) {
+  const leave = (to: () => void) => { nav.close(); to(); };
+  return (
+    <>
+      <OpenEnvelope />
+      <div className="vtbar"><Back v={v} /></div>
+      <div className="vtintro">
+        <b>Lanterninha de Ouro 2026</b>
+        <h1>Qual foi o melhor filme de&nbsp;2026?</h1>
+        {!v.loggedIn ? (
+          <>
+            <p>Vote até 15 de janeiro.</p><span />
+            <button className="vtgo" onClick={() => leave(() => nav.open({ k: 'signup' }))}>Criar conta para votar</button>
+            <button className="vtalt" onClick={() => leave(() => nav.tab('prof'))}>Já tenho conta</button>
+          </>
+        ) : v.toGo > 0 ? (
+          <>
+            <p className="tall">Para votar, marque pelo menos {OURO_MIN_SEEN} filmes que você já viu. {v.toGo === 1 ? 'Falta 1.' : `Faltam ${v.toGo}.`}</p><span />
+            <button className="vtgo" onClick={() => leave(() => nav.tab('search'))}>Procurar filmes</button>
+          </>
+        ) : (
+          <><p>Vote até 15 de janeiro.</p><span /><button className="vtgo" onClick={v.next}>Votar</button></>
+        )}
+      </div>
+    </>
+  );
+}
+
+const label = (o: OuroOption) => o.person ? `${o.person.name}, ${o.film.t}` : o.film.t + (o.s ? `, sua nota ${fmt(o.s)}` : '');
+/** Nome comprido encolhe para não descer em cima da lista. */
+const size = (t: string) => (t.length > 34 ? 'xs' : t.length > 24 ? 's' : undefined);
+
+export function Voting({ v }: { v: Votar }) {
+  const { name, hint } = OURO_INFO[v.cat];
+  const grid = useRef<HTMLDivElement>(null);
+  useEffect(() => { grid.current?.scrollTo?.({ top: 0 }); }, [v.cat]);
+  const empty = !v.loading && !v.choices.length;
+  const invite = empty
+    ? v.cat === 'nac' ? 'Você ainda não marcou um filme brasileiro de 2026' : 'Você ainda não marcou um filme de 2026'
+    : v.person ? <><span className="cel">Escolha alguém aqui embaixo</span><span className="pc">Escolha alguém aqui ao lado</span></>
+      : <><span className="cel">Escolha um filme aqui embaixo</span><span className="pc">Escolha um filme aqui ao lado</span></>;
+  const last = v.step === OURO_CATS.length;
+  return (
+    <div className="vtvote">
+      <div className="vtbar">
+        <Back v={v} />
+        <div className="vtsteps" role="img" aria-label={`Categoria ${v.step} de ${OURO_CATS.length}`}>
+          {OURO_CATS.map((c, i) => <i key={c} className={i < v.step ? 'on' : ''} />)}
+        </div>
+      </div>
+      <div className="vtfade" key={v.cat}>
+        <header><h1 className={name.length > 22 ? 'long' : ''}>{name}</h1><p>{hint}</p></header>
+        <div className="vtstage" aria-live="polite">
+          {!v.vote ? <div className="vtempty">{invite}</div> : v.vote.person ? (
+            <>
+              <div className="vtface"><Face key={v.vote.person.id} name={v.vote.person.name} photo={v.vote.person.photo} big /></div>
+              <div className="vtmini"><Poster key={v.vote.film.id} img={v.vote.film.img} title={v.vote.film.t} /></div>
+            </>
+          ) : <div className="vtposter"><Poster key={v.vote.film.id} img={v.vote.film.img} title={v.vote.film.t} size="w500" /></div>}
+          {v.vote && (
+            <div className="vtname">
+              <b data-size={size(v.vote.person?.name ?? v.vote.film.t)}>{v.vote.person?.name ?? v.vote.film.t}</b>
+              <small>{v.vote.person ? v.vote.film.t : v.madeBy}</small>
+            </div>
+          )}
+        </div>
+        <div className={`vtgrid${v.person ? ' people' : ''}${v.vote ? ' chosen' : ''}`} ref={grid} role="group" aria-label={v.person ? 'Pessoas' : 'Filmes'}>
+          {v.loading && !v.choices.length && Array.from({ length: v.person ? 6 : 8 }, (_, i) => <span key={i} className="vtwait" aria-hidden="true" />)}
+          {v.choices.map(({ key, option: o, on }) => (
+            <button key={key} aria-label={label(o)} aria-pressed={on} onClick={() => v.pick(o)}>
+              {o.person ? (
+                <>
+                  <span className="vtp"><span className="f"><Face name={o.person.name} photo={o.person.photo} /></span><span className="m"><Poster img={o.film.img} title={o.film.t} size="w92" /></span></span>
+                  <b>{o.person.name}</b><small>{o.film.t}</small>
+                </>
+              ) : <><span className="vtf"><Poster img={o.film.img} title={o.film.t} /></span><b>{o.s ? <><i>★</i> {fmt(o.s)}</> : null}</b></>}
+            </button>
+          ))}
+          <button className="vtother" onClick={v.search.start} aria-label={v.person ? 'Procurar outra pessoa' : 'Procurar outro filme que você viu'}>
+            {v.person ? <><span><FindIcon /></span>Outra pessoa</> : <span><FindIcon />Vi outro</span>}
+          </button>
+          {v.missing > 0 && <p className="vtmiss">Não consegui conferir {v.missing === 1 ? '1 filme' : `${v.missing} filmes`}. <button onClick={v.reload}>Tentar de novo</button></p>}
+        </div>
+        <footer><button className={`vtgo${v.vote || v.editing ? '' : ' skip'}`} onClick={v.next}>{v.editing ? 'Pronto' : !v.vote ? 'Pular esta categoria' : last ? 'Conferir meus votos' : 'Próxima'}</button></footer>
+      </div>
+    </div>
+  );
+}
+
+export function SearchView({ v }: { v: Votar }) {
+  const s = v.search;
+  const hint = v.person ? 'Nome da pessoa ou do filme' : 'Nome do filme';
+  return (
+    <div className="vtsearch" role="dialog" aria-label={hint}>
+      <div className="vtsbox">
+        <div className="vtshead">
+          <button className="vtback" aria-label="Fechar a busca" onClick={s.close}><BackIcon /></button>
+          <label><FindIcon /><input autoFocus value={s.text} onChange={(e) => s.type(e.target.value)} aria-label={hint} placeholder={hint} autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="search" /></label>
+        </div>
+        <p role="status">
+          {s.failed ? 'Não consegui buscar agora. Confira a internet e tente de novo.'
+            : s.none ? 'Não achei nenhum lançamento de 2026 com esse nome.'
+              : s.busy ? 'Procurando…'
+                : s.idle && s.results.length ? 'O resto do elenco dos filmes que você viu. Ou procure pelo nome.'
+                  : s.results.length ? 'O filme que você escolher entra nos seus vistos.' : 'Valem os filmes que estrearam no Brasil em 2026.'}
+        </p>
+        <div className="vtfound">
+          {!s.busy && s.results.map((o) => (
+            <button key={`${o.person?.id}|${o.film.id}`} onClick={() => s.pick(o)}>
+              {o.person ? <span className="vtthumb who"><Face name={o.person.name} photo={o.person.photo} /></span>
+                : <span className="vtthumb"><Poster img={o.film.img} title={o.film.t} size="w92" /></span>}
+              <span><b>{o.person?.name ?? o.film.t}</b><small>{o.person ? o.film.t : o.film.y}</small></span>
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function List({ v }: { v: Votar }) {
+  return (
+    <div className="vtlist vtfade">
+      <div className="vtbar"><Back v={v} /></div>
+      <h1>Seus votos</h1>
+      <p>{v.changed ? 'Você ainda não enviou as mudanças. Até lá, valem os votos de antes.' : <>{v.sent && 'Já enviados. '}<span className="cel">Toque</span><span className="pc">Clique</span> em um para mudar.</>}</p>
+      <div className="vtrows">
+        {OURO_CATS.map((c, i) => {
+          const x = v.votes.find((y) => y.cat === c);
+          return (
+            <button key={c} onClick={() => v.open(i)}>
+              <span className="vtthumb">{x && <Poster img={x.film.img} title={x.film.t} size="w92" />}</span>
+              <span><small>{OURO_INFO[c].name}{c === 'decepcao' ? ', só você vê' : ''}</small><b className={x ? '' : 'no'}>{x ? x.person?.name ?? x.film.t : 'Sem voto'}</b></span>
+              <GoIcon />
+            </button>
+          );
+        })}
+      </div>
+      <footer>
+        {v.error && <p role="alert">{v.error}</p>}
+        <button className="vtgo" disabled={!v.canSend || v.sending || (v.sent && !v.changed)} onClick={() => void v.send()}>
+          {!v.canSend ? 'Escolha pelo menos um' : v.sending ? 'Enviando…' : v.sent ? (v.changed ? 'Salvar mudanças' : 'Seus votos estão guardados') : 'Enviar meus votos'}
+        </button>
+        {v.sent && !v.sending && (v.changed
+          ? <button className="vtalt" onClick={v.discard}>Descartar mudanças</button>
+          : <button className="vtalt" onClick={v.restart}>Votar tudo de novo</button>)}
+      </footer>
+    </div>
+  );
+}
+
+export function End({ v }: { v: Votar }) {
+  return (
+    <div className="vtend vtfade">
+      <h1>Pronto, <br />você votou!</h1>
+      <p>A cortina abre no dia 16, às 19h.<br />Dá para mudar seus votos até o dia 15.</p>
+      <span />
+      <button className="vtgo" onClick={() => { nav.close(); nav.tab('home'); }}>Voltar ao início</button>
+      <button className="vtalt" onClick={v.review}>Mudar meus votos</button>
+    </div>
+  );
+}

@@ -8,8 +8,13 @@ const YEAR = '2026';
 /** Ano mundial mais antigo que ainda pode ter estreado aqui em 2026. Evita consultar tudo o que a pessoa já viu,
  *  e deixa de fora clássico que só voltou aos cinemas. */
 const OLDEST = 2024;
-/** Quantos papéis do elenco contam como principais, e quantas pessoas de cada filme aparecem na lista. */
-const LEADS = 8, PER_FILM = 2;
+/** O TMDB não diz quem é protagonista, mas a ordem do elenco costuma dizer: só os primeiros nomes contam como papel principal. */
+const LEADS = 4;
+/** Quem aparece como a própria pessoa (documentário, participação especial) não está atuando. */
+const SELF = /\b(self|himself|herself|themselves)\b|\bel[ea] mesm[oa]\b/i;
+const DOCUMENTARY = 99; // gênero no TMDB
+/** Quantas pessoas do resto do elenco aparecem antes de digitar na busca. */
+const MAX_MORE = 60;
 /** Quantos resultados da busca são conferidos no TMDB. */
 const MAX_FILMS = 8, MAX_PEOPLE = 4;
 
@@ -22,6 +27,7 @@ export interface OuroFilm {
   /** Sua nota, se você deu */
   s?: number;
   brazilian: boolean;
+  /** Quem atua. Vazio em documentário */
   cast: Credits['cast'];
   heads: Credits['heads'];
 }
@@ -58,7 +64,9 @@ async function check(film: VoteFilm, s?: number): Promise<OuroFilm | null> {
   if (!isEligible(d)) return null;
   // Sem os créditos o filme ainda recebe voto; só não aparece quem fez
   const c = await movieCredits(film.id).catch(() => null);
-  return { film, ...(s ? { s } : {}), brazilian: d.brazilian, cast: c?.cast ?? [], heads: c?.heads ?? NO_HEADS };
+  return { film, ...(s ? { s } : {}), brazilian: d.brazilian,
+    cast: d.genreIds?.includes(DOCUMENTARY) ? [] : (c?.cast ?? []).filter((p) => !SELF.test(p.character)),
+    heads: c?.heads ?? NO_HEADS };
 }
 
 /** Os seus filmes que valem. `missing`: quantos não deu para conferir agora (sem internet, por exemplo). */
@@ -72,17 +80,30 @@ export async function loadOuroFilms(all: Film[]): Promise<{ films: OuroFilm[]; m
 function peopleOf(f: OuroFilm, cat: OuroCat, leadsOnly: boolean): VotePerson[] {
   if (cat === 'dir') return f.heads.dir;
   const g = cat === 'atriz' ? 'f' : 'm';
-  const found = (leadsOnly ? f.cast.slice(0, LEADS) : f.cast).filter((p) => p.id && (p.gender === g || !p.gender));
-  return (leadsOnly ? found.slice(0, PER_FILM) : found).map((p) => ({ id: p.id!, name: p.name, photo: p.photo }));
+  const fits = f.cast.filter((p) => p.id && (p.gender === g || !p.gender));
+  const lead = f.cast.slice(0, LEADS).find((p) => p.id && p.gender === g);
+  // Sem gênero no TMDB, só os dois primeiros nomes do filme entram como protagonistas (nas duas categorias)
+  const found = leadsOnly ? fits.filter((p) => p === lead || (!p.gender && f.cast.indexOf(p) < 2)) : fits;
+  return found.map((p) => ({ id: p.id!, name: p.name, photo: p.photo }));
 }
 
-/** O que aparece para votar numa categoria. Pessoas: primeiro o nome principal de cada filme, depois o segundo. */
+/** Cada pessoa uma vez só. Fica o filme que veio primeiro: o que você deu a maior nota. */
+function onePerPerson(list: OuroOption[]): OuroOption[] {
+  const seen = new Set<number>();
+  return list.filter((o) => !seen.has(o.person!.id) && !!seen.add(o.person!.id));
+}
+
+/** "Outra pessoa", antes de digitar: o resto do elenco dos filmes que você viu. */
+export function moreFor(cat: OuroCat, films: OuroFilm[]): OuroOption[] {
+  if (!isPersonCat(cat)) return [];
+  const shown = new Set(optionsFor(cat, films).map((o) => o.person!.id));
+  return onePerPerson(films.flatMap((f) => peopleOf(f, cat, false).map((person): OuroOption => ({ film: f.film, person }))))
+    .filter((o) => !shown.has(o.person!.id)).slice(0, MAX_MORE);
+}
+
+/** O que aparece para votar numa categoria. Em atriz e ator, só os protagonistas. */
 export function optionsFor(cat: OuroCat, films: OuroFilm[]): OuroOption[] {
-  if (isPersonCat(cat)) {
-    const rows = films.map((f) => peopleOf(f, cat, true).map((person): OuroOption => ({ film: f.film, person, s: f.s })));
-    const most = Math.max(0, ...rows.map((r) => r.length));
-    return Array.from({ length: most }, (_, i) => rows.flatMap((r) => r[i] ?? [])).flat();
-  }
+  if (isPersonCat(cat)) return onePerPerson(films.flatMap((f) => peopleOf(f, cat, true).map((person): OuroOption => ({ film: f.film, person, s: f.s }))));
   const list = cat === 'nac' ? films.filter((f) => f.brazilian) : films;
   return (cat === 'decepcao' ? [...list].reverse() : list).map((f) => ({ film: f.film, s: f.s }));
 }

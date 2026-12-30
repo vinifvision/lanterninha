@@ -1,26 +1,20 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
+import regras from '../../supabase-ouro-regras.sql?raw';
 import sql from '../../supabase-ouro.sql?raw';
-import { canSend, OURO_CATS, ouroPhase, ouroVemAi, rowToVote, testPhase, toggleVote, voteToRow, type OuroVote } from './ouro';
+import { canSend, OURO_CATS, OURO_DATES, OURO_MIN_SEEN, ouroPhase, rowToVote, testPhase, toggleVote, voteToRow, type OuroVote } from './ouro';
 
 const ms = (quando: string) => Date.parse(quando);
-const em = (quando: string) => vi.spyOn(Date, 'now').mockReturnValue(ms(quando));
-afterEach(() => vi.restoreAllMocks());
-
-describe('Vem aí o Lanterninha de Ouro', () => {
-  it('vale até o último minuto de 15 de janeiro, no horário de Recife', () => {
-    em('2027-01-15T23:59:00-03:00');
-    expect(ouroVemAi()).toBe(true);
-  });
-  it('some quando o prazo passa', () => {
-    em('2027-01-16T00:00:00-03:00');
-    expect(ouroVemAi()).toBe(false);
-  });
-});
 
 describe('fases', () => {
-  const datas = { opens: ms('2027-01-08T00:00-03:00'), closes: ms('2027-01-16T00:00-03:00'), result: ms('2027-01-16T19:00-03:00') };
-  const fase = (quando: string, votou = false) => ouroPhase(datas, votou, ms(quando));
+  const fase = (quando: string, votou = false) => ouroPhase(OURO_DATES, votou, ms(quando));
+
+  it('as datas e o mínimo de filmes do código são os mesmos do banco', () => {
+    const linha = /\('2026',\s*'([^']+)', '([^']+)', '([^']+)'\)/.exec(sql)!;
+    expect(linha.slice(1).map((d) => ms(d.replace(' ', 'T')))).toEqual([OURO_DATES.opens, OURO_DATES.closes, OURO_DATES.result]);
+    expect(regras).toContain(`ouro_seen_count() >= ${OURO_MIN_SEEN}`);
+    expect(regras).toContain(`ouro_seen_count() < ${OURO_MIN_SEEN}`);
+  });
 
   it('troca na hora exata de cada data', () => {
     expect(fase('2027-01-07T23:59:59-03:00')).toBe('vemai');

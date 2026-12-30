@@ -3,7 +3,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Film } from './types';
 
-type D = { release: string; releaseBR?: string; brazilian?: boolean };
+type D = { release: string; genreIds?: number[]; releaseBR?: string; brazilian?: boolean };
 const m = vi.hoisted(() => ({
   filmes: {} as Record<number, D>, creditos: {} as Record<number, unknown>, paginas: {} as Record<number, unknown>,
   busca: [] as unknown[], nomes: [] as unknown[], pediu: [] as number[],
@@ -15,7 +15,7 @@ vi.mock('./api', () => ({
   searchPage: async () => ({ results: m.busca }),
   searchNames: async () => ({ results: m.nomes }),
 }));
-import { candidates, isEligible, loadOuroFilms, madeBy, optionsFor, searchOuro } from './ouro-filmes';
+import { candidates, isEligible, loadOuroFilms, madeBy, moreFor, optionsFor, searchOuro } from './ouro-filmes';
 
 const visto = (id: number, y: string, s?: number, extra: Partial<Film> = {}): Film => ({ id, t: 'F' + id, y, c: false, ts: id, ...(s ? { s } : { st: 'seen' }), ...extra });
 const p = (id: number, gender: string, name = 'P' + id) => ({ id, name, photo: '', gender, character: '' });
@@ -55,11 +55,38 @@ describe('opções de cada categoria', () => {
   };
   const ids = (o: { person?: { id: number } }[]) => o.map((x) => x.person!.id);
 
-  it('atriz e ator: até 2 por filme, o principal de cada filme primeiro; sem gênero aparece nas duas', async () => {
+  it('atriz e ator: só a protagonista e o protagonista de cada filme', async () => {
     const f = await abrir();
-    expect(ids(optionsFor('atriz', f))).toEqual([10, 21, 12, 22]);
-    expect(ids(optionsFor('ator', f))).toEqual([11, 20, 21]);
+    expect(ids(optionsFor('atriz', f))).toEqual([10, 21, 22]);
+    expect(ids(optionsFor('ator', f))).toEqual([11, 20, 21]); // a pessoa 21 não tem gênero no TMDB e é o segundo nome do filme
     expect(ids(optionsFor('dir', f))).toEqual([90, 91]);
+  });
+  it('"Outra pessoa" já abre com o resto do elenco do que você viu', async () => {
+    const f = await abrir();
+    expect(ids(moreFor('atriz', f))).toEqual([12, 13]);
+    expect(moreFor('ano', f)).toEqual([]);
+  });
+  it('papel pequeno e pessoa sem gênero lá embaixo no elenco não são protagonistas', async () => {
+    m.filmes = { 1: { release: '2026-02-01' } };
+    m.creditos = { 1: cred([p(1, 'm'), p(2, 'm'), p(3, 'm'), p(4, ''), p(5, 'f')]) };
+    const { films } = await loadOuroFilms([visto(1, '2026', 5)]);
+    expect(optionsFor('atriz', films)).toEqual([]);
+    expect(ids(optionsFor('ator', films))).toEqual([1]);
+    expect(ids(moreFor('atriz', films))).toEqual([4, 5]);
+  });
+  it('a mesma atriz em dois filmes aparece uma vez, no que você mais gostou', async () => {
+    m.filmes = { 1: { release: '2026-02-01' }, 2: { release: '2026-02-01' } };
+    m.creditos = { 1: cred([p(7, 'f')]), 2: cred([p(7, 'f')]) };
+    const { films } = await loadOuroFilms([visto(1, '2026', 2), visto(2, '2026', 5)]);
+    expect(optionsFor('atriz', films).map((o) => [o.person!.id, o.film.id])).toEqual([[7, 2]]);
+  });
+  it('documentário e quem aparece como si mesmo não concorrem em atuação, mas a direção sim', async () => {
+    m.filmes = { 1: { release: '2026-02-01', genreIds: [99] }, 2: { release: '2026-02-01' } };
+    m.creditos = { 1: cred([p(1, 'f')], { dir: [p(90, 'm')] }), 2: cred([{ ...p(2, 'f'), character: 'Self - Host' }, { ...p(3, 'f'), character: 'Selfa' }]) };
+    const { films } = await loadOuroFilms([visto(1, '2026', 5), visto(2, '2026', 4)]);
+    expect(ids(optionsFor('atriz', films))).toEqual([3]);
+    expect(ids(optionsFor('dir', films))).toEqual([90]);
+    expect(moreFor('atriz', films)).toEqual([]);
   });
   it('nacional só tem filme brasileiro, e a decepção começa pela menor nota', async () => {
     const f = await abrir();

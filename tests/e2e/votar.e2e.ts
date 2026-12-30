@@ -1,0 +1,176 @@
+// Lanterninha de Ouro: vota do começo ao fim, como uma pessoa faria.
+import type { Page } from '@playwright/test';
+import { expect, test, type SavedFilm } from './app';
+
+// Dois de 2026 (um brasileiro), um que estreou aqui em 2026 mas é de 2025 lá fora, e antigos para completar os 5 vistos
+const VISTOS: SavedFilm[] = [
+  { id: 1, t: 'Maré Baixa', y: '2026', s: 5 }, { id: 2, t: 'Noite em Kiruna', y: '2025', s: 4 }, { id: 3, t: 'Linha 9', y: '2026', st: 'seen' },
+  { id: 4, t: 'Antigo A', y: '2001', s: 3 }, { id: 5, t: 'De 2025 mesmo', y: '2025', s: 5 },
+];
+const pessoa = (id: number, name: string, gender = '') => ({ id, name, photo: '', gender, character: '' });
+const TMDB: Record<string, { filme: object; creditos: object }> = Object.fromEntries([
+  [1, '2026-03-05', '2026-03-05', true], [2, '2025-09-01', '2026-01-22', false], [3, '2026-06-01', '', false], [5, '2025-05-01', '2025-06-01', false], [8, '2026-08-20', '2026-08-20', true],
+].map(([id, release, releaseBR, brazilian]) => [String(id), {
+  filme: { release, releaseBR, brazilian, genres: [], cast: [], providers: {} },
+  creditos: { cast: [pessoa(Number(id) * 10, `Atriz ${id}`, 'f'), pessoa(Number(id) * 10 + 1, `Ator ${id}`, 'm')], heads: { dir: [pessoa(Number(id) * 10 + 2, `Diretora ${id}`)], foto: [pessoa(99, 'Clara Dias')], roteiro: [], trilha: [], design: [] } },
+}]));
+
+async function tmdb(page: Page) {
+  await page.route('**/api/movie?*', (r) => r.fulfill({ json: TMDB[new URL(r.request().url()).searchParams.get('id')!]?.filme ?? {} }));
+  await page.route('**/api/credits?*', (r) => r.fulfill({ json: TMDB[new URL(r.request().url()).searchParams.get('id')!]?.creditos ?? {} }));
+  await page.route('**/api/search?*', (r) => r.fulfill({ json: { results: new URL(r.request().url()).searchParams.has('type') ? [] : [{ id: 8, title: 'Sal e Cinza', original: '', year: '2026', poster: '' }] } }));
+}
+const tela = (page: Page) => page.getByRole('dialog', { name: 'Votação do Lanterninha de Ouro' });
+const guardados = (page: Page) => page.evaluate(() => (JSON.parse(localStorage.getItem('__db')!).ouro || []) as { category: string; film_id: number; person_id: number | null }[]);
+const proxima = (page: Page) => tela(page).getByRole('button', { name: 'Próxima' }).click();
+const pular = (page: Page) => tela(page).getByRole('button', { name: 'Pular esta categoria' }).click();
+async function entrar(page: Page) {
+  await page.getByRole('button', { name: 'Votar', exact: true }).click();
+  await tela(page).getByRole('button', { name: 'Votar', exact: true }).click();
+}
+
+test('vota, sai no meio sem perder, envia e muda depois', async ({ app, page }) => {
+  await tmdb(page);
+  await app.abrir(VISTOS);
+  await app.aba('home');
+  await entrar(page);
+
+  // Fotografia: só o que estreou aqui em 2026, da maior nota para a menor
+  await expect(tela(page).getByRole('heading', { name: 'Melhor fotografia' })).toBeVisible();
+  const filmes = tela(page).getByRole('group', { name: 'Filmes' }).locator('[aria-pressed=false]');
+  await expect(filmes).toHaveCount(3);
+  await expect(filmes.first()).toHaveAccessibleName('Maré Baixa, sua nota 5');
+  await filmes.first().click();
+  await expect(tela(page).getByText('Fotografia de Clara Dias')).toBeVisible();
+  await proxima(page);
+
+  // Roteiro: "Vi outro" acha um filme que não estava na lista, e ele entra nos vistos
+  await tela(page).getByRole('button', { name: 'Procurar outro filme que você viu' }).click();
+  await page.getByRole('textbox', { name: 'Nome do filme' }).fill('sal e');
+  await page.getByRole('button', { name: /Sal e Cinza/ }).click();
+  await expect(tela(page).locator('.vtname')).toContainText('Sal e Cinza');
+  expect((await app.salvo('Sal e Cinza'))?.st).toBe('seen');
+
+  // Fechou o app no meio: o que escolheu continua lá
+  await page.reload();
+  await app.aba('home');
+  await entrar(page);
+  await expect(tela(page).locator('.vtname')).toContainText('Maré Baixa');
+
+  for (let i = 0; i < 6; i++) await (i < 2 ? proxima(page) : pular(page)); // até melhor atriz
+  await expect(tela(page).getByRole('heading', { name: 'Melhor atriz' })).toBeVisible();
+  await tela(page).getByRole('button', { name: 'Atriz 2, Noite em Kiruna' }).click();
+  await proxima(page);
+  await pular(page); await pular(page);
+
+  // Nacional: só os brasileiros
+  await expect(tela(page).getByRole('group', { name: 'Filmes' }).locator('[aria-pressed=false]')).toHaveCount(2);
+  await pular(page);
+  await pular(page);
+
+  await expect(tela(page).getByRole('heading', { name: 'Seus votos' })).toBeVisible();
+  expect(await guardados(page)).toHaveLength(0); // nada vale antes de enviar
+  await tela(page).getByRole('button', { name: 'Enviar meus votos' }).click();
+  await expect(tela(page).getByRole('heading', { name: /você votou/ })).toBeVisible();
+  expect((await guardados(page)).map((v) => [v.category, v.film_id, v.person_id])).toEqual([['foto', 1, null], ['roteiro', 8, null], ['atriz', 2, 20]]);
+
+  // O cartão muda, e dá para trocar um voto só
+  await tela(page).getByRole('button', { name: 'Voltar ao início' }).click();
+  await page.getByRole('button', { name: 'Ver ou mudar meus votos' }).click();
+  await expect(tela(page).getByRole('button', { name: 'Seus votos estão guardados' })).toBeDisabled();
+  await tela(page).getByRole('button', { name: /Melhor fotografia/ }).click();
+  await tela(page).getByRole('button', { name: /^Linha 9/ }).click();
+  await tela(page).getByRole('button', { name: 'Pronto' }).click();
+  await expect(tela(page).getByText('ainda não enviou as mudanças')).toBeVisible();
+  await tela(page).getByRole('button', { name: 'Salvar mudanças' }).click();
+  await expect(tela(page).getByRole('heading', { name: /você votou/ })).toBeVisible();
+  expect((await guardados(page)).find((v) => v.category === 'foto')?.film_id).toBe(3);
+
+  // Refazer do zero: começa sem nenhum voto, mas os enviados valem até enviar de novo
+  await tela(page).getByRole('button', { name: 'Mudar meus votos' }).click();
+  await tela(page).getByRole('button', { name: 'Votar tudo de novo' }).click();
+  await expect(tela(page).getByRole('heading', { name: 'Melhor fotografia' })).toBeVisible();
+  await expect(tela(page).locator('[aria-pressed=true]')).toHaveCount(0);
+  expect(await guardados(page)).toHaveLength(3);
+  await tela(page).getByRole('button', { name: 'Voltar', exact: true }).click();
+  await expect(tela(page).getByText('Sem voto')).toHaveCount(11);
+  await tela(page).getByRole('button', { name: 'Descartar mudanças' }).click();
+  await expect(tela(page).getByText('Sem voto')).toHaveCount(8);
+
+  // E até o fim: o que vale passa a ser só o voto novo
+  await tela(page).getByRole('button', { name: 'Votar tudo de novo' }).click();
+  await tela(page).getByRole('button', { name: /^Linha 9/ }).click();
+  await tela(page).getByRole('button', { name: 'Próxima' }).click();
+  for (let i = 0; i < 10; i++) await tela(page).getByRole('button', { name: 'Pular esta categoria' }).click();
+  await tela(page).getByRole('button', { name: 'Salvar mudanças' }).click();
+  await expect(tela(page).getByRole('heading', { name: /você votou/ })).toBeVisible();
+  expect((await guardados(page)).map((v) => [v.category, v.film_id])).toEqual([['foto', 3]]);
+});
+
+test('o voltar anda um passo de cada vez e sai da votação no fim', async ({ app, page }) => {
+  await tmdb(page);
+  await app.abrir(VISTOS);
+  await app.aba('home');
+  await entrar(page);
+  await pular(page);
+  await tela(page).getByRole('button', { name: 'Procurar outro filme que você viu' }).click();
+  await tela(page).getByRole('button', { name: 'Fechar a busca' }).click();
+  await expect(tela(page).getByRole('heading', { name: 'Melhor roteiro' })).toBeVisible();
+  const voltar = tela(page).getByRole('button', { name: 'Voltar', exact: true });
+  await voltar.click();
+  await expect(tela(page).getByRole('heading', { name: 'Melhor fotografia' })).toBeVisible();
+  await voltar.click();
+  await expect(tela(page).getByRole('heading', { name: /melhor filme de/ })).toBeVisible();
+  await voltar.click();
+  await expect(tela(page)).toHaveCount(0);
+});
+
+test('com menos de 5 filmes vistos, a abertura explica e não deixa votar', async ({ app, page }) => {
+  await tmdb(page);
+  await app.abrir(VISTOS.slice(0, 3));
+  await app.aba('home');
+  await page.getByRole('button', { name: 'Votar', exact: true }).click();
+  await expect(tela(page).getByText('Faltam 2.')).toBeVisible();
+  await expect(tela(page).getByRole('button', { name: 'Votar', exact: true })).toHaveCount(0);
+});
+
+test('sem conta, a abertura leva para criar conta ou para entrar', async ({ app, page }) => {
+  await tmdb(page);
+  await app.abrir(VISTOS);
+  await page.evaluate(() => { const d = JSON.parse(localStorage.getItem('__db')!); d.session = null; localStorage.setItem('__db', JSON.stringify(d)); });
+  await page.reload();
+  await app.aba('home');
+  await page.getByRole('button', { name: 'Votar', exact: true }).click();
+  await expect(tela(page).getByRole('button', { name: 'Já tenho conta' })).toBeInViewport({ ratio: 1 });
+  await tela(page).getByRole('button', { name: 'Criar conta para votar' }).click();
+  await expect(tela(page)).toHaveCount(0);
+  await expect(page.locator('#suform')).toBeVisible();
+});
+
+test('se a parte da votação não baixar, avisa e deixa voltar', async ({ app, page }) => {
+  await page.route('**/assets/Votar-*.js', (r) => r.abort());
+  await app.abrir(VISTOS);
+  await app.aba('home');
+  await page.getByRole('button', { name: 'Votar', exact: true }).click();
+  await expect(page.getByText('Não consegui abrir agora')).toBeVisible();
+  await page.getByRole('button', { name: 'Voltar', exact: true }).last().click();
+  await expect(page.getByRole('button', { name: 'Votar', exact: true })).toBeVisible();
+});
+
+for (const [nome, width, height] of [['pequeno', 360, 640], ['comum', 390, 844], ['alto', 412, 915], ['deitado', 740, 360]] as const) {
+  test(`cabe na tela: celular ${nome}`, async ({ app, page }) => {
+    await page.setViewportSize({ width, height });
+    await tmdb(page);
+    await app.abrir(VISTOS);
+    await app.aba('home');
+    await page.getByRole('button', { name: 'Votar', exact: true }).click();
+    const dentro = async (botao: string) => {
+      const b = (await tela(page).getByRole('button', { name: botao, exact: true }).boundingBox())!;
+      expect(b.x).toBeGreaterThanOrEqual(0); expect(b.y).toBeGreaterThanOrEqual(0);
+      expect(b.x + b.width).toBeLessThanOrEqual(width); expect(b.y + b.height).toBeLessThanOrEqual(height);
+    };
+    await dentro('Votar');
+    await tela(page).getByRole('button', { name: 'Votar', exact: true }).click();
+    await dentro('Pular esta categoria');
+  });
+}

@@ -120,6 +120,7 @@ src/
   components/ Peças reutilizáveis (estrelas, pôster, avatar…)
   screens/    Telas principais
   overlays/   Telas que abrem por cima (reviews, configurações, palpite…)
+  ouro/       Votação do Lanterninha de Ouro, baixada só quando a pessoa abre (lazy)
   nav.ts      Navegação entre abas, telas e sobreposições
   styles/     Estilos
 tests/        Testes de ponta a ponta (`e2e/`) e o Supabase falso que eles usam (`mock.js`)

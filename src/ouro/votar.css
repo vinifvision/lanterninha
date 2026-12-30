@@ -1,0 +1,839 @@
+/* Votação do Lanterninha de Ouro. Medidas, cores e curvas do desenho (Main.dc.html), em 390 de largura:
+   a cena inteira é aumentada por --k (Votar.tsx). --w e --h são o tamanho da tela nas medidas do desenho. */
+.vt {
+  --folds: repeating-linear-gradient(90deg, #4d0b11 0, #8f1a22 12px, #c7323a 21px, #96202a 31px, #4d0b11 43px);
+  position: fixed;
+  inset: 0;
+  z-index: 7;
+  box-sizing: border-box;
+  padding: var(--sat) 0 var(--sab);
+  overflow: hidden;
+  background: #0b0a0d;
+  color: #f4eee3;
+  font: 400 15px/1.4 var(--sans);
+  animation: fade 0.25s both;
+}
+.vt .pc {
+  display: none;
+}
+.vtbox {
+  position: relative;
+  height: 100%;
+}
+.vtscene {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--w);
+  height: var(--h);
+  transform: scale(var(--k));
+  transform-origin: 0 0;
+}
+.vtcol {
+  position: absolute;
+  left: calc(50% - 195px);
+  top: 0;
+  width: 390px;
+  height: 100%;
+}
+.vt button {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.vt button:focus-visible {
+  outline: 2px solid #fbf3e2;
+  outline-offset: 3px;
+}
+.vt h1,
+.vtname b,
+.vtfound b,
+.vtrows b {
+  margin: 0;
+  font-family: var(--serif);
+  font-weight: 400;
+}
+.vt p {
+  margin: 0;
+}
+.vt .vtgo {
+  flex: none;
+  width: 100%;
+  height: 56px;
+  border-radius: 28px;
+  background: #f2c97f;
+  color: #1b1307;
+  font-weight: 600;
+  font-size: 16px;
+  transition: background 0.3s, transform 0.15s;
+}
+.vt .vtgo:active {
+  transform: scale(0.98);
+}
+.vt .vtgo.skip {
+  background: #2a252e;
+  color: #f4eee3;
+}
+.vt .vtgo:disabled {
+  background: #1e1b21;
+  color: #a8a094;
+  cursor: default;
+}
+.vt .vtalt {
+  height: 44px;
+  margin-top: 6px;
+  padding: 0 16px;
+  color: #d3cabb;
+  font-weight: 500;
+}
+.vt .vtback {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+}
+.vtfade {
+  animation: vtfade 0.3s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+
+/* ---------- Cortina e luz. Passam da área segura, até as bordas do celular */
+.vtcurtain {
+  --over: calc(var(--sat) / var(--k));
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(-1 * var(--over));
+  bottom: calc(-1 * var(--sab) / var(--k));
+  overflow: hidden;
+  background: #070609;
+}
+.vtcurtain i {
+  position: absolute;
+}
+.vtc {
+  top: 0;
+  bottom: 0;
+  width: calc(50% + 6px);
+  background: var(--folds);
+}
+.vtc.l {
+  left: -6px;
+  transform-origin: 0 0;
+  animation: vtbreathe 9s ease-in-out infinite alternate;
+}
+.vtc.r {
+  right: -6px;
+  transform-origin: 100% 0;
+  animation: vtbreathe 11s ease-in-out infinite alternate;
+}
+.vtgap {
+  left: calc(50% - 1px);
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: linear-gradient(180deg, rgba(255, 226, 170, 0), rgba(255, 226, 170, 0.9) 45%, rgba(255, 226, 170, 0));
+  filter: blur(1px);
+  opacity: 0;
+  transition: opacity 1.2s;
+  animation: vtpulse 3.4s ease-in-out infinite;
+}
+.vtcurtain[data-end] .vtgap {
+  opacity: 0.8;
+}
+.vtshade,
+.vtshade2 {
+  inset: 0;
+  transition: opacity 0.8s;
+}
+.vtshade {
+  background: linear-gradient(180deg, rgba(7, 4, 6, 0.52) 0, rgba(7, 4, 6, 0.62) 44%, rgba(9, 7, 9, 0.95) 64%, #0b0a0d 100%);
+}
+.vtshade2 {
+  background: radial-gradient(circle 430px at 50% 38%, rgba(7, 4, 6, 0.14) 0, rgba(7, 4, 6, 0.72) 100%);
+  opacity: 0;
+}
+.vtcurtain[data-front] .vtshade {
+  opacity: 0.35;
+}
+.vtcurtain[data-front] .vtshade2 {
+  opacity: 1;
+}
+.vtseek,
+.vtlight {
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 196, 120, 0.62) 0, rgba(255, 178, 96, 0.46) 34%, rgba(255, 160, 80, 0.16) 58%, rgba(255, 150, 70, 0) 71%);
+  mix-blend-mode: color-dodge;
+  opacity: 0;
+}
+.vtseek {
+  left: calc(50% - 150px);
+  top: calc(100px + var(--over));
+  width: 300px;
+  height: 300px;
+  transition: opacity 0.5s;
+}
+.vtlight {
+  left: calc(50% - 235px);
+  top: calc(15px + var(--over));
+  width: 470px;
+  height: 470px;
+  transform: scale(0.7);
+  transition: opacity 0.35s, transform 0.6s cubic-bezier(0.2, 1.3, 0.4, 1);
+}
+.vtcurtain[data-light="seek"] .vtseek {
+  opacity: 1;
+  animation: vtseek 9s ease-in-out infinite;
+}
+.vtcurtain:is([data-light="on"], [data-light="dim"], [data-light="wide"]) .vtlight {
+  opacity: 1;
+  transform: none;
+}
+.vtcurtain[data-light="wide"] .vtlight {
+  opacity: 0.95;
+}
+.vtcurtain[data-light="dim"] .vtlight {
+  opacity: 0.4;
+}
+.vtcurtain[data-end] .vtlight {
+  opacity: 0.5;
+  transform: translateY(90px) scale(1.1);
+}
+.vttop {
+  left: -10px;
+  right: -10px;
+  top: -4px;
+  height: calc(58px + var(--over));
+  background: var(--folds);
+  border-radius: 0 0 50% 50% / 0 0 22px 22px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
+}
+
+/* ---------- Abertura */
+.vtenv {
+  position: absolute;
+  left: 45px;
+  top: 0;
+  width: 300px;
+  height: 204px;
+  transform: translateY(226px) scale(0.9);
+  pointer-events: none;
+}
+.vtenv > div {
+  position: absolute;
+  inset: 0;
+  animation: vtfloat 3.2s ease-in-out infinite alternate;
+}
+.vtenv svg {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: visible;
+}
+.vtaba {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 300px;
+  height: 140px;
+  transform: scaleY(-1);
+  transform-origin: 50% 7px;
+}
+.vtintro {
+  position: absolute;
+  inset: 470px 0 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 28px 28px;
+  text-align: center;
+  animation: vtfade 0.4s both;
+}
+.vtintro > b {
+  font-weight: 600;
+  line-height: 18px;
+  color: #f2c97f;
+}
+.vtintro h1 {
+  margin-top: 8px;
+  font-size: 50px;
+  line-height: 0.98;
+}
+.vtintro p {
+  margin-top: 14px;
+  font-size: 16px;
+  line-height: 1.5;
+  color: #d3cabb;
+}
+.vtintro span,
+.vtend span {
+  flex: 1;
+}
+.vtintro .vtgo {
+  font-size: 17px;
+}
+/* Dois botões embaixo ou texto mais longo: o conjunto sobe para caber em tela baixa */
+.vtintro:has(.vtalt, .tall) {
+  top: 446px;
+}
+.vtintro:has(.vtalt) {
+  padding-bottom: 8px;
+}
+.vtintro.vtload {
+  inset: 0;
+  justify-content: center;
+  gap: 14px;
+}
+
+/* ---------- Categorias */
+.vtbar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 2px 10px 0;
+}
+.vtsteps {
+  flex: 1;
+  display: flex;
+  gap: 4px;
+  margin-right: 14px;
+}
+.vtsteps i {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(20, 4, 6, 0.55);
+  transition: background 0.4s;
+}
+.vtsteps i.on {
+  background: #f2c97f;
+}
+.vtvote,
+.vtvote > .vtfade {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.vtvote {
+  height: 100%;
+}
+.vtvote > .vtfade {
+  flex: 1;
+}
+.vtvote header {
+  padding: 18px 24px 0;
+  text-align: center;
+}
+.vtvote h1 {
+  font-size: 38px;
+  line-height: 40px;
+  white-space: nowrap;
+}
+.vtvote h1.long {
+  font-size: 34px;
+}
+.vtvote header p {
+  height: 20px;
+  margin-top: 4px;
+  font-size: 14px;
+  color: #d3cabb;
+}
+.vtstage {
+  position: relative;
+  flex: none;
+  height: 320px;
+}
+.vtempty,
+.vtposter {
+  position: absolute;
+  left: 129px;
+  top: 42px;
+  box-sizing: border-box;
+  width: 132px;
+  height: 198px;
+  border-radius: 12px;
+}
+.vtempty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 16px;
+  border: 1.5px dashed rgba(242, 201, 127, 0.6);
+  text-align: center;
+  font-size: 14px;
+  color: #d9d0c1;
+}
+.vtposter,
+.vtface {
+  overflow: hidden;
+  background: #1e1b21;
+  box-shadow: 0 0 0 3px #f2c97f, 0 18px 40px rgba(0, 0, 0, 0.6);
+}
+.vtface {
+  position: absolute;
+  left: 98px;
+  top: 46px;
+  width: 180px;
+  height: 180px;
+  border-radius: 50%;
+}
+.vtmini {
+  position: absolute;
+  left: 238px;
+  top: 138px;
+  width: 68px;
+  height: 102px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #1e1b21;
+  box-shadow: 0 0 0 4px #1d1812;
+}
+.vt :is(.vtposter, .vtface, .vtmini, .vtf, .f, .m, .vtthumb) > * {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.vt :is(.vtface, .f, .who) img {
+  object-position: 50% 20%;
+}
+/* Pôster de reserva (sem imagem): o título cabe em qualquer tamanho */
+.vt .pfb {
+  box-sizing: border-box;
+  padding: 6%;
+  overflow: hidden;
+}
+.vt :is(.m, .vtthumb, .vtmini) .pfb em {
+  display: none;
+}
+.vt .vtini {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #2b2229;
+  color: #f2c97f;
+  font: 400 28px/1 var(--serif);
+}
+.vtface .vtini {
+  font-size: 64px;
+}
+.vtname {
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  top: 269px;
+  text-align: center;
+}
+.vtname b {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  overflow: hidden;
+  font-size: 27px;
+  line-height: 1.1;
+}
+.vtname b[data-size="s"] {
+  font-size: 22px;
+  line-height: 29px;
+}
+.vtname b[data-size="xs"] {
+  -webkit-line-clamp: 2;
+  font-size: 19px;
+  line-height: 1;
+}
+.vtname small {
+  display: block;
+  margin-top: 2px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 13px;
+  line-height: 18px;
+  color: #d3cabb;
+}
+.vtgrid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  align-content: start;
+  align-items: start; /* foto na mesma altura, tenha o nome uma ou duas linhas */
+  margin-top: 12px;
+  padding: 10px 24px 16px;
+  overflow-y: auto;
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 10px, #000 88%, transparent);
+  mask-image: linear-gradient(180deg, transparent 0, #000 10px, #000 88%, transparent);
+}
+.vtgrid.people {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px 10px;
+}
+.vtgrid > button {
+  display: block;
+  min-width: 0;
+  text-align: center;
+  transition: opacity 0.3s;
+}
+.vtgrid.chosen > button[aria-pressed="false"] {
+  opacity: 0.62;
+}
+.vtf,
+.f {
+  display: block;
+  overflow: hidden;
+  background: #1e1b21;
+  box-shadow: 0 0 0 0 rgba(242, 201, 127, 0);
+  transition: box-shadow 0.3s;
+}
+.vtf {
+  height: 120px;
+  border-radius: 9px;
+}
+[aria-pressed="true"] :is(.vtf, .f) {
+  box-shadow: 0 0 0 3px #f2c97f;
+}
+.vtgrid b {
+  display: block;
+  min-height: 14px;
+  margin-top: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.vtgrid b i {
+  color: #f2c97f;
+  font-style: normal;
+}
+.vtp {
+  position: relative;
+  display: block;
+  width: 92px;
+  height: 84px;
+  margin: 0 auto;
+}
+.f {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+}
+.m {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 32px;
+  height: 48px;
+  border-radius: 5px;
+  overflow: hidden;
+  background: #1e1b21;
+  box-shadow: 0 0 0 3px #0b0a0d;
+}
+.people b,
+.people small {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.people b {
+  margin-top: 8px;
+  font-size: 13px;
+}
+.people small {
+  margin-top: 3px;
+  font-size: 12px;
+  line-height: 1.2;
+  color: #a8a094;
+}
+.vt .vtother {
+  color: #d3cabb;
+  font-size: 12px;
+}
+.vtother > span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 120px;
+  border-radius: 9px;
+  background: #1e1b21;
+}
+.people .vtother {
+  font-size: 13px;
+}
+.people .vtother > span {
+  width: 80px;
+  height: 80px;
+  margin: 0 auto 12px;
+  border-radius: 50%;
+}
+.vtwait {
+  height: 120px;
+  border-radius: 9px;
+  background: #1e1b21;
+  animation: vtwait 1.2s ease-in-out infinite alternate;
+}
+.people .vtwait {
+  width: 80px;
+  height: 80px;
+  margin: 0 auto;
+  border-radius: 50%;
+}
+.vtmiss {
+  grid-column: 1 / -1;
+  font-size: 13px;
+  color: #a8a094;
+}
+.vt .vtmiss button {
+  color: #f2c97f;
+}
+.vtvote footer,
+.vtlist footer {
+  padding: 8px 24px 24px;
+}
+
+/* ---------- Busca */
+.vtsearch {
+  position: absolute;
+  inset: 0;
+  background: #0b0a0d;
+  animation: fade 0.22s both;
+}
+.vtsbox {
+  display: flex;
+  flex-direction: column;
+  width: 390px;
+  height: 100%;
+  margin: 0 auto;
+}
+.vtshead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 20px 20px 0 10px;
+}
+.vtshead label {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 48px;
+  padding: 0 16px;
+  border-radius: 24px;
+  background: #1e1b21;
+  color: #d3cabb;
+}
+.vtshead label svg {
+  flex: none;
+}
+.vtshead input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: #f4eee3;
+  font: inherit;
+  font-size: 16px;
+}
+.vtshead label:focus-within {
+  box-shadow: inset 0 0 0 1.5px rgba(242, 201, 127, 0.6);
+}
+.vtsbox > p {
+  padding: 14px 20px 0;
+  font-size: 14px;
+  color: #a8a094;
+}
+.vtfound {
+  flex: 1;
+  min-height: 0;
+  padding: 8px 20px 24px;
+  overflow-y: auto;
+}
+.vtfound button {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 9px 0;
+  text-align: left;
+}
+.vtthumb {
+  flex: none;
+  width: 48px;
+  height: 72px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #1e1b21;
+}
+.vtthumb.who {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+}
+.vtthumb.who .vtini {
+  font-size: 22px;
+}
+.vtfound b,
+.vtfound small {
+  display: block;
+}
+.vtfound b {
+  font-size: 23px;
+  line-height: 1.1;
+}
+.vtfound small {
+  margin-top: 3px;
+  font-size: 13px;
+  color: #a8a094;
+}
+
+/* ---------- Seus votos */
+.vtlist {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.vtlist h1 {
+  margin: 22px 24px 0;
+  font-size: 44px;
+  line-height: 1;
+}
+.vtlist > p {
+  margin: 6px 24px 0;
+  font-size: 14px;
+  color: #c9bfae;
+}
+.vtrows {
+  flex: 1;
+  min-height: 0;
+  margin-top: 12px;
+  padding: 0 24px 16px;
+  overflow-y: auto;
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(180deg, #000 90%, transparent);
+  mask-image: linear-gradient(180deg, #000 90%, transparent);
+}
+.vtrows button {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 8px 0;
+  border-bottom: 1px solid rgba(255, 230, 180, 0.1);
+  text-align: left;
+}
+.vtrows .vtthumb {
+  width: 36px;
+  height: 54px;
+  border-radius: 5px;
+}
+.vtrows button > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+.vtrows small {
+  display: block;
+  font-size: 13px;
+  color: #a8a094;
+}
+.vtrows b {
+  display: block;
+  margin-top: 2px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 23px;
+  line-height: 1.1;
+}
+.vtrows b.no {
+  color: #8d8579;
+}
+.vtrows button > svg {
+  flex: none;
+  color: #6f675f;
+}
+.vtlist footer .vtalt {
+  display: block;
+  margin: 6px auto -12px;
+}
+.vtlist footer p {
+  margin-bottom: 10px;
+  text-align: center;
+  font-size: 14px;
+  color: #ffb4ae;
+}
+
+/* ---------- Pronto */
+.vtend {
+  position: absolute;
+  inset: 270px 0 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 28px 20px;
+  text-align: center;
+}
+.vtend h1 {
+  font-size: 56px;
+  line-height: 0.96;
+  text-shadow: 0 2px 26px rgba(0, 0, 0, 0.8);
+}
+.vtend p {
+  margin-top: 18px;
+  font-size: 16px;
+  line-height: 1.5;
+  color: #eadfcb;
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.9);
+}
+.vtend .vtgo {
+  font-size: 17px;
+}
+
+@keyframes vtfade {
+  from { opacity: 0; transform: translateY(14px); }
+}
+@keyframes vtbreathe {
+  to { transform: scaleX(1.035); }
+}
+@keyframes vtpulse {
+  0%, 100% { filter: blur(1px) brightness(0.7); }
+  50% { filter: blur(1.5px) brightness(1.3); }
+}
+@keyframes vtseek {
+  0%, 100% { transform: translate(-92px, -40px) scale(0.9); }
+  28% { transform: translate(84px, 30px) scale(1.05); }
+  52% { transform: translate(20px, -70px) scale(0.92); }
+  76% { transform: translate(-70px, 56px) scale(1.08); }
+}
+@keyframes vtfloat {
+  from { transform: translateY(-5px) rotate(-1.2deg); }
+  to { transform: translateY(7px) rotate(1.2deg); }
+}
+@keyframes vtwait {
+  from { opacity: 0.55; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vt,
+  .vt * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
