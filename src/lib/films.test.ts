@@ -174,6 +174,12 @@ describe('films.setStatus', () => {
     expect(isRated(films.all[0])).toBe(true);
   });
 
+  it('pode marcar como visto sem data, e não apaga a que já existe', () => {
+    expect(films.setStatus({ id: 1, t: 'Bacurau' }, 'seen', undefined, false, '')).not.toHaveProperty('d');
+    films.setStatus({ id: 2, t: 'Aquarius' }, 'seen');
+    expect(films.setStatus({ id: 2, t: 'Aquarius' }, 'seen', undefined, false, '').d).toBe(today());
+  });
+
   it('marca como visto com a data de hoje', () => {
     expect(films.setStatus({ id: 1, t: 'Bacurau' }, 'seen').d).toBe(today());
   });

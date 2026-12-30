@@ -1,0 +1,415 @@
+/* Votação do Lanterninha de Ouro no computador (900 px ou mais). Só medidas e lugares: as cenas e a lógica são as do celular.
+   Desenho: VotarPC.dc.html, em 1440x900. A cena é aumentada por --k (Votar.tsx); a cortina e as luzes vão até as bordas da janela. */
+@media (min-width: 900px) {
+  .vtscene {
+    --dy: calc((var(--h) - 900px) / 2); /* janela mais alta que o desenho: o miolo fica no centro */
+    /* Janela pequena encolhe a cena: letra miúda nunca fica menor que 12 px de verdade */
+    --s14: max(14px, calc(12px / var(--k)));
+    --s15: max(15px, calc(12px / var(--k)));
+  }
+  .vt {
+    --folds: repeating-linear-gradient(90deg, #4d0b11 0, #8f1a22 15px, #c7323a 27px, #96202a 40px, #4d0b11 55px);
+  }
+  .vt .cel {
+    display: none;
+  }
+  .vt .pc {
+    display: inline;
+  }
+  .vtcol {
+    left: calc(50% - 720px);
+    width: 1440px;
+  }
+  .vt .vtgo {
+    transition: filter 0.2s, box-shadow 0.2s, background 0.3s, transform 0.15s;
+  }
+  .vt .vtgo:hover:not(:disabled) {
+    filter: brightness(1.08);
+    box-shadow: 0 0 0 6px rgba(242, 201, 127, 0.16);
+  }
+  .vt .vtgo.skip:hover {
+    box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.06);
+  }
+  .vt :is(.vtalt, .vtback, .vtmiss button):hover {
+    color: #fff;
+  }
+
+  /* ---------- Cortina e luz */
+  .vtshade {
+    background: linear-gradient(90deg, rgba(7, 4, 6, 0.5) calc(50% - 86px), rgba(9, 7, 9, 0.9) calc(50% + 144px), rgba(9, 7, 9, 0.95) 100%);
+  }
+  .vtshade2 {
+    background: radial-gradient(ellipse 780px 520px at 50% 42%, rgba(7, 4, 6, 0.1) 0, rgba(7, 4, 6, 0.72) 100%);
+  }
+  .vtseek {
+    left: calc(50% - 520px);
+    top: calc(170px + var(--dy));
+    width: 460px;
+    height: 460px;
+  }
+  .vtcurtain[data-light="seek"] .vtseek {
+    animation-name: vtseekpc;
+  }
+  .vtlight {
+    left: calc(50% - 670px);
+    top: calc(20px + var(--dy));
+    width: 760px;
+    height: 760px;
+  }
+  .vtcurtain[data-light="wide"] .vtlight {
+    transform: translateX(290px);
+  }
+  .vtcurtain[data-end] .vtlight {
+    transform: translate(290px, 10px) scale(1.25);
+  }
+  .vttop {
+    left: -20px;
+    right: -20px;
+    height: 84px;
+    border-radius: 0 0 50% 50% / 0 0 34px 34px;
+  }
+
+  /* ---------- Abertura */
+  .vtenv {
+    left: 570px;
+    top: var(--dy);
+    transform: translateY(236px) scale(0.96);
+  }
+  .vtintro,
+  .vtintro:has(.vtalt, .tall) {
+    inset: calc(474px + var(--dy)) 0 0;
+    padding: 0 0 40px;
+  }
+  .vtintro.vtload {
+    inset: 0;
+  }
+  .vtintro h1 {
+    font-size: 96px;
+    line-height: 0.95;
+    white-space: nowrap;
+  }
+  .vtintro span {
+    flex: none;
+    height: 32px;
+  }
+  .vt :is(.vtintro, .vtend) .vtgo {
+    width: 300px;
+  }
+
+  /* ---------- Categorias: a cena à esquerda, os filmes à direita */
+  .vtbar {
+    z-index: 2;
+    gap: 14px;
+    height: 56px;
+    box-sizing: border-box;
+    padding: 12px 30px 0;
+  }
+  .vtsteps {
+    gap: 6px;
+    margin: 0 360px 0 200px;
+  }
+  .vtvote > .vtfade {
+    position: absolute;
+    left: 0;
+    top: var(--dy);
+    width: 100%;
+    height: 900px;
+    display: block;
+  }
+  .vtvote header {
+    position: absolute;
+    left: 0;
+    top: 108px;
+    width: 860px;
+    padding: 0;
+  }
+  .vtvote h1 {
+    font-size: 72px;
+    line-height: 72px;
+  }
+  .vtvote h1.long {
+    font-size: 64px;
+  }
+  .vtvote header p {
+    height: 24px;
+    max-width: none;
+    font-size: 17px;
+  }
+  .vtstage {
+    position: absolute;
+    left: 0;
+    top: 216px;
+    width: 860px;
+    height: 600px;
+  }
+  .vtempty,
+  .vtposter {
+    left: 308px;
+    top: 34px;
+    width: 244px;
+    height: 366px;
+  }
+  .vtempty {
+    padding: 0 36px;
+    font-size: 18px;
+  }
+  .vtface {
+    left: 258px;
+    top: 36px;
+    width: 320px;
+    height: 320px;
+  }
+  .vtface .vtini {
+    font-size: 110px;
+  }
+  .vtmini {
+    left: 498px;
+    top: 206px;
+    width: 128px;
+    height: 192px;
+  }
+  .vtname {
+    top: 434px;
+  }
+  .vtname b,
+  .vtname b[data-size="s"] {
+    font-size: 52px;
+    line-height: 1.1;
+  }
+  .vtname b[data-size="xs"] {
+    -webkit-line-clamp: 1;
+    font-size: 40px;
+    line-height: 1.15;
+  }
+  .vtname small {
+    margin-top: 6px;
+    font-size: 17px;
+    line-height: 24px;
+  }
+  .vtgrid {
+    position: absolute;
+    left: 868px;
+    top: 100px;
+    box-sizing: border-box;
+    width: 512px;
+    height: 664px;
+    gap: 20px 16px;
+    margin: 0;
+    padding: 16px 20px 30px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 230, 180, 0.25) transparent;
+    -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 12px, #000 95%, transparent);
+    mask-image: linear-gradient(180deg, transparent 0, #000 12px, #000 95%, transparent);
+  }
+  .vtgrid.people {
+    gap: 30px 14px;
+  }
+  .vtgrid > button {
+    transition: opacity 0.3s, transform 0.25s cubic-bezier(0.2, 0.9, 0.3, 1);
+  }
+  .vtgrid > button:hover,
+  .vtgrid.chosen > button:hover {
+    opacity: 1;
+    transform: translateY(-4px);
+  }
+  .vtf,
+  .vtwait,
+  .vtother > span {
+    height: 159px;
+    border-radius: 11px;
+  }
+  .vtgrid b {
+    margin-top: 8px;
+    font-size: var(--s14);
+  }
+  .vtp {
+    width: 132px;
+    height: 122px;
+  }
+  .f,
+  .people .vtwait,
+  .people .vtother > span {
+    width: 116px;
+    height: 116px;
+    border-radius: 50%;
+  }
+  .m {
+    width: 46px;
+    height: 69px;
+    border-radius: 6px;
+  }
+  .people b {
+    margin-top: 12px;
+    font-size: max(16px, calc(13px / var(--k)));
+  }
+  .people small {
+    margin-top: 4px;
+    font-size: var(--s14);
+  }
+  .vt .vtother,
+  .vtmiss {
+    font-size: var(--s14);
+  }
+  .people .vtother > span {
+    margin-bottom: 18px;
+  }
+  .vtvote footer {
+    position: absolute;
+    left: 888px;
+    top: 784px;
+    width: 472px;
+    padding: 0;
+  }
+
+  /* ---------- Busca: uma janela por cima da cena */
+  .vtsearch {
+    background: rgba(7, 5, 7, 0.72);
+  }
+  .vtsbox {
+    position: absolute;
+    left: calc(50% - 320px);
+    top: calc(120px + var(--dy));
+    width: 640px;
+    height: 660px;
+    overflow: hidden;
+    border-radius: 28px;
+    background: #151318;
+    box-shadow: 0 40px 120px rgba(0, 0, 0, 0.7);
+  }
+  .vtsbox > p {
+    font-size: var(--s14);
+  }
+  .vtfound {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 230, 180, 0.25) transparent;
+  }
+  .vtfound small {
+    font-size: var(--s14);
+  }
+  .vtfound button {
+    padding: 9px 10px;
+    margin: 0 -10px;
+    width: calc(100% + 20px);
+    border-radius: 12px;
+    transition: background 0.2s;
+  }
+  .vtfound button:hover {
+    background: rgba(255, 255, 255, 0.05);
+  }
+  .vtask > div {
+    max-width: 400px;
+    padding: 32px 32px 18px;
+  }
+  .vtask .vtthumb {
+    width: 120px;
+    height: 180px;
+  }
+  .vtask h2 {
+    font-size: 36px;
+  }
+  .vtask p {
+    font-size: 16px;
+  }
+
+  /* ---------- Seus votos: duas colunas */
+  .vtlist {
+    display: block;
+  }
+  .vtlist::before {
+    content: ""; /* o escuro passa dos 1440 do desenho, até as bordas da janela */
+    position: absolute;
+    inset: 0 calc((1440px - var(--w)) / 2);
+    background: linear-gradient(180deg, rgba(9, 7, 9, 0) 60px, rgba(9, 7, 9, 0.62) 130px);
+  }
+  .vtlist > * {
+    position: relative;
+  }
+  .vtlist h1 {
+    margin: calc(56px + var(--dy)) 0 0 220px;
+    font-size: 76px;
+  }
+  .vtlist > p {
+    margin: 8px 0 0 220px;
+    font-size: 17px;
+  }
+  .vtrows {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(7, auto);
+    grid-auto-flow: column;
+    column-gap: 56px;
+    margin: 26px 220px 0;
+    padding: 0;
+    overflow: visible;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  .vtrows button {
+    gap: 18px;
+    padding: 9px 0;
+    transition: transform 0.25s cubic-bezier(0.2, 0.9, 0.3, 1);
+  }
+  .vtrows button:hover {
+    transform: translateY(-4px);
+  }
+  .vtrows .vtthumb {
+    width: 44px;
+    height: 66px;
+    border-radius: 6px;
+  }
+  .vtrows small {
+    font-size: var(--s15);
+    color: #b3aa9c;
+  }
+  .vtrows b {
+    font-size: 28px;
+  }
+  .vtlist footer {
+    position: absolute;
+    right: 220px;
+    top: calc(134px + var(--dy));
+    width: 300px;
+    padding: 0;
+  }
+  .vtlist footer p {
+    position: absolute;
+    right: calc(100% + 24px);
+    top: 0;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    width: 330px;
+    height: 56px;
+    margin: 0;
+    font-size: 15px;
+    text-align: right;
+  }
+  .vtlist footer .vtalt {
+    margin: 4px auto 0;
+  }
+
+  /* ---------- Pronto */
+  .vtend {
+    inset: calc(250px + var(--dy)) 0 0;
+  }
+  .vtend h1 {
+    font-size: 120px;
+    line-height: 0.92;
+  }
+  .vtend h1 br {
+    display: none;
+  }
+  .vtend p {
+    font-size: 20px;
+  }
+  .vtend span {
+    flex: none;
+    height: 36px;
+  }
+}
+@keyframes vtseekpc {
+  0%, 100% { transform: translate(-190px, -50px) scale(0.9); }
+  28% { transform: translate(210px, 60px) scale(1.05); }
+  52% { transform: translate(60px, -120px) scale(0.92); }
+  76% { transform: translate(-150px, 110px) scale(1.08); }
+}

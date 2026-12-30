@@ -8,7 +8,7 @@ import { pastDate, pname, POSTER_PATH, UUID } from './format';
 import type { CineTag, Film, FilmInfo, FriendRating, Friends, Profile, RatedFilm, Rec, TagStatus, TopItem } from './types';
 import { queryClient } from './query';
 import { newsAt, type MyLikes, type SeenMap } from './avisos';
-import { rowToVote, voteToRow, type OuroDates, type OuroVote } from './ouro';
+import { OURO_MIN_SEEN, rowToVote, voteToRow, type OuroDates, type OuroVote } from './ouro';
 
 export type SyncState = 'off' | 'busy' | 'ok' | 'err';
 export interface CloudUser { id: string; email: string }
@@ -175,6 +175,15 @@ async function push(): Promise<boolean> {
     busy = false; setSync('err');
     return false;
   }
+}
+
+/** Manda tudo e espera terminar, mesmo se outra sincronização estiver no meio. Devolve se deu certo. */
+async function pushAll(): Promise<boolean> {
+  for (let i = 0; i < 20; i++) {
+    if (!busy) return push();
+    await new Promise((r) => setTimeout(r, 300));
+  }
+  return false;
 }
 
 // ---------- conta, perfil e amigos
@@ -796,11 +805,15 @@ export const cloud = {
   /** Envia os votos, no lugar dos que já existiam: ou troca todos, ou nenhum. Devolve '' quando deu certo. */
   async sendOuro(edition: string, votes: OuroVote[]): Promise<string> {
     if (!sb || !user) return 'Entre na sua conta para votar.';
+    // O banco só aceita voto em filme visto: os filmes que acabaram de ser marcados sobem antes
+    if (!(await pushAll())) return 'Não consegui enviar seus votos. Confira a internet e tente de novo.';
     try {
       const { error } = await sb.rpc('ouro_send', { ed: edition, votes: votes.map(voteToRow) });
       if (!error) return '';
       if (error.message.includes('votacao_fechada')) return 'A votação não está aberta agora.';
       if (error.message.includes('sem_voto')) return 'Escolha pelo menos um.';
+      if (error.message.includes('poucos_filmes')) return `Para votar, marque pelo menos ${OURO_MIN_SEEN} filmes que você já viu.`;
+      if (error.message.includes('filme_nao_visto')) return 'Um dos filmes escolhidos não está mais entre os seus vistos.';
     } catch { /* sem internet: cai no aviso abaixo */ }
     return 'Não consegui enviar seus votos. Confira a internet e tente de novo.';
   },

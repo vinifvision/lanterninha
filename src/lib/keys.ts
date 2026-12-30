@@ -42,6 +42,10 @@ export const keys = {
   myLikes: (userId: string) => ['amigos', 'curtidas', userId] as const,
   /** As datas de uma edição do Lanterninha de Ouro. */
   ouroDates: (edition: string) => ['ouro', edition, 'datas'] as const,
+  /** Os seus filmes que valem para votar. Muda quando você marca ou tira um filme, ou muda uma nota. */
+  ouroFilms: (films: string) => ['ouro', 'filmes', films] as const,
+  /** "Vi outro" e "Outra pessoa", na votação. */
+  ouroSearch: (cat: string, q: string) => ['ouro', 'busca', cat, q] as const,
   /** Os votos que você já enviou no Lanterninha de Ouro. */
   myOuro: (edition: string, userId: string) => ['ouro', edition, 'votos', userId] as const,
 };

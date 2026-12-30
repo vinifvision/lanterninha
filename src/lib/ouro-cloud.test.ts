@@ -46,6 +46,13 @@ describe('Lanterninha de Ouro na nuvem', () => {
     m.rpc.mockResolvedValue({ error: { message: 'votacao_fechada' } });
     expect(await cloud.sendOuro('2026', [voto])).toBe('A votação não está aberta agora.');
   });
+  it('explica as regras de quem pode votar', async () => {
+    const cloud = await abrir();
+    m.rpc.mockResolvedValue({ error: { message: 'poucos_filmes' } });
+    expect(await cloud.sendOuro('2026', [voto])).toContain('pelo menos 5 filmes');
+    m.rpc.mockResolvedValue({ error: { message: 'filme_nao_visto' } });
+    expect(await cloud.sendOuro('2026', [voto])).toContain('entre os seus vistos');
+  });
   it('sem internet, avisa em vez de quebrar', async () => {
     const cloud = await abrir();
     m.rpc.mockRejectedValue(new Error('rede'));

@@ -4,8 +4,10 @@ import { OLD_SITE_URL, SITE_URL } from './config';
 import { POSTER_PATH } from './format';
 import type { FilmInfo } from './types';
 
-/** As categorias, na ordem da votação e da cerimônia. Os nomes são os mesmos aceitos pelo banco. */
-export const OURO_CATS = ['foto', 'roteiro', 'trilha', 'design', 'surpresa', 'decepcao', 'atriz', 'ator', 'dir', 'nac', 'ano'] as const;
+/** As categorias, na ordem da votação e da cerimônia. Os nomes são os mesmos aceitos pelo banco (supabase-ouro-categorias.sql). */
+export const OURO_CATS = [
+  'foto', 'roteiro', 'trilha', 'design', 'surpresa', 'decepcao', 'terror', 'atriz', 'ator', 'animacao', 'dir', 'roubado', 'nac', 'ano',
+] as const;
 export type OuroCat = (typeof OURO_CATS)[number];
 /** Categorias em que se vota numa pessoa (e no filme dela). */
 export const isPersonCat = (c: OuroCat) => c === 'atriz' || c === 'ator' || c === 'dir';
@@ -16,6 +18,37 @@ export interface OuroVote {
   /** Só em atriz, ator e direção */
   person?: { id: number; name: string; photo: string };
 }
+
+/** O nome de cada categoria e a frase de baixo, como na tela de votar. */
+export const OURO_INFO: Record<OuroCat, { name: string; hint: string }> = {
+  foto: { name: 'Melhor fotografia', hint: 'A luz, as cores e os enquadramentos' },
+  roteiro: { name: 'Melhor roteiro', hint: 'A história e os diálogos' },
+  trilha: { name: 'Melhor trilha sonora', hint: 'A música do filme' },
+  design: { name: 'Melhor design de produção', hint: 'Os cenários e os objetos de cena' },
+  surpresa: { name: 'Maior surpresa', hint: 'Você não esperava nada e adorou' },
+  decepcao: { name: 'Maior decepção', hint: 'Só você vê essa resposta' },
+  terror: { name: 'Melhor terror', hint: 'O que te fez dormir de luz acesa' },
+  atriz: { name: 'Melhor atriz', hint: '' },
+  ator: { name: 'Melhor ator', hint: '' },
+  animacao: { name: 'Melhor animação', hint: 'A que mais te encantou' },
+  dir: { name: 'Melhor direção', hint: '' },
+  roubado: { name: 'Roubado do cinema', hint: 'O streaming levou. Qual fez mais falta na tela grande?' },
+  nac: { name: 'Melhor filme nacional', hint: '' },
+  ano: { name: 'Filme do ano', hint: 'De tudo que você viu, qual foi o melhor?' },
+};
+
+/** O mesmo voto? Em pessoa, conta o par: a mesma atriz em dois filmes são duas opções. */
+export const sameVote = (a: OuroVote | undefined, b: OuroVote | undefined) =>
+  !!a && !!b && a.cat === b.cat && a.film.id === b.film.id && a.person?.id === b.person?.id;
+/** Escolhe na categoria. Tocar de novo no escolhido tira o voto. */
+export function toggleVote(votes: OuroVote[], v: OuroVote): OuroVote[] {
+  const rest = votes.filter((x) => x.cat !== v.cat);
+  return sameVote(votes.find((x) => x.cat === v.cat), v) ? rest : [...rest, v];
+}
+/** Quantos filmes a pessoa precisa ter visto para votar (de qualquer ano). O banco confere: supabase-ouro-regras.sql. */
+export const OURO_MIN_SEEN = 5;
+/** Precisa de pelo menos um voto que conte: a decepção é só da pessoa. */
+export const canSend = (votes: OuroVote[]) => votes.some((v) => v.cat !== 'decepcao');
 
 const isId = (v: unknown): v is number => Number.isInteger(v) && (v as number) > 0;
 const text = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
@@ -53,6 +86,11 @@ export function rowToVote(row: unknown): OuroVote | null {
 
 /** Momentos da edição, em milissegundos. */
 export interface OuroDates { opens: number; closes: number; result: number }
+/** As datas de 2026, iguais às do supabase-ouro.sql (o ouro.test.ts confere). Servem até as do banco chegarem.
+ *  O -03:00 é o horário de Recife e vale para qualquer fuso de celular. */
+export const OURO_DATES: OuroDates = {
+  opens: Date.parse('2027-01-08T00:00-03:00'), closes: Date.parse('2027-01-16T00:00-03:00'), result: Date.parse('2027-01-16T19:00-03:00'),
+};
 export type OuroPhase = 'vemai' | 'votar' | 'votou' | 'hoje' | 'resultado';
 
 /** Em que fase a premiação está. `voted`: a pessoa já enviou os votos dela. */
@@ -77,11 +115,3 @@ export function testPhase(dev: boolean = import.meta.env.DEV, at: Pick<Location,
 
 /** A edição em uso. No modo de teste os votos vão para uma edição separada, que não conta para o resultado. */
 export const ouroEdition = () => (testPhase() ? 'teste' : '2026');
-
-// ---------- cartão "Vem aí" (até as telas de votar ficarem prontas)
-
-/** Fim da votação: meia-noite de 15 para 16/01/2027 em Recife (o -03:00 vale para qualquer fuso de celular). */
-const VOTACAO_ATE = Date.parse('2027-01-16T00:00:00-03:00');
-
-/** O "Vem aí" some sozinho quando o prazo passa, para não ficar anunciando algo que já foi. */
-export const ouroVemAi = () => Date.now() < VOTACAO_ATE;
