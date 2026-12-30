@@ -82,6 +82,24 @@ describe('opções de cada categoria', () => {
     expect(ids(optionsFor('atriz', films))).toEqual([1, 2]);
     expect(ids(optionsFor('ator', films))).toEqual([3]);
   });
+  it('direção em dupla é uma opção só, com os nomes juntos, também na busca', async () => {
+    const dupla = [p(50, 'm', 'Phil Lord'), p(51, 'm', 'Christopher Miller')];
+    m.filmes = { 1: { release: '2026-02-01' } };
+    m.creditos = { 1: cred([], { dir: dupla }) };
+    const { films } = await loadOuroFilms([visto(1, '2026', 5)]);
+    expect(optionsFor('dir', films).map((o) => [o.person!.id, o.person!.name])).toEqual([[50, 'Phil Lord e Christopher Miller']]);
+    expect(moreFor('dir', films)).toEqual([]);
+    // Procurar pelo segundo nome leva à mesma opção
+    m.nomes = [{ id: 51, name: 'Christopher Miller', photo: '', sim: 1 }];
+    m.paginas = { 51: { films: [{ id: 1, title: 'F1', year: '2026', poster: '', roles: ['Direção'] }] } };
+    expect((await searchOuro('christopher', 'dir')).map((o) => o.person!.id)).toEqual([50]);
+  });
+  it('quem dirigiu dois filmes concorre pelos dois', async () => {
+    m.filmes = { 1: { release: '2026-02-01' }, 2: { release: '2026-02-01' } };
+    m.creditos = { 1: cred([], { dir: [p(60, 'm')] }), 2: cred([], { dir: [p(60, 'm')] }) };
+    const { films } = await loadOuroFilms([visto(1, '2026', 5), visto(2, '2026', 4)]);
+    expect(optionsFor('dir', films).map((o) => o.film.id)).toEqual([1, 2]);
+  });
   it('a mesma atriz em dois filmes aparece uma vez, no que você mais gostou', async () => {
     m.filmes = { 1: { release: '2026-02-01' }, 2: { release: '2026-02-01' } };
     m.creditos = { 1: cred([p(7, 'f')]), 2: cred([p(7, 'f')]) };

@@ -7,7 +7,7 @@ import { fmt } from '../lib/format';
 import { OURO_CATS, OURO_INFO, OURO_MIN_SEEN } from '../lib/ouro';
 import type { OuroOption } from '../lib/ouro-filmes';
 import { nav } from '../nav';
-import { BackIcon, Face, FindIcon, GoIcon, OpenEnvelope } from './pecas';
+import { BackIcon, Faces, FindIcon, GoIcon, OpenEnvelope } from './pecas';
 import { END, LIST, type Votar } from './useVotar';
 
 /** A cortina, a sombra e a luz: procura enquanto ninguém foi escolhido e para em cima do escolhido. */
@@ -82,7 +82,7 @@ export function Voting({ v }: { v: Votar }) {
         <div className="vtstage" aria-live="polite">
           {!v.vote ? <div className="vtempty">{invite}</div> : v.vote.person ? (
             <>
-              <div className="vtface"><Face key={v.vote.person.id} name={v.vote.person.name} photo={v.vote.person.photo} big /></div>
+              <div className="vtface"><Faces key={v.vote.person.id} who={v.choices.find((c) => c.on)?.option.person ?? v.vote.person} big /></div>
               <div className="vtmini"><Poster key={v.vote.film.id} img={v.vote.film.img} title={v.vote.film.t} size={wide ? 'w342' : 'w185'} /></div>
             </>
           ) : <div className="vtposter"><Poster key={v.vote.film.id} img={v.vote.film.img} title={v.vote.film.t} size={wide ? 'w780' : 'w500'} /></div>}
@@ -99,7 +99,7 @@ export function Voting({ v }: { v: Votar }) {
             <button key={key} aria-label={label(o, seen)} aria-pressed={on} onClick={() => v.pick(o)}>
               {o.person ? (
                 <>
-                  <span className="vtp"><span className="f"><Face name={o.person.name} photo={o.person.photo} /></span><span className="m"><Poster img={o.film.img} title={o.film.t} size={wide ? 'w185' : 'w92'} /></span></span>
+                  <span className="vtp"><span className="f"><Faces who={o.person} /></span><span className="m"><Poster img={o.film.img} title={o.film.t} size={wide ? 'w185' : 'w92'} /></span></span>
                   <b>{o.person.name}</b><small>{o.film.t}</small>
                 </>
               ) : <><span className="vtf"><Poster img={o.film.img} title={o.film.t} size={wide ? 'w342' : 'w185'} /></span><b>{o.s ? <><i>★</i> {fmt(o.s)}</> : seen ? 'Já vi' : null}</b></>}
@@ -138,7 +138,7 @@ export function SearchView({ v }: { v: Votar }) {
         <div className="vtfound">
           {!s.busy && s.results.map((o) => (
             <button key={`${o.person?.id}|${o.film.id}`} onClick={() => s.pick(o)}>
-              {o.person ? <span className="vtthumb who"><Face name={o.person.name} photo={o.person.photo} /></span>
+              {o.person ? <span className="vtthumb who"><Faces who={o.person} /></span>
                 : <span className="vtthumb"><Poster img={o.film.img} title={o.film.t} size="w92" /></span>}
               <span><b>{o.person?.name ?? o.film.t}</b><small>{o.person ? o.film.t : o.film.y}</small></span>
             </button>

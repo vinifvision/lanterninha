@@ -44,7 +44,12 @@ export interface OuroFilm {
   listed?: true;
 }
 /** Uma opção para votar: o filme e, em atriz, ator e direção, a pessoa. */
-export interface OuroOption { film: VoteFilm; person?: VotePerson; s?: number }
+export interface OuroOption {
+  film: VoteFilm;
+  /** Em direção, uma dupla é uma opção só: os nomes juntos, a chave da primeira pessoa e a foto da segunda em `photo2` */
+  person?: VotePerson & { photo2?: string };
+  s?: number;
+}
 
 const NO_HEADS: Credits['heads'] = { dir: [], roteiro: [], foto: [], trilha: [], design: [] };
 
@@ -104,9 +109,16 @@ export function joinList(mine: OuroFilm[], list: OuroFilm[], late: ReadonlySet<n
   return [...first, ...list.filter((f) => !shown.has(f.film.id)).map((f): OuroFilm => ({ ...f, listed: true }))];
 }
 
+/** "Fulana, Sicrano e Beltrano" */
+const joinNames = (people: { name: string }[]) => people.map((p) => p.name).join(', ').replace(/, ([^,]*)$/, ' e $1');
+
 /** Pessoas do filme que concorrem na categoria, na ordem dos créditos. Quem não tem gênero no TMDB vale para atriz e para ator. */
-function peopleOf(f: OuroFilm, cat: OuroCat, leadsOnly: boolean): VotePerson[] {
-  if (cat === 'dir') return f.heads.dir;
+function peopleOf(f: OuroFilm, cat: OuroCat, leadsOnly: boolean): NonNullable<OuroOption['person']>[] {
+  if (cat === 'dir') {
+    // O prêmio é da direção do filme: quem dirigiu junto concorre junto, para o voto não se dividir
+    const [first, second] = f.heads.dir;
+    return first ? [{ ...first, name: joinNames(f.heads.dir), ...(second ? { photo2: second.photo } : {}) }] : [];
+  }
   const g = cat === 'atriz' ? 'f' : 'm';
   const fits = f.cast.filter((p) => p.id && (p.gender === g || !p.gender));
   const lead = f.cast.slice(0, LEADS).find((p) => p.id && p.gender === g);
@@ -131,7 +143,10 @@ export function moreFor(cat: OuroCat, films: OuroFilm[]): OuroOption[] {
 
 /** O que aparece para votar numa categoria. Em atriz e ator, só os protagonistas. */
 export function optionsFor(cat: OuroCat, films: OuroFilm[]): OuroOption[] {
-  if (isPersonCat(cat)) return onePerPerson(films.flatMap((f) => peopleOf(f, cat, true).map((person): OuroOption => ({ film: f.film, person, s: f.s }))));
+  if (isPersonCat(cat)) {
+    const all = films.flatMap((f) => peopleOf(f, cat, true).map((person): OuroOption => ({ film: f.film, person, s: f.s })));
+    return cat === 'dir' ? all : onePerPerson(all); // direção é uma opção por filme, mesmo que a pessoa tenha dirigido dois
+  }
   const list = cat === 'nac' ? films.filter((f) => f.brazilian) : hasOwnList(cat) ? films.filter((f) => f.cats?.includes(cat)) : films;
   // Decepção começa pela sua menor nota; a lista fixa continua no fim
   const order = cat === 'decepcao' ? [...list.filter((f) => !f.listed).reverse(), ...list.filter((f) => f.listed)] : list;
@@ -145,9 +160,7 @@ const AREA: Partial<Record<OuroCat, [HeadArea, string]>> = {
 export function madeBy(cat: OuroCat, f: OuroFilm): string {
   if (cat === 'roubado') return f.cinema ?? '';
   const area = AREA[cat];
-  const names = area ? f.heads[area[0]].map((p) => p.name) : [];
-  if (!area || !names.length) return '';
-  return area[1] + (names.length > 1 ? `${names.slice(0, -1).join(', ')} e ${names[names.length - 1]}` : names[0]);
+  return area && f.heads[area[0]].length ? area[1] + joinNames(f.heads[area[0]]) : '';
 }
 
 /** Busca filmes que valem. Resultado que não deu para conferir fica de fora; se nenhum deu, é erro. */
@@ -172,7 +185,7 @@ async function searchPeople(q: string, cat: OuroCat): Promise<OuroOption[]> {
     return checked
       // Ator não entra em atriz, e vice-versa. Quem está fora do elenco principal vem sem gênero: passa
       .filter((f): f is OuroFilm => !!f && (cat === 'dir' || f.cast.find((c) => c.id === p.id)?.gender !== other))
-      .map((f): OuroOption => ({ film: f.film, person: { id: p.id, name: p.name, photo: p.photo } }));
+      .map((f): OuroOption => ({ film: f.film, person: (cat === 'dir' && peopleOf(f, cat, false)[0]) || { id: p.id, name: p.name, photo: p.photo } }));
   }, 2);
   return found.flat();
 }

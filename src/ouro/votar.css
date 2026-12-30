@@ -426,6 +426,17 @@
   color: #f2c97f;
   font: 400 28px/1 var(--serif);
 }
+/* Direção em dupla: meia foto de cada um, com um fio escuro no meio */
+.vt :is(.vtface, .f, .who) > .vtduo {
+  display: flex;
+  gap: 2px;
+}
+.vtduo > * {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  object-fit: cover;
+}
 .vtface .vtini {
   font-size: 64px;
 }

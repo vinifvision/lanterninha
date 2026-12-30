@@ -15,6 +15,13 @@ export function Face({ name, photo, big }: { name: string; photo: string; big?: 
   return <span className="vtini" aria-hidden="true">{(parts[0]?.[0] ?? '') + (parts.length > 1 ? parts[parts.length - 1][0] : '')}</span>;
 }
 
+/** Quem está na opção. Dupla de direção: meia foto de cada. */
+export function Faces({ who, big }: { who: { name: string; photo: string; photo2?: string }; big?: boolean }) {
+  if (who.photo2 === undefined) return <Face name={who.name} photo={who.photo} big={big} />;
+  const [first, second] = who.name.split(/, | e /);
+  return <span className="vtduo"><Face name={first} photo={who.photo} big={big} /><Face name={second} photo={who.photo2} big={big} /></span>;
+}
+
 /** O envelope aberto, esperando os votos. (O fechado, do Início, é o components/Envelope.) */
 export function OpenEnvelope() {
   const id = useId().replace(/:/g, '');
