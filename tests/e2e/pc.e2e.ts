@@ -5,6 +5,7 @@ const FILMES = [
   { id: 77, t: 'Coraline', y: '2009', s: 4, d: '2026-01-10', note: 'Gostei muito.' },
   { id: 1, t: 'Bacurau', y: '2019', st: 'want' as const },
 ];
+const LISTA = Array.from({ length: 20 }, (_, i) => ({ id: 500 + i, title: `Filme ${i + 1}`, original: '', year: '2020', poster: `/f${i}.jpg` }));
 const LARGURA = 1366;
 test.use({ viewport: { width: LARGURA, height: 768 }, isMobile: false, hasTouch: false });
 
@@ -82,9 +83,8 @@ test('dar a nota: o mouse mostra a nota antes do clique, e só o clique vale', a
 });
 
 test('fileira de filmes: uma linha só, e as setas passam os pôsteres', async ({ app, page }) => {
-  const lista = Array.from({ length: 20 }, (_, i) => ({ id: 500 + i, title: `Filme ${i + 1}`, original: '', year: '2020', poster: `/f${i}.jpg` }));
   await app.abrir(FILMES);
-  await page.route('**/api/**', (r) => (r.request().url().includes('trending') ? r.fulfill({ json: { results: lista } }) : r.fallback()));
+  await page.route('**/api/**', (r) => (r.request().url().includes('trending') ? r.fulfill({ json: { results: LISTA } }) : r.fallback()));
   await page.reload();
   await app.aba('home');
   const fila = page.locator('.shelf', { hasText: 'Em alta na semana' });
@@ -98,7 +98,85 @@ test('fileira de filmes: uma linha só, e as setas passam os pôsteres', async (
   await avanca.click();
   await expect(volta).toBeEnabled();
   await expect(fila.getByRole('button', { name: 'Filme 1', exact: true })).not.toBeInViewport();
-  await avanca.click();
-  await avanca.click();
+  // Cliques seguidos, sem esperar a fileira parar: cada um tem que contar (21 pôsteres, 4 ou mais por vez)
+  for (let i = 0; i < 5 && (await avanca.isEnabled()); i++) await avanca.click({ timeout: 1000 }).catch(() => null);
   await expect(avanca).toBeDisabled();
+});
+
+
+test('botões no pôster: Quero ver guarda, tocar de novo tira, e Já vi marca', async ({ app, page }) => {
+  await page.route('**/api/**', (r) => (r.request().url().includes('trending') ? r.fulfill({ json: { results: LISTA } }) : r.fallback()));
+  await app.abrir(FILMES);
+  await app.aba('home');
+  const fila = page.locator('.shelf', { hasText: 'Em alta na semana' });
+  const poster = fila.locator('.pa').first();
+  await poster.hover();
+  await poster.getByRole('button', { name: 'Pôr no Quero ver: Filme 1' }).click();
+  expect(await app.salvo('Filme 1')).toMatchObject({ st: 'want' });
+  await poster.getByRole('button', { name: 'Tirar do Quero ver: Filme 1' }).click();
+  expect(await app.salvo('Filme 1')).toBeUndefined();
+  await poster.getByRole('button', { name: 'Já vi Filme 1' }).click();
+  await expect(page.getByText('Marcado como visto')).toBeVisible();
+  expect(await app.salvo('Filme 1')).toMatchObject({ st: 'seen' });
+  // Já visto: os atalhos saem, porque marcar de novo apagaria a data
+  await expect(poster.locator('.pabar')).toHaveCount(0);
+});
+
+test('botões no pôster: filme que ainda não estreou não pode ser marcado como visto', async ({ app, page }) => {
+  await page.route('**/api/**', async (r) => {
+    const url = r.request().url();
+    if (url.includes('trending')) return r.fulfill({ json: { results: LISTA } });
+    if (url.includes('/api/movie')) return r.fulfill({ json: { overview: '', runtime: 0, release: '2999-01-01', genres: [], director: '', directors: [], backdrop: '', cast: [], trailer: '', providers: { stream: [], rent: [], buy: [] } } });
+    return r.fallback();
+  });
+  await app.abrir(FILMES);
+  await app.aba('home');
+  const poster = page.locator('.shelf', { hasText: 'Em alta na semana' }).locator('.pa').first();
+  await poster.hover();
+  await poster.getByRole('button', { name: 'Já vi Filme 1' }).click();
+  await expect(poster.getByText('Ainda não estreou')).toBeVisible();
+  expect(await app.salvo('Filme 1')).toBeUndefined();
+});
+
+test('Início: o destaque troca de filme, e os amigos ficam ao lado das fileiras', async ({ app, page }) => {
+  const nota = (id: number, t: string, s: number) => ({ id, t, y: '2020', s });
+  await app.abrir(FILMES, { amigos: { Bia: [nota(901, 'Farol', 5), nota(902, 'Trem', 4.5), nota(903, 'Rede', 4)], Caio: [nota(901, 'Farol', 4.5), nota(902, 'Trem', 4)] } });
+  await app.aba('home');
+  const destaque = page.getByRole('region', { name: 'Seus amigos amaram' });
+  const titulo = destaque.getByRole('heading', { level: 1 });
+  await expect(titulo).toBeVisible();
+  const antes = await titulo.textContent();
+  await destaque.locator('.v2stagef:not([aria-current=true])').first().click();
+  await expect(titulo).not.toHaveText(antes!);
+  expect((await destaque.boundingBox())!.y).toBe(0); // começa no topo da janela, por trás da barra
+  await expect(page.locator('.hmposts .v2post').first()).toBeVisible();
+});
+
+test('Ver todos: a grade usa a largura toda, com pôsteres do tamanho certo', async ({ app, page }) => {
+  await page.route('**/api/**', (r) => (r.request().url().includes('trending') ? r.fulfill({ json: { results: LISTA } }) : r.fallback()));
+  await app.abrir(FILMES);
+  await app.aba('home');
+  await page.getByRole('button', { name: 'Ver todos: Em alta na semana' }).first().click();
+  const capa = page.locator('.ui-pgrid .ui-poster').first();
+  await expect(capa).toBeVisible();
+  const { width } = (await capa.boundingBox())!;
+  expect(width).toBeGreaterThanOrEqual(150);
+  expect(width).toBeLessThan(200);
+});
+
+test('Início: o destaque passa sozinho quando a barrinha enche, e espera com o mouse em cima', async ({ app, page }) => {
+  const nota = (id: number, t: string, s: number) => ({ id, t, y: '2020', s });
+  await app.abrir(FILMES, { amigos: { Bia: [nota(901, 'Farol', 5), nota(902, 'Trem', 4.5), nota(903, 'Rede', 4)], Caio: [nota(901, 'Farol', 4.5), nota(902, 'Trem', 4)] } });
+  await page.addStyleTag({ content: '.autobar { animation-duration: 1.5s !important }' }); // sem esperar os 8 segundos de verdade
+  await app.aba('home');
+  const titulo = page.getByRole('region', { name: 'Seus amigos amaram' }).getByRole('heading', { level: 1 });
+  const primeiro = (await titulo.textContent())!;
+  await expect(titulo).not.toHaveText(primeiro, { timeout: 4000 });
+
+  await titulo.hover();
+  const parado = (await titulo.textContent())!;
+  await page.waitForTimeout(2500);
+  await expect(titulo).toHaveText(parado);
+  await page.mouse.move(5, 300);
+  await expect(titulo).not.toHaveText(parado, { timeout: 4000 });
 });

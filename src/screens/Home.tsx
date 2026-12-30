@@ -22,6 +22,10 @@ import { fmt, pname } from '../lib/format';
 import type { Film, FriendRating, Profile } from '../lib/types';
 import { nav, useKept } from '../nav';
 import { StarIcon } from '../components/icons';
+import { useWide } from '../components/hooks';
+import { AutoBar, useOnStage } from '../components/AutoPlay';
+import { HeroStage } from '../components/HeroStage';
+import { PosterActions } from '../components/PosterActions';
 import { DiscoverRow } from '../components/DiscoverRow';
 import { OuroCard } from '../components/OuroCard';
 import { Shelf } from '../components/Shelf';
@@ -73,6 +77,7 @@ export function Home() {
   const all = useFilms();
   const account = useCloud();
   const hasFriends = !!account.user && account.friends.list.length > 0;
+  const wide = useWide();
   const [chip, setChip] = useKept<Chip>('chip', 'pra');
   const ids = account.friends.list.map((p) => p.id).join(',');
   const act = useQuery({
@@ -98,6 +103,45 @@ export function Home() {
   const fresh = unseen.size > 0;
   const pick = (k: Chip) => { if (k !== chip) { sfx.tap(); setChip(k); } };
 
+  // Os blocos do "Pra você". No celular, um embaixo do outro; no computador, fileiras de um lado e amigos do outro (as duas ordens estão no fim)
+  const hero = guess && <Hero activity={guess.activity.filter((r) => !same(r, guess.pick))} mine={mine} />;
+  const twin = hasFriends && <Twin mine={all} />;
+  const because = liked && <DiscoverRow title="Porque você amou" em={liked.t} film={toInfo(liked)} list="similar" id={liked.id} mine={mine} />;
+  const trending = <DiscoverRow title="Em alta na semana" list="trending" mine={mine} />;
+  const tonight = (
+    <button className="tncard" id="tonight" onClick={() => nav.open({ k: 'tonight' })}>
+      <span className="tnstrip" aria-hidden="true">{[0, 1, 2, 3, 4, 5].map((i) => <i key={i} />)}</span>
+      <b>Não sei o que ver hoje</b>
+      <small>Gire a película e deixe o Lanterninha escolher</small>
+    </button>
+  );
+  const recs = account.recs.length > 0 && (
+    <Card className="hcard" onClick={() => nav.tab('lib', 'home')}>
+      <b>{account.recs.length === 1 ? '1 indicação para você' : `${account.recs.length} indicações para você`}</b>
+      <small>de {[...new Set(account.recs.map((r) => pname(r.p)))].join(', ')}</small>
+      <i>›</i>
+    </Card>
+  );
+  const wanted = queue.length > 0 && (
+    <Shelf title="Na sua fila" onAll={() => nav.tab('lib', 'home')}>
+      {queue.map((h) => (
+        <PosterActions key={fkey(h)} film={toInfo(h)}>
+          <button className="hp" onClick={() => nav.openFilm(h)}>
+            <span className="ph"><Poster img={h.img} title={h.t} /></span>
+            {h.by && <small>de {h.by}</small>}
+          </button>
+        </PosterActions>
+      ))}
+    </Shelf>
+  );
+  const invite = !account.user && (
+    <Card className="hcard hcard-gap" onClick={() => nav.tab('prof')}>
+      <b>Veja o que seus amigos estão assistindo</b>
+      <small>Crie uma conta para adicionar amigos</small>
+      <i>›</i>
+    </Card>
+  );
+
   return (
     <div className="screen v2home">
       <ChipRow label="Seções do início">
@@ -108,49 +152,29 @@ export function Home() {
         ))}
       </ChipRow>
 
-      {chip === 'pra' && (
+      {chip === 'pra' && (wide ? (
+        <div className="v2pane" key="pra">
+          {hero ?? (hasFriends && !act.isError && activity?.length !== 0 && <div className="v2stage" aria-hidden="true" />)}
+          <OuroCard />
+          <div className="homegrid">
+            <div>{because}{wanted}{trending}</div>
+            <aside>
+              {guess && guess.activity.length > 0 && (
+                <section className="hmposts" aria-label="O que seus amigos viram">
+                  <div className="v2h"><h2>Amigos</h2><button onClick={() => pick('amigos')}>Ver tudo</button></div>
+                  {guess.activity.filter((r) => !same(r, guess.pick)).slice(0, 3).map((r) => <DiaryCard key={r.p.id + fkey(r.f)} r={r} />)}
+                </section>
+              )}
+              {recs}{twin}{invite}{tonight}
+            </aside>
+          </div>
+        </div>
+      ) : (
         <div className="v2pane" key="pra">
           <OuroCard />
-          {guess && <Hero activity={guess.activity.filter((r) => !same(r, guess.pick))} mine={mine} />}
-          {hasFriends && <Twin mine={all} />}
-          {liked && <DiscoverRow title="Porque você amou" em={liked.t} film={toInfo(liked)} list="similar" id={liked.id} mine={mine} />}
-
-          <button className="tncard" id="tonight" onClick={() => nav.open({ k: 'tonight' })}>
-            <span className="tnstrip" aria-hidden="true">{[0, 1, 2, 3, 4, 5].map((i) => <i key={i} />)}</span>
-            <b>Não sei o que ver hoje</b>
-            <small>Gire a película e deixe o Lanterninha escolher</small>
-          </button>
-
-          {account.recs.length > 0 && (
-            <Card className="hcard" onClick={() => nav.tab('lib', 'home')}>
-              <b>{account.recs.length === 1 ? '1 indicação para você' : `${account.recs.length} indicações para você`}</b>
-              <small>de {[...new Set(account.recs.map((r) => pname(r.p)))].join(', ')}</small>
-              <i>›</i>
-            </Card>
-          )}
-
-          {queue.length > 0 && (
-            <Shelf title="Na sua fila" onAll={() => nav.tab('lib', 'home')}>
-              {queue.map((h) => (
-                <button className="hp" key={fkey(h)} onClick={() => nav.openFilm(h)}>
-                  <span className="ph"><Poster img={h.img} title={h.t} /></span>
-                  {h.by && <small>de {h.by}</small>}
-                </button>
-              ))}
-            </Shelf>
-          )}
-
-          <DiscoverRow title="Em alta na semana" list="trending" mine={mine} />
-
-          {!account.user && (
-            <Card className="hcard hcard-gap" onClick={() => nav.tab('prof')}>
-              <b>Veja o que seus amigos estão assistindo</b>
-              <small>Crie uma conta para adicionar amigos</small>
-              <i>›</i>
-            </Card>
-          )}
+          {hero}{twin}{because}{tonight}{recs}{wanted}{trending}{invite}
         </div>
-      )}
+      ))}
 
       {chip === 'amigos' && <FriendsPane activity={activity} friends={account.friends.list} loggedIn={!!account.user} unseen={unseen} pick={guess?.pick} />}
       {chip === 'now' && <div className="v2pane" key="now"><DiscoverGrid title="Em cartaz agora" list="now" mine={mine} /></div>}
@@ -174,7 +198,9 @@ function Hero({ activity, mine }: { activity: FriendRating[]; mine: Map<string, 
     .map((rs) => rs.sort((a, b) => b.f.s - a.f.s))
     .sort((a, b) => b.length - a.length || avg(b) - avg(a))
     .slice(0, 5);
-  return picks.length ? <HeroDeck picks={picks} /> : null;
+  const wide = useWide();
+  if (!picks.length) return null;
+  return wide ? <HeroStage picks={picks} /> : <HeroDeck picks={picks} />;
 }
 
 /** O cartão fica parado (sticky) dentro de uma trilha que rola de verdade, com ímã. A rolagem só diz em que ponto
@@ -229,17 +255,21 @@ function HeroDeck({ picks }: { picks: FriendRating[][] }) {
   };
   useLayoutEffect(paint); // a lista de filmes pode mudar com a tela aberta
 
-  const touch = () => { clearTimeout(lift.current); touching.current = true; jump.current = -1; };
+  // Passa sozinho; com o dedo no cartão, espera
+  const box = useRef<HTMLElement>(null);
+  const onStage = useOnStage(box);
+  const [hold, setHold] = useState(false);
+
+  const touch = () => { clearTimeout(lift.current); touching.current = true; jump.current = -1; setHold(true); };
   const release = (e: React.TouchEvent) => {
     if (e.touches.length) return;
     clearTimeout(lift.current);
     // Um instante a mais: o navegador escolhe onde parar com os ímãs de antes do deslize
-    lift.current = window.setTimeout(() => { touching.current = false; paint(); }, 120);
+    lift.current = window.setTimeout(() => { touching.current = false; setHold(false); paint(); }, 120);
   };
 
   const go = (i: number) => {
     if (i === at) return;
-    sfx.tap();
     jump.current = i;
     magnets(() => true); // a bolinha pode ir longe: liga todos e espera o navegador perceber
     requestAnimationFrame(() => requestAnimationFrame(() => {
@@ -249,8 +279,22 @@ function HeroDeck({ picks }: { picks: FriendRating[][] }) {
     }));
   };
 
+  /** A barrinha encheu: vai para o próximo. Do último para o primeiro, apaga e acende, em vez de voltar correndo por todos. */
+  const forward = () => {
+    if (at < n - 1) return go(at + 1);
+    const el = track.current;
+    if (!el) return;
+    el.style.opacity = '0';
+    lift.current = window.setTimeout(() => {
+      magnets(() => true);
+      el.scrollLeft = 0;
+      paint();
+      el.style.opacity = '';
+    }, 240);
+  };
+
   return (
-    <section className="v2hero" aria-label="Seus amigos amaram">
+    <section className="v2hero" aria-label="Seus amigos amaram" ref={box}>
       <div className="v2herotrack" ref={track} onScroll={paint} onTouchStart={touch} onTouchEnd={release} onTouchCancel={release}>
         <div className="v2herorail" style={{ width: `${n * 100}%` }}>
           <div className="v2herostage" style={{ width: `${100 / n}%` }}>
@@ -284,7 +328,7 @@ function HeroDeck({ picks }: { picks: FriendRating[][] }) {
       {n > 1 && (
         <div className="v2dots">
           {picks.map(([{ f }], i) => (
-            <button type="button" key={fkey(f)} className={i === at ? 'on' : ''} aria-current={i === at} aria-label={`Mostrar ${f.t}`} onClick={() => go(i)}><i /></button>
+            <button type="button" key={fkey(f)} className={i === at ? 'on' : ''} aria-current={i === at} aria-label={`Mostrar ${f.t}`} onClick={() => { sfx.tap(); go(i); }}><i>{i === at && <AutoBar run={onStage && !hold} onEnd={forward} />}</i></button>
           ))}
         </div>
       )}
@@ -372,7 +416,7 @@ function FriendsPane({ activity, friends, loggedIn, unseen, pick }: PaneProps) {
   };
 
   return (
-    <div className="v2pane" key="amigos">
+    <div className="v2pane v2frpane" key="amigos">
       <section className="v2faces" aria-label="Seus amigos">
         {faces.map((p) => (
           <button key={p.id} className={has(p.id) ? 'new' : ''} onClick={() => openFace(p)}>

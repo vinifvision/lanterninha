@@ -36,6 +36,8 @@ export function Shelf({ title, em, film, onAll, children }: { title: string; em?
  *  É uma peça à parte para que rolar a fileira redesenhe só as setas, e não todos os pôsteres. */
 function Arrows({ row, name }: { row: React.RefObject<HTMLDivElement>; name: string }) {
   const [can, setCan] = useState({ prev: false, next: false });
+  const heading = useRef<number | null>(null); // para onde a fileira está indo: cliques seguidos somam, em vez de recomeçar do meio
+  const settle = useRef(0);
   const check = () => {
     const el = row.current;
     if (!el) return;
@@ -49,7 +51,7 @@ function Arrows({ row, name }: { row: React.RefObject<HTMLDivElement>; name: str
     if (!el) return;
     el.addEventListener('scroll', check, { passive: true });
     window.addEventListener('resize', check);
-    return () => { el.removeEventListener('scroll', check); window.removeEventListener('resize', check); };
+    return () => { clearTimeout(settle.current); el.removeEventListener('scroll', check); window.removeEventListener('resize', check); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const go = (dir: 1 | -1) => {
@@ -57,7 +59,12 @@ function Arrows({ row, name }: { row: React.RefObject<HTMLDivElement>; name: str
     if (!el) return;
     sfx.tap();
     const calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    el.scrollBy({ left: dir * el.clientWidth, behavior: calm ? 'auto' : 'smooth' });
+    const max = el.scrollWidth - el.clientWidth;
+    const to = Math.min(max, Math.max(0, (heading.current ?? el.scrollLeft) + dir * el.clientWidth));
+    heading.current = to;
+    clearTimeout(settle.current);
+    settle.current = window.setTimeout(() => { heading.current = null; }, 700);
+    el.scrollTo({ left: to, behavior: calm ? 'auto' : 'smooth' });
   };
   if (!can.prev && !can.next) return null;
   return (

@@ -8,6 +8,7 @@ import type { Film, FilmInfo, SearchResult } from '../lib/types';
 import { nav } from '../nav';
 import { MineBadge } from './MineBadge';
 import { Poster } from './Poster';
+import { PosterActions } from './PosterActions';
 import { Shelf } from './Shelf';
 
 const toFilm = (m: SearchResult): FilmInfo => ({ id: m.id, t: m.title, y: m.year, o: m.original, img: m.poster });
@@ -28,9 +29,11 @@ export function DiscoverRow({ title, em, film, list, id, mine, full }: { title: 
     <Shelf title={title} em={em} film={film} onAll={items ? all : undefined}>
       {!items && [0, 1, 2, 3].map((i) => <span className="hp sk" key={i} aria-hidden="true"><span className="ph" /></span>)}
       {items?.map((m) => (
-        <button className="hp" key={m.id} onClick={() => nav.openFilm(toFilm(m))}>
-          <span className="ph"><Poster img={m.poster} title={m.title} /><MineBadge film={mine.get('m' + m.id)} /></span>
-        </button>
+        <PosterActions key={m.id} film={toFilm(m)}>
+          <button className="hp" onClick={() => nav.openFilm(toFilm(m))}>
+            <span className="ph"><Poster img={m.poster} title={m.title} /><MineBadge film={mine.get('m' + m.id)} /></span>
+          </button>
+        </PosterActions>
       ))}
     </Shelf>
   );
