@@ -39,30 +39,30 @@ export const NOVIDADES: {
   botao: string;
   itens: Novidade[];
 } = {
-  id: "2.5.2", // só um nome para saber quem já viu; não aparece na tela
-  titulo: "Seu ano, de cara nova",
-  subtitulo: "Mais filme e menos texto",
+  id: "2.6.0", // só um nome para saber quem já viu; não aparece na tela
+  titulo: "Agora na tela grande",
+  subtitulo: "O Lanterninha no computador, de cara nova",
   botao: "Bora",
   itens: [
     {
       icone: "visual",
-      titulo: "O ano em destaque",
-      texto: "Seus filmes no topo, e tudo ganha vida enquanto você desce a tela.",
+      titulo: "Feito para o computador",
+      texto: "Entre em lanterninha.com pelo navegador: todas as telas ganharam espaço.",
     },
     {
       icone: "estrela",
-      titulo: "Você contra o público",
-      texto: "Em Do contra, compare as notas em estrelas. Toque num pôster para trocar o filme.",
+      titulo: "Tudo no pôster",
+      texto: "Passe o mouse num filme para avaliar, guardar no Quero ver ou marcar que já viu.",
+    },
+    {
+      icone: "baralho",
+      titulo: "Quero ver lado a lado",
+      texto: "O próximo filme na frente e a sua fila inteira ao lado.",
     },
     {
       icone: "tempo",
-      titulo: "Meta na mão",
-      texto: "Veja se está no ritmo e mude a sua meta num toque.",
-    },
-    {
-      icone: "pessoas",
-      titulo: "Quem fez o seu ano",
-      texto: "Diretores e atores que você mais viu, agora com foto.",
+      titulo: "O destaque passa sozinho",
+      texto: "No celular também: os filmes que seus amigos amaram vão se revezando no Início.",
     },
   ],
 };
