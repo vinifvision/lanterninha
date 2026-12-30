@@ -22,12 +22,14 @@ interface Props {
   lead?: ReactNode;
   /** Algo no fim da linha, ex.: "Quero ver" ou uma seta */
   trail?: ReactNode;
+  /** Começo da review, numa linha só (só onde há largura: o Diário no computador) */
+  quote?: string;
   /** No lugar do pôster, ex.: foto de pessoa ou logo de produtora */
   pic?: ReactNode;
 }
 
 /** Linha de filme: pôster pequeno, nome na serifada e a nota pequena. */
-export function FilmRow({ img, title, onClick, sub, note, label, seen, review, lead, trail, pic }: Props) {
+export function FilmRow({ img, title, onClick, sub, note, label, seen, review, lead, trail, pic, quote }: Props) {
   const mark = note != null ? `★ ${fmt(note)}` : seen ? <SeenMark /> : label;
   return (
     <button type="button" className="ui-frow" onClick={onClick}>
@@ -35,6 +37,7 @@ export function FilmRow({ img, title, onClick, sub, note, label, seen, review, l
       {pic ?? <span className="ui-poster sm"><Poster img={img} title={title} size="w92" /></span>}
       <span className="ui-frtxt">
         <b>{title}</b>
+        {quote && <q>{quote}</q>}
         {(mark || sub || review) && (
           <span>
             {mark && <em className={note != null ? 'ui-note' : 'ui-note off'}>{mark}</em>}

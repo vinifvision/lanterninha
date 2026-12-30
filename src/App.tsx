@@ -60,6 +60,7 @@ import { UpdateSheet } from "./components/UpdateSheet";
 import { PullRefresh } from "./components/PullRefresh";
 import { SeenToast } from "./components/SeenToast";
 import { Bell, NoticesDot } from "./components/Bell";
+import { useWide } from "./components/hooks";
 
 // Ordem da barra flutuante.
 const TABS: [Tab, string][] = [
@@ -215,6 +216,8 @@ export function App() {
   const { tab, stack, overlays, progress, from } = useNav();
   const soundOn = useSound();
   const account = useCloud();
+  // No computador, o sininho mora na barra de cima e aparece em todas as telas
+  const wide = useWide();
   // Bolinhas nas abas: algo esperando a pessoa (indicação, pedido de amizade). A do Início é a mesma do sininho (NoticesDot)
   const badge: Record<Tab, boolean> = {
     rate: false,
@@ -384,7 +387,7 @@ export function App() {
                     />
                   </svg>
                 </button>
-              ) : main && tab === "prof" ? (
+              ) : main && tab === "prof" && !(wide && account.user) ? (
                 <button
                   className="gear"
                   id="cfg"
@@ -393,7 +396,7 @@ export function App() {
                 >
                   <GearIcon />
                 </button>
-              ) : main && tab === "home" && account.user ? (
+              ) : main && tab === "home" && account.user && !wide ? (
                 <Bell />
               ) : (
                 <span className="tsp" />
@@ -415,8 +418,15 @@ export function App() {
           </div>
         </div>
       </div>
-      <nav className={`tabs${rating ? " off" : ""}`} id="tabs">
+      {/* No celular, a barra flutuante. No computador (styles/desktop.css), a barra de cima, com o logo, os nomes e o sininho */}
+      <nav className={`tabs${rating ? " off" : ""}${scrolled ? " solid" : ""}`} id="tabs" data-on={tab} aria-label="Principal">
         <div>
+          {wide && (
+            <button type="button" className="tblogo" aria-label="Lanterninha, ir para o Início" onClick={() => pressTab("home")}>
+              <img src="/logo.svg" alt="" width={34} height={34} />
+              Lanterninha
+            </button>
+          )}
           {TABS.map(([k, label]) => (
             <button
               key={k}
@@ -427,9 +437,12 @@ export function App() {
               onClick={() => pressTab(k)}
             >
               <TabIcon tab={k} />
-              {badge[k] ? <i className="dot" /> : k === "home" && <NoticesDot />}
+              {wide && <span>{label}</span>}
+              {badge[k] ? <i className="dot" /> : k === "home" && !wide && <NoticesDot />}
             </button>
           ))}
+          {wide && <i className="tbbeam" aria-hidden="true" />}
+          {wide && account.user && <Bell />}
         </div>
       </nav>
       {/* Puxar para recarregar: nas telas que mostram coisas da internet */}

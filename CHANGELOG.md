@@ -2,6 +2,16 @@
 
 Mudanças de cada versão do Lanterninha, da mais nova para a mais antiga.
 
+## 2.6.0 (dezembro de 2026)
+
+- Versão de computador: a partir de 900 px, o app usa a largura da tela em todas as telas. No celular, o visual continua o mesmo.
+- Barra de cima com o nome das abas, o sininho em todas as telas e um facho de luz na aba aberta. As folhas viram janelas no centro.
+- Página do filme em colunas: pôster e ações na esquerda, a sua nota no meio, amigos e elenco na direita. Na hora da nota, a luz do pôster cresce com as estrelas.
+- Início com destaque grande e uma coluna para os amigos. As fileiras têm setas, e passar o mouse no pôster mostra Avaliar, Quero ver e Já vi.
+- Buscar com resultados em cartões, Quero ver com o baralho ao lado da fila, Você com o banner inteiro e Diário com o trecho da review.
+- O destaque "Seus amigos amaram" passa sozinho, no celular e no computador, com uma barrinha que mostra quando vai trocar.
+- Testes de ponta a ponta também na tela de computador.
+
 ## 2.5.4 (dezembro de 2026)
 
 - O Lanterninha agora mora no lanterninha.com. O endereço antigo continua funcionando durante a troca.

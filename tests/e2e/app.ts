@@ -10,15 +10,25 @@ export type SavedFilm = { t: string; y: string; id: number; s?: number; st?: 'wa
 const ATUAL = /\n {2}id: "([^"]+)"/.exec(readFileSync('src/lib/novidades.ts', 'utf8').replace(/\r/g, ''))![1];
 
 const ID = '00000000-0000-4000-8000-000000000001';
-const conta = (vistas: string) => ({
+const conta = (vistas: string, amigos: Record<string, SavedFilm[]>) => {
+  const base = contaBase(vistas);
+  Object.entries(amigos).forEach(([nome, filmes], i) => {
+    const id = `00000000-0000-4000-8000-00000000001${i}`;
+    Object.assign(base.users, { [nome]: { id, email: nome, username: nome.toLowerCase(), password: 'x', prof: { display_name: nome, top4: [] }, meta: {} } });
+    base.friendships.push({ requester: ID, addressee: id, status: 'accepted' });
+    filmes.forEach((f, n) => base.films.push({ user_id: id, key: `m${f.id}`, data: { c: false, img: `/a${f.id}.jpg`, ts: Date.now() - n * 1000, ...f } }));
+  });
+  return base;
+};
+const contaBase = (vistas: string) => ({
   users: { 'eu@teste': { id: ID, email: 'eu@teste', username: 'vini', password: 'x', prof: { display_name: 'Vinícius', top4: [] }, meta: { novidades: vistas } } },
-  films: [], friendships: [], recs: [], guesses: [],
+  films: [] as unknown[], friendships: [] as unknown[], recs: [], guesses: [],
   session: { user: { id: ID, email: 'eu@teste', user_metadata: { novidades: vistas } } },
 });
 
 const CORALINE = { id: 77, title: 'Coraline', original: 'Coraline', year: '2009', poster: '/coraline.jpg' };
 const DETALHES = {
-  overview: 'Sinopse do filme.', runtime: 100, release: '2009-02-06', genres: ['Animação'], director: 'Henry Selick', backdrop: '/fundo.jpg',
+  overview: 'Sinopse do filme.', runtime: 100, release: '2009-02-06', genres: ['Animação'], director: 'Henry Selick', directors: [{ id: 9, name: 'Henry Selick' }], backdrop: '/fundo.jpg',
   cast: [], trailer: '', providers: { stream: [], rent: [], buy: [] },
 };
 
@@ -37,8 +47,9 @@ async function semInternet(page: Page) {
 }
 
 interface App {
-  /** Abre o app já com a conta e estes filmes. `vistas`: a última versão das Novidades que a conta viu. */
-  abrir(filmes?: SavedFilm[], opts?: { vistas?: string }): Promise<void>;
+  /** Abre o app já com a conta e estes filmes. `vistas`: a última versão das Novidades que a conta viu.
+   *  `amigos`: nome de cada amigo e os filmes dele. */
+  abrir(filmes?: SavedFilm[], opts?: { vistas?: string; amigos?: Record<string, SavedFilm[]> }): Promise<void>;
   /** Como o filme está guardado agora */
   salvo(titulo: string): Promise<SavedFilm | undefined>;
   aba(nome: 'home' | 'search' | 'rate' | 'lib' | 'prof'): Promise<void>;
@@ -57,12 +68,12 @@ export const test = base.extend<{ app: App }>({
       (w as Record<string, unknown>).__LANTERNINHA_TEST_CLIENT__ = w.supabase.createClient();
     });
     await use({
-      async abrir(filmes = [], { vistas = ATUAL } = {}) {
+      async abrir(filmes = [], { vistas = ATUAL, amigos = {} } = {}) {
         await page.addInitScript(([db, films]) => {
           if (localStorage.getItem('__db')) return; // recarregou: continua de onde estava
           localStorage.setItem('__db', db);
           localStorage.setItem('notaFilmeV2', films);
-        }, [JSON.stringify(conta(vistas)), JSON.stringify(filmes.map((f, i) => ({ c: false, img: '/p.jpg', ts: 1000 + i, ...f })))] as const);
+        }, [JSON.stringify(conta(vistas, amigos)), JSON.stringify(filmes.map((f, i) => ({ c: false, img: '/p.jpg', ts: 1000 + i, ...f })))] as const);
         await page.goto('/');
         await expect(page.locator('.tabs')).toBeVisible();
       },

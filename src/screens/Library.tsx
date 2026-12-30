@@ -6,7 +6,9 @@ import { useQuery } from '@tanstack/react-query';
 import { Avatar } from '../components/ui/Avatar';
 import { FilmCard } from '../components/FilmCard';
 import { Poster } from '../components/Poster';
-import { useAsync } from '../components/hooks';
+import { useAsync, useWide } from '../components/hooks';
+import { PosterActions } from '../components/PosterActions';
+import { PosterCell, PosterGrid } from '../components/ui/PosterGrid';
 import { movieDetails } from '../lib/api';
 import { cloud, useCloud } from '../lib/cloud';
 import { CheckIcon } from '../components/icons';
@@ -45,6 +47,7 @@ export const hm = (min: number) => (min >= 60 ? `${Math.floor(min / 60)}h${pad(m
 export function Library() {
   const all = useFilms();
   const account = useCloud();
+  const wide = useWide();
   const [q, setQ] = useState(view.q);
   const [grid, setGrid] = useState(view.grid);
   const [skipped, setSkipped] = useState(view.skipped);
@@ -108,16 +111,136 @@ export function Library() {
   const info = det ? [soon ? `estreia em ${fd(soon)}` : '', det.runtime ? hm(det.runtime) : '', det.providers.stream.length ? 'no streaming' : det.providers.rent.length ? 'pra alugar' : ''].filter(Boolean).join(', ') : '';
   const sub = [top?.y, det?.director].filter(Boolean).join(', ');
 
+  // Os blocos da tela. No celular, o baralho ou a grade; no computador, os dois lado a lado
+  const heading = (
+    <div>
+      <h1>Quero ver</h1>
+      <p className="v2qvsum">
+        {queue.length} {queue.length === 1 ? 'filme' : 'filmes'}
+        {byFriends > 0 && <>, {byFriends} {byFriends === 1 ? 'indicado' : 'indicados'} por amigos</>}
+      </p>
+    </div>
+  );
+  const matched = match && (
+    <button className="v2match" onClick={() => nav.openFilm(match.f)}>
+      <Avatar p={match.p} />
+      <span>Deu match: você e {pname(match.p)} querem ver <em>{match.f.t}</em></span>
+    </button>
+  );
+  const empty = (
+    <div className="v2qvempty">
+      <p className="empty">{EMPTY}</p>
+      <Button variant="secondary" onClick={() => nav.tab('search')}>Buscar filmes</Button>
+    </div>
+  );
+  const search = queue.length > 5 && (
+    <input type="text" className="lq" id="lq" placeholder="Buscar na fila" value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" autoCorrect="off" spellCheck={false} />
+  );
+  const deckView = (
+    <>
+      <div className="v2deck">
+        {deck.slice(0, 4).map((h, i) => {
+          const isTop = i === 0;
+          return (
+            <article
+              key={fkey(h) + '#' + (gen.current.get(fkey(h)) || 0)}
+              className={`v2card${isTop ? ' top' : ''}${isTop && dragging ? ' drag' : ''}${isTop && out ? ' leave' : ''}`}
+              style={place(i)}
+              aria-hidden={!isTop}
+              onPointerDown={isTop ? (e) => { if (out) return; drag.current = { x: e.clientX, t: Date.now(), moved: false }; e.currentTarget.setPointerCapture(e.pointerId); } : undefined}
+              onPointerMove={isTop ? (e) => {
+                const d = drag.current; if (!d) return;
+                const m = e.clientX - d.x;
+                if (!d.moved && Math.abs(m) > 6) { d.moved = true; setDragging(true); }
+                if (d.moved) setDx(m);
+              } : undefined}
+              onPointerUp={isTop ? () => {
+                const d = drag.current; drag.current = null;
+                if (!d) return;
+                if (!d.moved) { nav.openFilm(h); return; }
+                // Passa se arrastou bastante ou se jogou rápido para o lado
+                const fast = Math.abs(dx) / Math.max(1, Date.now() - d.t) > 0.6;
+                if ((Math.abs(dx) > 100 || (fast && Math.abs(dx) > 40)) && deck.length > 1) next(dx < 0 ? 'l' : 'r');
+                else { setDragging(false); setDx(0); }
+              } : undefined}
+              onPointerCancel={isTop ? () => { drag.current = null; setDragging(false); setDx(0); } : undefined}
+            >
+              <Poster img={h.img} title={h.t} size="w342" />
+              <span className="v2topsh" aria-hidden="true" />
+              {isTop && info && <span className="v2tag">{info}</span>}
+              <div className="v2topt">
+                <b>{h.t}</b>
+                {isTop && sub && <small>{sub}</small>}
+                {isTop && h.by && <span className="v2by"><i>{h.by[0].toUpperCase()}</i>Indicado por {h.by}</span>}
+              </div>
+            </article>
+          );
+        })}
+      </div>
+      <div className="v2deckbtns">
+        <button className="v2act" aria-label="Agora não, passar para o próximo" disabled={deck.length < 2} onClick={() => next('l')}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+        </button>
+        <Button onClick={() => top && nav.openFilm(top)}>Ver hoje</Button>
+        <button className="v2act" aria-label={soon ? 'Ainda não estreou' : 'Já vi esse'} disabled={!!soon} onClick={() => next('seen')}>
+          <CheckIcon />
+        </button>
+      </div>
+    </>
+  );
+  const recsView = recs.length > 0 && (
+    <>
+      <div className="sech"><h3>Indicações para você</h3></div>
+      <div className="rcds">{recs.map((r) => (
+        <div className="rcd" key={r.id}>
+          <FilmLink film={r.film} className="lnpic">{r.film.img ? <Poster img={r.film.img} title="" fallback={false} /> : <span className="noimg" />}</FilmLink>
+          <div>
+            <b><FilmLink film={r.film}>{r.film.t}</FilmLink></b>
+            <small>de <PersonLink id={r.p.id}>{pname(r.p)}</PersonLink>{r.film.y ? ', ' + r.film.y : ''}</small>
+            {r.note && <p>“{r.note}”</p>}
+            <div className="row2">
+              <Button size="sm" onClick={() => { films.setStatus(r.film, 'want', pname(r.p)); void cloud.dropRec(r.id); }}>Quero ver</Button>
+              <Button size="sm" variant="secondary" onClick={() => void cloud.dropRec(r.id)}>Dispensar</Button>
+            </div>
+          </div>
+        </div>
+      ))}</div>
+    </>
+  );
+
+  if (wide) {
+    /** Clicar na grade traz o filme para cima do baralho; os outros continuam na ordem em que estavam. */
+    const bring = (h: Film) => { sfx.tap(); const k = fkey(h); setSkipped([k, ...deck.map(fkey).filter((x) => x !== k)]); };
+    return (
+      <div className="screen v2qv">
+        <div className="qvgrid">
+          {queue.length > 0 && <div className="qvside">{deckView}</div>}
+          <div className="qvmain">
+            <div className="v2qvtop">{heading}{search}</div>
+            {matched}
+            {queue.length === 0 ? empty : list.length === 0 ? <p className="empty">Nenhum filme com esse nome.</p> : (
+              <PosterGrid>
+                {list.map((h, i) => (
+                  <PosterActions key={fkey(h)} film={h}>
+                    <PosterCell
+                      img={h.img} title={h.t} index={i} label={h.by ? `de ${h.by}` : undefined}
+                      className={top && fkey(top) === fkey(h) ? 'cur' : ''} onClick={() => (top && fkey(top) === fkey(h) ? nav.openFilm(h) : bring(h))}
+                    />
+                  </PosterActions>
+                ))}
+              </PosterGrid>
+            )}
+            {recsView}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="screen v2qv">
       <div className="v2qvtop">
-        <div>
-          <h1>Quero ver</h1>
-          <p className="v2qvsum">
-            {queue.length} {queue.length === 1 ? 'filme' : 'filmes'}
-            {byFriends > 0 && <>, {byFriends} {byFriends === 1 ? 'indicado' : 'indicados'} por amigos</>}
-          </p>
-        </div>
+        {heading}
         {queue.length > 0 && (
           <button className="v2round" aria-label={grid ? 'Ver em baralho' : 'Ver em grade'} onClick={() => setGrid(!grid)}>
             {grid
@@ -127,99 +250,18 @@ export function Library() {
         )}
       </div>
 
-      {match && (
-        <button className="v2match" onClick={() => nav.openFilm(match.f)}>
-          <Avatar p={match.p} />
-          <span>Deu match: você e {pname(match.p)} querem ver <em>{match.f.t}</em></span>
-        </button>
-      )}
+      {matched}
 
-      {queue.length === 0 ? (
-        <div className="v2qvempty">
-          <p className="empty">{EMPTY}</p>
-          <Button variant="secondary" onClick={() => nav.tab('search')}>Buscar filmes</Button>
-        </div>
-      ) : grid ? (
+      {queue.length === 0 ? empty : grid ? (
         <>
-          {queue.length > 5 && (
-            <input type="text" className="lq" id="lq" placeholder="Buscar na fila" value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" autoCorrect="off" spellCheck={false} />
-          )}
+          {search}
           <div id="lbody">
             {list.length === 0 ? <p className="empty">Nenhum filme com esse nome.</p> : <div className="grid">{list.map(card)}</div>}
           </div>
         </>
-      ) : (
-        <>
-          <div className="v2deck">
-            {deck.slice(0, 4).map((h, i) => {
-              const isTop = i === 0;
-              return (
-                <article
-                  key={fkey(h) + '#' + (gen.current.get(fkey(h)) || 0)}
-                  className={`v2card${isTop ? ' top' : ''}${isTop && dragging ? ' drag' : ''}${isTop && out ? ' leave' : ''}`}
-                  style={place(i)}
-                  aria-hidden={!isTop}
-                  onPointerDown={isTop ? (e) => { if (out) return; drag.current = { x: e.clientX, t: Date.now(), moved: false }; e.currentTarget.setPointerCapture(e.pointerId); } : undefined}
-                  onPointerMove={isTop ? (e) => {
-                    const d = drag.current; if (!d) return;
-                    const m = e.clientX - d.x;
-                    if (!d.moved && Math.abs(m) > 6) { d.moved = true; setDragging(true); }
-                    if (d.moved) setDx(m);
-                  } : undefined}
-                  onPointerUp={isTop ? () => {
-                    const d = drag.current; drag.current = null;
-                    if (!d) return;
-                    if (!d.moved) { nav.openFilm(h); return; }
-                    // Passa se arrastou bastante ou se jogou rápido para o lado
-                    const fast = Math.abs(dx) / Math.max(1, Date.now() - d.t) > 0.6;
-                    if ((Math.abs(dx) > 100 || (fast && Math.abs(dx) > 40)) && deck.length > 1) next(dx < 0 ? 'l' : 'r');
-                    else { setDragging(false); setDx(0); }
-                  } : undefined}
-                  onPointerCancel={isTop ? () => { drag.current = null; setDragging(false); setDx(0); } : undefined}
-                >
-                  <Poster img={h.img} title={h.t} size="w342" />
-                  <span className="v2topsh" aria-hidden="true" />
-                  {isTop && info && <span className="v2tag">{info}</span>}
-                  <div className="v2topt">
-                    <b>{h.t}</b>
-                    {isTop && sub && <small>{sub}</small>}
-                    {isTop && h.by && <span className="v2by"><i>{h.by[0].toUpperCase()}</i>Indicado por {h.by}</span>}
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-          <div className="v2deckbtns">
-            <button className="v2act" aria-label="Agora não, passar para o próximo" disabled={deck.length < 2} onClick={() => next('l')}>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
-            </button>
-            <Button onClick={() => top && nav.openFilm(top)}>Ver hoje</Button>
-            <button className="v2act" aria-label={soon ? 'Ainda não estreou' : 'Já vi esse'} disabled={!!soon} onClick={() => next('seen')}>
-              <CheckIcon />
-            </button>
-          </div>
-        </>
-      )}
+      ) : deckView}
 
-      {recs.length > 0 && (
-        <>
-          <div className="sech"><h3>Indicações para você</h3></div>
-          {recs.map((r) => (
-            <div className="rcd" key={r.id}>
-              <FilmLink film={r.film} className="lnpic">{r.film.img ? <Poster img={r.film.img} title="" fallback={false} /> : <span className="noimg" />}</FilmLink>
-              <div>
-                <b><FilmLink film={r.film}>{r.film.t}</FilmLink></b>
-                <small>de <PersonLink id={r.p.id}>{pname(r.p)}</PersonLink>{r.film.y ? ', ' + r.film.y : ''}</small>
-                {r.note && <p>“{r.note}”</p>}
-                <div className="row2">
-                  <Button size="sm" onClick={() => { films.setStatus(r.film, 'want', pname(r.p)); void cloud.dropRec(r.id); }}>Quero ver</Button>
-                  <Button size="sm" variant="secondary" onClick={() => void cloud.dropRec(r.id)}>Dispensar</Button>
-                </div>
-              </div>
-            </div>
-          ))}
-        </>
-      )}
+      {recsView}
     </div>
   );
 }

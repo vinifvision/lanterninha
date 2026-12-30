@@ -5,12 +5,16 @@ import { Button } from '../components/ui/Button';
 import { ChipRow, Chip } from '../components/ui/Chip';
 import { FilmRow } from '../components/ui/FilmRow';
 import { PosterCell, PosterGrid } from '../components/ui/PosterGrid';
-import { useAsync } from '../components/hooks';
+import { useQuery } from '@tanstack/react-query';
+import { useAsync, useWide } from '../components/hooks';
+import { Poster } from '../components/Poster';
 import { moodPage, movieCredits, posterUrl, searchNames, searchPage, type Mood, type NameHit, type PersonKind } from '../lib/api';
+import { PosterActions } from '../components/PosterActions';
 import { MineBadge } from '../components/MineBadge';
 import { ListEnd, usePages } from '../components/Paged';
 import { fkey, isRated, useFilms } from '../lib/films';
 import { POSTER_PATH } from '../lib/format';
+import { keys } from '../lib/keys';
 import type { Film, FilmInfo, SearchResult } from '../lib/types';
 import { nav } from '../nav';
 
@@ -62,12 +66,18 @@ function topPeople(rated: Film[]): Promise<Person[]> {
         if (!cur.films.includes(h)) cur.films.push(h);
         by.set(d.name, cur);
       }));
-      return [...by.values()].filter((x) => x.films.length >= 2).sort((a, b) => b.films.length - a.films.length).slice(0, 3);
+      return [...by.values()].filter((x) => x.films.length >= 2).sort((a, b) => b.films.length - a.films.length).slice(0, 6);
     });
   peopleCache = { key, p };
   return p;
 }
 const initials = (n: string) => { const w = n.trim().split(/\s+/); return ((w[0]?.[0] || '') + (w.length > 1 ? w[w.length - 1][0] : '')).toUpperCase(); };
+
+/** No computador, o cartão do clima mostra o pôster do primeiro filme da lista dele. */
+function MoodArt({ mood }: { mood: Mood }) {
+  const { data } = useQuery({ queryKey: keys.moodArt(mood), queryFn: () => moodPage(mood, 1).then((p) => p.results.find((f) => f.poster)?.poster || ''), staleTime: 60 * 60_000 });
+  return data ? <i className="v2moodp" aria-hidden="true"><Poster img={data} title="" fallback={false} /></i> : null;
+}
 
 type Pane = { title: string; mood?: Mood; films?: FilmInfo[] };
 type Tab = 'all' | 'movie' | 'person' | 'company';
@@ -110,7 +120,8 @@ export function Search() {
   const mine = new Map(all.map((h) => [fkey(h), h] as const));
   // Só filmes com nota: marcar como visto não conta
   const rated = all.filter(isRated);
-  const people = useAsync(() => topPeople(rated), [rated.length]);
+  const wide = useWide();
+  const people = useAsync(() => topPeople(rated), [rated.length])?.slice(0, wide ? 6 : 3); // no computador cabem mais rostos
   // Lista do clima: vai buscando as próximas páginas conforme a pessoa desce
   const mood = pane?.mood;
   const moods = usePages(mood ? (page) => moodPage(mood, page) : null, [mood || ''], 'clima');
@@ -248,10 +259,12 @@ export function Search() {
               ) : !paneFilms ? <p className="rh2note">Carregando…</p> : paneFilms.length === 0 ? <p className="rh2note">Nada por aqui agora.</p> : (
                 <PosterGrid>
                   {paneFilms.map((f, i) => (
-                    <PosterCell
-                      key={fkey(f)} img={f.img} title={f.t} index={i} onClick={() => open(f)}
-                      badge={<MineBadge film={mine.get(fkey(f))} />}
-                    />
+                    <PosterActions key={fkey(f)} film={f}>
+                      <PosterCell
+                        img={f.img} title={f.t} index={i} onClick={() => open(f)}
+                        badge={<MineBadge film={mine.get(fkey(f))} />}
+                      />
+                    </PosterActions>
                   ))}
                 </PosterGrid>
               )}
@@ -263,6 +276,7 @@ export function Search() {
               <div className="v2moods">
                 {MOODS.map((m) => (
                   <button type="button" key={m.m} style={{ background: `linear-gradient(140deg, ${m.a}, ${m.b})` }} onClick={() => setPane({ title: m.t, mood: m.m })}>
+                    {wide && <MoodArt mood={m.m} />}
                     <span>{m.t}</span>
                   </button>
                 ))}
