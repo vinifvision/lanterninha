@@ -1,0 +1,102 @@
+// @vitest-environment jsdom
+// Quem aparece para votar no Lanterninha de Ouro. Só as respostas da /api são falsas.
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Film } from './types';
+
+type D = { release: string; releaseBR?: string; brazilian?: boolean };
+const m = vi.hoisted(() => ({
+  filmes: {} as Record<number, D>, creditos: {} as Record<number, unknown>, paginas: {} as Record<number, unknown>,
+  busca: [] as unknown[], nomes: [] as unknown[], pediu: [] as number[],
+}));
+vi.mock('./api', () => ({
+  movieDetails: async (id: number) => { m.pediu.push(id); if (!m.filmes[id]) throw new Error('rede'); return { releaseBR: '', brazilian: false, ...m.filmes[id] }; },
+  movieCredits: async (id: number) => { if (!m.creditos[id]) throw new Error('rede'); return m.creditos[id]; },
+  personPage: async (_: string, id: number) => m.paginas[id],
+  searchPage: async () => ({ results: m.busca }),
+  searchNames: async () => ({ results: m.nomes }),
+}));
+import { candidates, isEligible, loadOuroFilms, madeBy, optionsFor, searchOuro } from './ouro-filmes';
+
+const visto = (id: number, y: string, s?: number, extra: Partial<Film> = {}): Film => ({ id, t: 'F' + id, y, c: false, ts: id, ...(s ? { s } : { st: 'seen' }), ...extra });
+const p = (id: number, gender: string, name = 'P' + id) => ({ id, name, photo: '', gender, character: '' });
+const cred = (cast: unknown[], heads: object = {}) => ({ cast, heads: { dir: [], roteiro: [], foto: [], trilha: [], design: [], ...heads } });
+beforeEach(() => { Object.assign(m, { filmes: {}, creditos: {}, paginas: {}, busca: [], nomes: [], pediu: [] }); });
+
+describe('quais filmes valem', () => {
+  it('conta a estreia no Brasil; sem ela, a mundial', () => {
+    expect(isEligible({ release: '2025-10-01', releaseBR: '2026-01-22' })).toBe(true);
+    expect(isEligible({ release: '2026-12-01', releaseBR: '2027-01-14' })).toBe(false);
+    expect(isEligible({ release: '2026-05-01', releaseBR: '' })).toBe(true);
+    expect(isEligible({ release: '', releaseBR: '' })).toBe(false);
+  });
+  it('clássico que só voltou aos cinemas em 2026 não vale', () => {
+    expect(isEligible({ release: '1977-05-25', releaseBR: '2026-03-01' })).toBe(false);
+  });
+  it('só vistos de anos possíveis, da maior nota para a menor, e os sem nota no fim', () => {
+    const lista = [visto(1, '2026'), visto(2, '2025', 3), visto(3, '2026', 5), visto(4, '2019', 5), visto(5, '2026', undefined, { st: 'want' }), visto(6, '2026', 4, { id: undefined })];
+    expect(candidates(lista).map((f) => f.id)).toEqual([3, 2, 1]);
+  });
+  it('sem conferir um filme, mostra os outros e diz quantos faltaram', async () => {
+    m.filmes = { 1: { release: '2026-02-01' }, 3: { release: '2025-02-01' } };
+    const r = await loadOuroFilms([visto(1, '2026', 4), visto(2, '2026', 5), visto(3, '2025', 5)]);
+    expect(r.films.map((f) => f.film.id)).toEqual([1]);
+    expect(r.missing).toBe(1);
+  });
+});
+
+describe('opções de cada categoria', () => {
+  const abrir = async () => {
+    m.filmes = { 1: { release: '2026-02-01', brazilian: true }, 2: { release: '2026-03-01' } };
+    m.creditos = {
+      1: cred([p(10, 'f'), p(11, 'm'), p(12, 'f'), p(13, 'f')], { dir: [p(90, '')], foto: [p(80, '', 'Ana'), p(81, '', 'Bia'), p(82, '', 'Caio')] }),
+      2: cred([p(20, 'm'), p(21, ''), p(22, 'f')], { dir: [p(91, '')] }),
+    };
+    return (await loadOuroFilms([visto(1, '2026', 5), visto(2, '2026', 2)])).films;
+  };
+  const ids = (o: { person?: { id: number } }[]) => o.map((x) => x.person!.id);
+
+  it('atriz e ator: até 2 por filme, o principal de cada filme primeiro; sem gênero aparece nas duas', async () => {
+    const f = await abrir();
+    expect(ids(optionsFor('atriz', f))).toEqual([10, 21, 12, 22]);
+    expect(ids(optionsFor('ator', f))).toEqual([11, 20, 21]);
+    expect(ids(optionsFor('dir', f))).toEqual([90, 91]);
+  });
+  it('nacional só tem filme brasileiro, e a decepção começa pela menor nota', async () => {
+    const f = await abrir();
+    expect(optionsFor('nac', f).map((o) => o.film.id)).toEqual([1]);
+    expect(optionsFor('decepcao', f).map((o) => o.film.id)).toEqual([2, 1]);
+    expect(optionsFor('ano', []).length + optionsFor('atriz', []).length).toBe(0);
+  });
+  it('diz quem fez, e fica vazio quando o TMDB não sabe', async () => {
+    const [a, b] = await abrir();
+    expect(madeBy('foto', a)).toBe('Fotografia de Ana, Bia e Caio');
+    expect(madeBy('foto', b)).toBe('');
+    expect(madeBy('ano', a)).toBe('');
+  });
+});
+
+describe('busca', () => {
+  it('filme: só o que estreou aqui em 2026, e no nacional só brasileiro', async () => {
+    m.busca = [1, 2, 3].map((id) => ({ id, title: 'F' + id, year: id === 3 ? '1999' : '2026', poster: '' }));
+    m.filmes = { 1: { release: '2026-01-10', brazilian: true }, 2: { release: '2026-01-10' } };
+    m.creditos = { 1: cred([]), 2: cred([]) };
+    expect((await searchOuro('f', 'ano'))).toEqual([]); // uma letra só
+    expect((await searchOuro('filme', 'ano')).map((o) => o.film.id)).toEqual([1, 2]);
+    expect((await searchOuro('filme', 'nac')).map((o) => o.film.id)).toEqual([1]);
+    expect(m.pediu).not.toContain(3);
+  });
+  it('pessoa: acha pelo nome dela ou do filme, sem repetir e na função certa', async () => {
+    m.nomes = [{ id: 10, name: 'P10', photo: '', sim: 1 }, { id: 11, name: 'P11', photo: '', sim: 1 }, { id: 99, name: 'Nada a ver', photo: '', sim: 0.2 }];
+    const filme = (id: number, roles: string[]) => ({ id, title: 'F' + id, year: '2026', poster: '', roles });
+    m.paginas = { 10: { films: [filme(1, ['Atuação']), filme(2, ['Direção'])] }, 11: { films: [filme(1, ['Atuação'])] } };
+    m.busca = [{ id: 1, title: 'F1', year: '2026', poster: '' }];
+    m.filmes = { 1: { release: '2026-01-10' }, 2: { release: '2026-01-10' } };
+    m.creditos = { 1: cred([p(10, 'f'), p(11, 'm'), p(12, 'f')]), 2: cred([]) };
+    expect((await searchOuro('p10', 'atriz')).map((o) => [o.person!.id, o.film.id])).toEqual([[10, 1], [12, 1]]);
+    expect((await searchOuro('p10', 'dir')).map((o) => [o.person!.id, o.film.id])).toEqual([[10, 2]]);
+  });
+  it('sem internet é erro, e não "não achei"', async () => {
+    m.busca = [{ id: 7, title: 'F7', year: '2026', poster: '' }];
+    await expect(searchOuro('filme', 'ano')).rejects.toBeTruthy();
+  });
+});

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import sql from '../../supabase-ouro.sql?raw';
-import { OURO_CATS, ouroPhase, ouroVemAi, rowToVote, testPhase, voteToRow, type OuroVote } from './ouro';
+import { canSend, OURO_CATS, ouroPhase, ouroVemAi, rowToVote, testPhase, toggleVote, voteToRow, type OuroVote } from './ouro';
 
 const ms = (quando: string) => Date.parse(quando);
 const em = (quando: string) => vi.spyOn(Date, 'now').mockReturnValue(ms(quando));
@@ -62,6 +62,19 @@ describe('votos', () => {
   });
   it('voto em filme não leva pessoa', () => {
     expect(voteToRow({ ...pessoa, cat: 'nac' }).person_id).toBeNull();
+  });
+  it('escolher troca o voto da categoria, e tocar de novo tira', () => {
+    const outro: OuroVote = { ...filme, film: { id: 2, t: 'Aquarius' } };
+    expect(toggleVote([filme, pessoa], outro)).toEqual([pessoa, outro]);
+    expect(toggleVote([filme, pessoa], filme)).toEqual([pessoa]);
+  });
+  it('a mesma atriz em outro filme é outro voto', () => {
+    const outroFilme: OuroVote = { ...pessoa, film: { id: 2, t: 'Aquarius' } };
+    expect(toggleVote([pessoa], outroFilme)).toEqual([outroFilme]);
+  });
+  it('só a decepção não basta para enviar', () => {
+    expect(canSend([{ ...filme, cat: 'decepcao' }])).toBe(false);
+    expect(canSend([filme])).toBe(true);
   });
   it('descarta linha fora do formato e imagem de outro site', () => {
     const linha = voteToRow(filme);

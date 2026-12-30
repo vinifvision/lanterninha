@@ -1,11 +1,15 @@
 // Rascunhos: o que a pessoa está escrevendo ou ajeitando fica guardado no aparelho até ela salvar ou descartar.
 // Assim nada se perde se o app fechar no meio. Só fica no aparelho: não vai para a nuvem nem aparece para os amigos.
-// Dois tipos: o texto das reviews (drafts) e as mudanças do Editar do filme ainda sem "Pronto" (editDrafts).
+// Três tipos: o texto das reviews (drafts), as mudanças do Editar do filme ainda sem "Pronto" (editDrafts)
+// e os votos do Lanterninha de Ouro ainda não enviados (ouro-rascunho.ts).
 import type { Session } from './session';
 import type { Where } from './types';
 
 const KEY = 'lantRascunhos';
 const EDITS = 'lantEdicoes';
+/** Os votos: quem lê e escreve é o ouro-rascunho.ts. Aqui só entra no apagar tudo e no aviso de "tem algo não salvo". */
+export const OURO_KEY = 'lantOuro';
+const hasOuro = () => { try { return !!localStorage.getItem(OURO_KEY); } catch { return false; } };
 /** Guarda só os últimos, para não encher o aparelho. */
 const MAX = 20;
 
@@ -40,7 +44,7 @@ export const drafts = {
     storeEdits(moved(loadEdits()));
   },
   /** Sair da conta: os rascunhos não podem aparecer para outra pessoa no mesmo aparelho. */
-  clearAll() { store([]); try { localStorage.removeItem(EDITS); } catch { /* ok */ } },
+  clearAll() { store([]); try { localStorage.removeItem(EDITS); localStorage.removeItem(OURO_KEY); } catch { /* ok */ } },
   /** Guarda o texto se ele for diferente da review já salva. Se ficou igual, não há o que guardar. */
   keep(key: string, note: string, sp: boolean, saved: { note?: string; sp?: boolean }) {
     const rest = load().filter((d) => d.key !== key);
@@ -91,7 +95,7 @@ function storeEdits(list: EditDraft[]) {
 }
 
 /** Tem algo escrito ou mudado que ainda só existe neste aparelho? */
-export const hasDrafts = () => load().length + loadEdits().length > 0;
+export const hasDrafts = () => load().length + loadEdits().length > 0 || hasOuro();
 
 export const editDrafts = {
   get(key: string): Session | null { return loadEdits().find((d) => d.key === key)?.s || null; },

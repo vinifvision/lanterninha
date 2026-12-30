@@ -17,6 +17,32 @@ export interface OuroVote {
   person?: { id: number; name: string; photo: string };
 }
 
+/** O nome de cada categoria e a frase de baixo, como na tela de votar. */
+export const OURO_INFO: Record<OuroCat, { name: string; hint: string }> = {
+  foto: { name: 'Melhor fotografia', hint: 'A luz, as cores e os enquadramentos' },
+  roteiro: { name: 'Melhor roteiro', hint: 'A história e os diálogos' },
+  trilha: { name: 'Melhor trilha sonora', hint: 'A música do filme' },
+  design: { name: 'Melhor design de produção', hint: 'Os cenários e os objetos de cena' },
+  surpresa: { name: 'Maior surpresa', hint: 'Você não esperava nada e adorou' },
+  decepcao: { name: 'Maior decepção', hint: 'Só você vê essa resposta' },
+  atriz: { name: 'Melhor atriz', hint: '' },
+  ator: { name: 'Melhor ator', hint: '' },
+  dir: { name: 'Melhor direção', hint: '' },
+  nac: { name: 'Melhor filme nacional', hint: '' },
+  ano: { name: 'Filme do ano', hint: 'De tudo que você viu, qual foi o melhor?' },
+};
+
+/** O mesmo voto? Em pessoa, conta o par: a mesma atriz em dois filmes são duas opções. */
+export const sameVote = (a: OuroVote | undefined, b: OuroVote | undefined) =>
+  !!a && !!b && a.cat === b.cat && a.film.id === b.film.id && a.person?.id === b.person?.id;
+/** Escolhe na categoria. Tocar de novo no escolhido tira o voto. */
+export function toggleVote(votes: OuroVote[], v: OuroVote): OuroVote[] {
+  const rest = votes.filter((x) => x.cat !== v.cat);
+  return sameVote(votes.find((x) => x.cat === v.cat), v) ? rest : [...rest, v];
+}
+/** Precisa de pelo menos um voto que conte: a decepção é só da pessoa. */
+export const canSend = (votes: OuroVote[]) => votes.some((v) => v.cat !== 'decepcao');
+
 const isId = (v: unknown): v is number => Number.isInteger(v) && (v as number) > 0;
 const text = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 const image = (v: unknown) => (typeof v === 'string' && v.length <= 100 && POSTER_PATH.test(v) ? v : '');
