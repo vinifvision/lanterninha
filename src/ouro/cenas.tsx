@@ -53,7 +53,7 @@ export function Intro({ v }: { v: Votar }) {
   );
 }
 
-const label = (o: OuroOption) => o.person ? `${o.person.name}, ${o.film.t}` : o.film.t + (o.s ? `, sua nota ${fmt(o.s)}` : '');
+const label = (o: OuroOption, seen: boolean) => (o.person ? `${o.person.name}, ${o.film.t}` : o.film.t + (o.s ? `, sua nota ${fmt(o.s)}` : '')) + (seen ? '' : ', você ainda não marcou como visto');
 /** Nome comprido encolhe para não descer em cima da lista. */
 const size = (t: string) => (t.length > 34 ? 'xs' : t.length > 24 ? 's' : undefined);
 
@@ -93,19 +93,20 @@ export function Voting({ v }: { v: Votar }) {
         </div>
         <div className={`vtgrid${v.person ? ' people' : ''}${v.vote ? ' chosen' : ''}`} ref={grid} role="group" aria-label={v.person ? 'Pessoas' : 'Filmes'}>
           {v.loading && !v.choices.length && Array.from({ length: v.person ? 6 : 8 }, (_, i) => <span key={i} className="vtwait" aria-hidden="true" />)}
-          {v.choices.map(({ key, option: o, on }) => (
-            <button key={key} aria-label={label(o)} aria-pressed={on} onClick={() => v.pick(o)}>
+          {v.choices.map(({ key, option: o, on, seen }) => (
+            <button key={key} aria-label={label(o, seen)} aria-pressed={on} onClick={() => v.pick(o)}>
               {o.person ? (
                 <>
                   <span className="vtp"><span className="f"><Face name={o.person.name} photo={o.person.photo} /></span><span className="m"><Poster img={o.film.img} title={o.film.t} size="w92" /></span></span>
                   <b>{o.person.name}</b><small>{o.film.t}</small>
                 </>
-              ) : <><span className="vtf"><Poster img={o.film.img} title={o.film.t} /></span><b>{o.s ? <><i>★</i> {fmt(o.s)}</> : null}</b></>}
+              ) : <><span className="vtf"><Poster img={o.film.img} title={o.film.t} /></span><b>{o.s ? <><i>★</i> {fmt(o.s)}</> : seen ? 'Já vi' : null}</b></>}
             </button>
           ))}
           <button className="vtother" onClick={v.search.start} aria-label={v.person ? 'Procurar outra pessoa' : 'Procurar outro filme que você viu'}>
             {v.person ? <><span><FindIcon /></span>Outra pessoa</> : <span><FindIcon />Vi outro</span>}
           </button>
+          {v.noList && <p className="vtmiss">Não consegui carregar a lista de filmes de 2026. <button onClick={v.reload}>Tentar de novo</button></p>}
           {v.missing > 0 && <p className="vtmiss">Não consegui conferir {v.missing === 1 ? '1 filme' : `${v.missing} filmes`}. <button onClick={v.reload}>Tentar de novo</button></p>}
         </div>
         <footer><button className={`vtgo${v.vote || v.editing ? '' : ' skip'}`} onClick={v.next}>{v.editing ? 'Pronto' : !v.vote ? 'Pular esta categoria' : last ? 'Conferir meus votos' : 'Próxima'}</button></footer>
@@ -129,7 +130,7 @@ export function SearchView({ v }: { v: Votar }) {
             : s.none ? 'Não achei nenhum lançamento de 2026 com esse nome.'
               : s.busy ? 'Procurando…'
                 : s.idle && s.results.length ? 'O resto do elenco dos filmes que você viu. Ou procure pelo nome.'
-                  : s.results.length ? 'O filme que você escolher entra nos seus vistos.' : 'Valem os filmes que estrearam no Brasil em 2026.'}
+                  : s.results.length ? '' : 'Valem os filmes que estrearam no Brasil em 2026.'}
         </p>
         <div className="vtfound">
           {!s.busy && s.results.map((o) => (
@@ -140,6 +141,22 @@ export function SearchView({ v }: { v: Votar }) {
             </button>
           ))}
         </div>
+      </div>
+    </div>
+  );
+}
+
+/** Escolheu um filme que não está nos vistos: pergunta antes de votar. */
+export function AskSeen({ v }: { v: Votar }) {
+  const a = v.ask!;
+  return (
+    <div className="vtask" onClick={(e) => { if (e.target === e.currentTarget) a.no(); }}>
+      <div role="alertdialog" aria-modal="true" aria-labelledby="vtaskt" aria-describedby="vtaskp">
+        <span className="vtthumb"><Poster img={a.film.img} title={a.film.t} /></span>
+        <h2 id="vtaskt">Você já viu esse filme?</h2>
+        <p id="vtaskp"><b>{a.film.t}</b> ainda não está nos seus vistos. Só dá para votar no que você viu.</p>
+        <button className="vtgo" autoFocus onClick={a.yes}>Já vi</button>
+        <button className="vtalt" onClick={a.no}>Ainda não</button>
       </div>
     </div>
   );

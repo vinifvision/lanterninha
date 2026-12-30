@@ -1,6 +1,8 @@
 // Lanterninha de Ouro: quais filmes e pessoas aparecem para votar, e a busca de quem faltou.
+// Todo mundo vê a mesma lista fixa (ouro-lista.ts), mais o que a pessoa viu e não está nela.
 // Vale o filme que estreou no Brasil em 2026. O app só guarda o ano mundial, então a data daqui vem do TMDB (api/movie.js).
 import { movieCredits, movieDetails, personPage, searchNames, searchPage, type Credits, type HeadArea } from './api';
+import { ouroList } from './ouro-lista';
 import { isPersonCat, type OuroCat, type OuroVote } from './ouro';
 import type { Film, MovieDetails } from './types';
 
@@ -28,8 +30,10 @@ export interface OuroFilm {
   s?: number;
   brazilian: boolean;
   /** Quem atua. Vazio em documentário */
-  cast: Credits['cast'];
+  cast: Pick<Credits['cast'][number], 'id' | 'name' | 'photo' | 'gender'>[];
   heads: Credits['heads'];
+  /** Está na parte da lista fixa, depois dos que a pessoa já tinha visto */
+  listed?: true;
 }
 /** Uma opção para votar: o filme e, em atriz, ator e direção, a pessoa. */
 export interface OuroOption { film: VoteFilm; person?: VotePerson; s?: number }
@@ -60,6 +64,9 @@ async function inBatches<T, R>(items: T[], work: (item: T) => Promise<R>, atOnce
 
 /** Confere um filme no TMDB. null = não vale para 2026. Dá erro sem internet. */
 async function check(film: VoteFilm, s?: number): Promise<OuroFilm | null> {
+  // O que está na lista fixa já foi conferido, e a data do TMDB às vezes engana (ex.: pré-estreia contada como estreia)
+  const known = (await ouroList().catch(() => [])).find((f) => f.film.id === film.id);
+  if (known) return { ...known, film: { ...known.film, ...film, img: film.img || known.film.img }, ...(s ? { s } : {}) };
   const d = await movieDetails(film.id);
   if (!isEligible(d)) return null;
   // Sem os créditos o filme ainda recebe voto; só não aparece quem fez
@@ -69,11 +76,22 @@ async function check(film: VoteFilm, s?: number): Promise<OuroFilm | null> {
     heads: c?.heads ?? NO_HEADS };
 }
 
-/** Os seus filmes que valem. `missing`: quantos não deu para conferir agora (sem internet, por exemplo). */
-export async function loadOuroFilms(all: Film[]): Promise<{ films: OuroFilm[]; missing: number }> {
+/** Os seus filmes que valem e a lista fixa. `missing`: quantos seus não deu para conferir agora (sem internet, por exemplo).
+ *  `list` vazia = a lista fixa não veio. */
+export async function loadOuroFilms(all: Film[]): Promise<{ films: OuroFilm[]; missing: number; list: OuroFilm[] }> {
+  const list = await ouroList().catch(() => []);
   const got = await inBatches(candidates(all), (f) =>
     check({ id: f.id, t: f.t, y: f.y || '', img: f.img || '' }, f.s).catch(() => 'missing' as const));
-  return { films: got.filter((x): x is OuroFilm => !!x && x !== 'missing'), missing: got.filter((x) => x === 'missing').length };
+  return { films: got.filter((x): x is OuroFilm => !!x && x !== 'missing'), missing: got.filter((x) => x === 'missing').length, list };
+}
+
+/** Tudo o que aparece para votar: primeiro o que a pessoa já viu, depois o resto da lista fixa.
+ *  `late`: filmes marcados como vistos durante a votação. Ficam onde estavam, para a lista não pular debaixo do dedo. */
+export function joinList(mine: OuroFilm[], list: OuroFilm[], late: ReadonlySet<number>): OuroFilm[] {
+  const inList = new Set(list.map((f) => f.film.id));
+  const first = mine.filter((f) => !(late.has(f.film.id) && inList.has(f.film.id)));
+  const shown = new Set(first.map((f) => f.film.id));
+  return [...first, ...list.filter((f) => !shown.has(f.film.id)).map((f): OuroFilm => ({ ...f, listed: true }))];
 }
 
 /** Pessoas do filme que concorrem na categoria, na ordem dos créditos. Quem não tem gênero no TMDB vale para atriz e para ator. */
@@ -82,8 +100,8 @@ function peopleOf(f: OuroFilm, cat: OuroCat, leadsOnly: boolean): VotePerson[] {
   const g = cat === 'atriz' ? 'f' : 'm';
   const fits = f.cast.filter((p) => p.id && (p.gender === g || !p.gender));
   const lead = f.cast.slice(0, LEADS).find((p) => p.id && p.gender === g);
-  // Sem gênero no TMDB, só os dois primeiros nomes do filme entram como protagonistas (nas duas categorias)
-  const found = leadsOnly ? fits.filter((p) => p === lead || (!p.gender && f.cast.indexOf(p) < 2)) : fits;
+  // Os dois primeiros nomes do filme são sempre protagonistas (ex.: A Empregada tem duas). Quem está sem gênero no TMDB vale nas duas categorias
+  const found = leadsOnly ? fits.filter((p) => p === lead || f.cast.indexOf(p) < 2) : fits;
   return found.map((p) => ({ id: p.id!, name: p.name, photo: p.photo }));
 }
 
@@ -105,7 +123,9 @@ export function moreFor(cat: OuroCat, films: OuroFilm[]): OuroOption[] {
 export function optionsFor(cat: OuroCat, films: OuroFilm[]): OuroOption[] {
   if (isPersonCat(cat)) return onePerPerson(films.flatMap((f) => peopleOf(f, cat, true).map((person): OuroOption => ({ film: f.film, person, s: f.s }))));
   const list = cat === 'nac' ? films.filter((f) => f.brazilian) : films;
-  return (cat === 'decepcao' ? [...list].reverse() : list).map((f) => ({ film: f.film, s: f.s }));
+  // Decepção começa pela sua menor nota; a lista fixa continua no fim
+  const order = cat === 'decepcao' ? [...list.filter((f) => !f.listed).reverse(), ...list.filter((f) => f.listed)] : list;
+  return order.map((f) => ({ film: f.film, s: f.s }));
 }
 
 const AREA: Partial<Record<OuroCat, [HeadArea, string]>> = {

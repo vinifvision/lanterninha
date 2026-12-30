@@ -1,7 +1,7 @@
 // Votação do Lanterninha de Ouro, na janela inteira. Este arquivo (com as telas e o estilo) só é baixado
 // quando a pessoa abre a votação: o App.tsx carrega com lazy().
 import { useLayoutEffect, useRef, type CSSProperties } from 'react';
-import { Curtain, End, Intro, List, SearchView, Voting } from './cenas';
+import { AskSeen, Curtain, End, Intro, List, SearchView, Voting } from './cenas';
 import { END, LIST, useVotar } from './useVotar';
 import './votar.css';
 
@@ -49,6 +49,7 @@ export default function Votar({ start }: { start?: 'lista' }) {
               : v.step === LIST ? <List v={v} /> : v.step === END ? <End v={v} /> : v.search.open ? null : <Voting v={v} />}
           </div>
           {v.search.open && <SearchView v={v} />}
+          {v.ask && <AskSeen v={v} />}
         </div>
       </div>
     </div>

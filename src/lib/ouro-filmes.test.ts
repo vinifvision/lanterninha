@@ -6,8 +6,9 @@ import type { Film } from './types';
 type D = { release: string; genreIds?: number[]; releaseBR?: string; brazilian?: boolean };
 const m = vi.hoisted(() => ({
   filmes: {} as Record<number, D>, creditos: {} as Record<number, unknown>, paginas: {} as Record<number, unknown>,
-  busca: [] as unknown[], nomes: [] as unknown[], pediu: [] as number[],
+  busca: [] as unknown[], nomes: [] as unknown[], pediu: [] as number[], lista: [] as OuroFilm[] | null,
 }));
+vi.mock('./ouro-lista', () => ({ ouroList: async () => { if (!m.lista) throw new Error('rede'); return m.lista; } }));
 vi.mock('./api', () => ({
   movieDetails: async (id: number) => { m.pediu.push(id); if (!m.filmes[id]) throw new Error('rede'); return { releaseBR: '', brazilian: false, ...m.filmes[id] }; },
   movieCredits: async (id: number) => { if (!m.creditos[id]) throw new Error('rede'); return m.creditos[id]; },
@@ -15,12 +16,12 @@ vi.mock('./api', () => ({
   searchPage: async () => ({ results: m.busca }),
   searchNames: async () => ({ results: m.nomes }),
 }));
-import { candidates, isEligible, loadOuroFilms, madeBy, moreFor, optionsFor, searchOuro } from './ouro-filmes';
+import { candidates, isEligible, joinList, loadOuroFilms, madeBy, moreFor, optionsFor, searchOuro, type OuroFilm } from './ouro-filmes';
 
 const visto = (id: number, y: string, s?: number, extra: Partial<Film> = {}): Film => ({ id, t: 'F' + id, y, c: false, ts: id, ...(s ? { s } : { st: 'seen' }), ...extra });
 const p = (id: number, gender: string, name = 'P' + id) => ({ id, name, photo: '', gender, character: '' });
 const cred = (cast: unknown[], heads: object = {}) => ({ cast, heads: { dir: [], roteiro: [], foto: [], trilha: [], design: [], ...heads } });
-beforeEach(() => { Object.assign(m, { filmes: {}, creditos: {}, paginas: {}, busca: [], nomes: [], pediu: [] }); });
+beforeEach(() => { Object.assign(m, { lista: [], filmes: {}, creditos: {}, paginas: {}, busca: [], nomes: [], pediu: [] }); });
 
 describe('quais filmes valem', () => {
   it('conta a estreia no Brasil; sem ela, a mundial', () => {
@@ -71,8 +72,15 @@ describe('opções de cada categoria', () => {
     m.creditos = { 1: cred([p(1, 'm'), p(2, 'm'), p(3, 'm'), p(4, ''), p(5, 'f')]) };
     const { films } = await loadOuroFilms([visto(1, '2026', 5)]);
     expect(optionsFor('atriz', films)).toEqual([]);
-    expect(ids(optionsFor('ator', films))).toEqual([1]);
+    expect(ids(optionsFor('ator', films))).toEqual([1, 2]);
     expect(ids(moreFor('atriz', films))).toEqual([4, 5]);
+  });
+  it('filme com duas protagonistas mostra as duas, mas não a terceira', async () => {
+    m.filmes = { 1: { release: '2026-02-01' } };
+    m.creditos = { 1: cred([p(1, 'f'), p(2, 'f'), p(3, 'm'), p(4, 'f')]) };
+    const { films } = await loadOuroFilms([visto(1, '2026', 5)]);
+    expect(ids(optionsFor('atriz', films))).toEqual([1, 2]);
+    expect(ids(optionsFor('ator', films))).toEqual([3]);
   });
   it('a mesma atriz em dois filmes aparece uma vez, no que você mais gostou', async () => {
     m.filmes = { 1: { release: '2026-02-01' }, 2: { release: '2026-02-01' } };
@@ -125,5 +133,39 @@ describe('busca', () => {
   it('sem internet é erro, e não "não achei"', async () => {
     m.busca = [{ id: 7, title: 'F7', year: '2026', poster: '' }];
     await expect(searchOuro('filme', 'ano')).rejects.toBeTruthy();
+  });
+});
+
+describe('a lista fixa de 2026', () => {
+  const fixo = (id: number, extra: Partial<OuroFilm> = {}): OuroFilm => ({ film: { id, t: 'Fixo ' + id, y: '2026', img: '/f.jpg' }, brazilian: false, cast: [{ id: id * 10, name: 'A' + id, photo: '', gender: 'f' }], heads: cred([]).heads, ...extra });
+  const nomes = (l: { film: { id: number } }[]) => l.map((o) => o.film.id);
+  it('o que está nela vale sem consultar o TMDB, mesmo com o ano mundial de 2025', async () => {
+    m.lista = [fixo(1)];
+    const r = await loadOuroFilms([visto(1, '2025', 4)]);
+    expect(r.films[0]).toMatchObject({ film: { id: 1, t: 'F1', img: '/f.jpg' }, s: 4 });
+    expect(m.pediu).toEqual([]);
+  });
+  it('mostra primeiro o que você viu e depois o resto, sem repetir', async () => {
+    m.lista = [fixo(1), fixo(2), fixo(3)];
+    m.filmes = { 9: { release: '2026-02-01' } };
+    const r = await loadOuroFilms([visto(3, '2026', 2), visto(9, '2026', 5)]);
+    const todos = joinList(r.films, r.list, new Set());
+    expect(nomes(optionsFor('ano', todos))).toEqual([9, 3, 1, 2]);
+    expect(nomes(optionsFor('decepcao', todos))).toEqual([3, 9, 1, 2]);
+    expect(optionsFor('atriz', todos).map((o) => o.person!.id)).toEqual([30, 10, 20]);
+  });
+  it('filme marcado como visto durante a votação não muda de lugar', async () => {
+    m.lista = [fixo(1), fixo(2), fixo(3)];
+    const r = await loadOuroFilms([visto(1, '2026', 5), visto(3, '2026')]);
+    expect(nomes(joinList(r.films, r.list, new Set([3])))).toEqual([1, 2, 3]);
+  });
+  it('nacional usa a mesma lista, só com os brasileiros', () => {
+    expect(nomes(optionsFor('nac', joinList([], [fixo(1), fixo(2, { brazilian: true })], new Set())))).toEqual([2]);
+  });
+  it('sem a lista, quem viu ainda consegue votar no que viu', async () => {
+    m.lista = null;
+    m.filmes = { 1: { release: '2026-02-01' } };
+    const r = await loadOuroFilms([visto(1, '2026', 4)]);
+    expect([nomes(r.films), r.list]).toEqual([[1], []]);
   });
 });

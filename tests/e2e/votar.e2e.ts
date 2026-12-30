@@ -15,7 +15,14 @@ const TMDB: Record<string, { filme: object; creditos: object }> = Object.fromEnt
   creditos: { cast: [pessoa(Number(id) * 10, `Atriz ${id}`, 'f'), pessoa(Number(id) * 10 + 1, `Ator ${id}`, 'm')], heads: { dir: [pessoa(Number(id) * 10 + 2, `Diretora ${id}`)], foto: [pessoa(99, 'Clara Dias')], roteiro: [], trilha: [], design: [] } },
 }]));
 
+// A lista fixa de verdade muda; nos testes ela tem só dois filmes, e um deles ninguém viu ainda
+const LISTA = [1, 7].map((id) => ({
+  film: { id, t: id === 1 ? 'Maré Baixa' : 'Farol Aceso', y: '2026', img: `/a${id}.jpg` }, brazilian: id === 1,
+  cast: [pessoa(id * 10, `Atriz ${id}`, 'f'), pessoa(id * 10 + 1, `Ator ${id}`, 'm')],
+  heads: { dir: [pessoa(id * 10 + 2, `Diretora ${id}`)], foto: [pessoa(99, 'Clara Dias')], roteiro: [], trilha: [], design: [] },
+}));
 async function tmdb(page: Page) {
+  await page.route('**/ouro-2026.json', (r) => r.fulfill({ json: LISTA }));
   await page.route('**/api/movie?*', (r) => r.fulfill({ json: TMDB[new URL(r.request().url()).searchParams.get('id')!]?.filme ?? {} }));
   await page.route('**/api/credits?*', (r) => r.fulfill({ json: TMDB[new URL(r.request().url()).searchParams.get('id')!]?.creditos ?? {} }));
   await page.route('**/api/search?*', (r) => r.fulfill({ json: { results: new URL(r.request().url()).searchParams.has('type') ? [] : [{ id: 8, title: 'Sal e Cinza', original: '', year: '2026', poster: '' }] } }));
@@ -35,10 +42,10 @@ test('vota, sai no meio sem perder, envia e muda depois', async ({ app, page }) 
   await app.aba('home');
   await entrar(page);
 
-  // Fotografia: só o que estreou aqui em 2026, da maior nota para a menor
+  // Fotografia: só o que estreou aqui em 2026. Primeiro os vistos, da maior nota para a menor, e no fim o resto da lista fixa
   await expect(tela(page).getByRole('heading', { name: 'Melhor fotografia' })).toBeVisible();
   const filmes = tela(page).getByRole('group', { name: 'Filmes' }).locator('[aria-pressed=false]');
-  await expect(filmes).toHaveCount(3);
+  await expect(filmes).toHaveCount(4);
   await expect(filmes.first()).toHaveAccessibleName('Maré Baixa, sua nota 5');
   await filmes.first().click();
   await expect(tela(page).getByText('Fotografia de Clara Dias')).toBeVisible();
@@ -48,6 +55,7 @@ test('vota, sai no meio sem perder, envia e muda depois', async ({ app, page }) 
   await tela(page).getByRole('button', { name: 'Procurar outro filme que você viu' }).click();
   await page.getByRole('textbox', { name: 'Nome do filme' }).fill('sal e');
   await page.getByRole('button', { name: /Sal e Cinza/ }).click();
+  await tela(page).getByRole('button', { name: 'Já vi', exact: true }).click();
   await expect(tela(page).locator('.vtname')).toContainText('Sal e Cinza');
   expect((await app.salvo('Sal e Cinza'))?.st).toBe('seen');
 
@@ -105,6 +113,40 @@ test('vota, sai no meio sem perder, envia e muda depois', async ({ app, page }) 
   await tela(page).getByRole('button', { name: 'Salvar mudanças' }).click();
   await expect(tela(page).getByRole('heading', { name: /você votou/ })).toBeVisible();
   expect((await guardados(page)).map((v) => [v.category, v.film_id])).toEqual([['foto', 3]]);
+});
+
+test('filme que você não marcou como visto pergunta antes de votar', async ({ app, page }) => {
+  await tmdb(page);
+  await app.abrir(VISTOS);
+  await app.aba('home');
+  await entrar(page);
+  const farol = tela(page).getByRole('button', { name: /^Farol Aceso/ });
+  const aviso = tela(page).getByRole('alertdialog', { name: 'Você já viu esse filme?' });
+  const vistos = () => page.evaluate(() => JSON.stringify(localStorage).includes('Farol Aceso'));
+
+  // "Ainda não" e o voltar fecham sem votar e sem marcar nada
+  await farol.click();
+  await expect(aviso).toContainText('Farol Aceso');
+  await aviso.getByRole('button', { name: 'Ainda não' }).click();
+  await expect(aviso).toHaveCount(0);
+  await farol.click();
+  await page.goBack();
+  await expect(aviso).toHaveCount(0);
+  await expect(farol).toHaveAttribute('aria-pressed', 'false');
+  expect(await vistos()).toBe(false);
+
+  // "Já vi" marca e vota, e o filme continua no mesmo lugar da lista
+  await farol.click();
+  await aviso.getByRole('button', { name: 'Já vi' }).click();
+  await expect(farol).toHaveAttribute('aria-pressed', 'true');
+  expect(await vistos()).toBe(true);
+  await expect(tela(page).getByRole('group', { name: 'Filmes' }).locator('[aria-pressed]').last()).toHaveAccessibleName('Farol Aceso');
+
+  // Agora já é visto: tirar e pôr o voto não pergunta mais
+  await farol.click();
+  await farol.click();
+  await expect(aviso).toHaveCount(0);
+  await expect(farol).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('o voltar anda um passo de cada vez e sai da votação no fim', async ({ app, page }) => {

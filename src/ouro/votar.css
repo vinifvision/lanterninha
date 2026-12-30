@@ -704,6 +704,52 @@
   color: #a8a094;
 }
 
+/* ---------- Já viu? */
+.vtask {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(6, 5, 7, 0.76);
+  animation: fade 0.2s both;
+}
+.vtask > div {
+  width: 100%;
+  max-width: 320px;
+  padding: 24px 22px 12px;
+  border-radius: 26px;
+  background: #1b181e;
+  box-shadow: 0 0 0 1px rgba(255, 230, 180, 0.1), 0 30px 70px rgba(0, 0, 0, 0.7);
+  text-align: center;
+  animation: vtask 0.34s cubic-bezier(0.2, 1.2, 0.35, 1) both;
+}
+.vtask .vtthumb {
+  display: block;
+  width: 88px;
+  height: 132px;
+  margin: 0 auto;
+  border-radius: 9px;
+}
+.vtask h2 {
+  margin: 18px 0 0;
+  font: 400 27px/1.1 var(--serif);
+}
+.vtask p {
+  margin: 8px 0 18px;
+  font-size: 14px;
+  line-height: 1.4;
+  color: #b9b0a4;
+}
+.vtask p b {
+  color: #f4eee3;
+  font-weight: 600;
+}
+@keyframes vtask {
+  from { opacity: 0; transform: translateY(18px) scale(0.96); }
+}
+
 /* ---------- Seus votos */
 .vtlist {
   display: flex;
