@@ -4,6 +4,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Avatar } from '../components/ui/Avatar';
+import { PosterActions } from '../components/PosterActions';
 import { MineBadge } from '../components/MineBadge';
 import { Button } from '../components/ui/Button';
 import { ChipRow, Chip } from '../components/ui/Chip';
@@ -151,25 +152,28 @@ export function PersonPage({ kind, id, name, photo }: { kind: PersonKind; id: nu
         {data === undefined && <PosterSkeleton />}
         {shown.slice(0, limit).map((f, i) => {
           const h = mine.get('m' + f.id);
+          const info = { id: f.id, t: f.title, y: f.year, o: f.original, img: f.poster };
           const friends = crowd?.get('m' + f.id) || [];
           return (
-            <PosterCell
-              key={f.id} img={f.poster} title={f.title} index={i} className={seen(h) ? 'got' : ''}
-              onClick={() => nav.openFilm({ id: f.id, t: f.title, y: f.year, o: f.original, img: f.poster })}
-              label={(f.year || '—') + (kind === 'person' && current === ALL && f.roles.length > 0 ? `, ${f.roles[0]}` : '')}
-              badge={
-                <>
-                  <MineBadge film={h} />
-                  {upcoming(f, now) && <i className="soon">Em breve</i>}
-                  {friends.length > 0 && (
-                    <span className="pfr" aria-label={`${friends.length} ${friends.length === 1 ? 'amigo viu' : 'amigos viram'}`}>
-                      {friends.slice(0, 2).map((p) => <Avatar key={p.id} p={p} />)}
-                      {friends.length > 2 && <em>+{friends.length - 2}</em>}
-                    </span>
-                  )}
-                </>
-              }
-            />
+            <PosterActions key={f.id} film={info}>
+              <PosterCell
+                img={f.poster} title={f.title} index={i} className={seen(h) ? 'got' : ''}
+                onClick={() => nav.openFilm(info)}
+                label={(f.year || '—') + (kind === 'person' && current === ALL && f.roles.length > 0 ? `, ${f.roles[0]}` : '')}
+                badge={
+                  <>
+                    <MineBadge film={h} />
+                    {upcoming(f, now) && <i className="soon">Em breve</i>}
+                    {friends.length > 0 && (
+                      <span className="pfr" aria-label={`${friends.length} ${friends.length === 1 ? 'amigo viu' : 'amigos viram'}`}>
+                        {friends.slice(0, 2).map((p) => <Avatar key={p.id} p={p} />)}
+                        {friends.length > 2 && <em>+{friends.length - 2}</em>}
+                      </span>
+                    )}
+                  </>
+                }
+              />
+            </PosterActions>
           );
         })}
       </PosterGrid>

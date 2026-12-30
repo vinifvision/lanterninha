@@ -7,7 +7,7 @@ import { Avatar } from "../components/ui/Avatar";
 import { Card } from "../components/ui/Card";
 import { PersonLink, TapCard } from "../components/ui/Links";
 import { DiscoverRow } from "../components/DiscoverRow";
-import { useArmed } from "../components/hooks";
+import { useArmed, useWide } from "../components/hooks";
 import { AgainIcon, BellIcon, BookmarkIcon, CheckIcon, PlayIcon, SendIcon, ShareIcon, StarIcon } from "../components/icons";
 import { MyRating } from "../components/MyRating";
 import { Poster } from "../components/Poster";
@@ -59,6 +59,9 @@ export function FilmPage({ info: raw }: { info: FilmInfo }) {
   // Amigo que só deu a nota: ela já aparece inteira aqui, então o anel dele apaga. Com review, apaga ao abrir o texto.
   const uid = account.user?.id ?? "";
   useEffect(() => { crowdQ.data?.forEach((r) => { if (!r.f.note) void markSeen(uid, r); }); }, [crowdQ.data, uid]);
+  // No computador, a cena ocupa a janela toda: pede uma imagem maior
+  const wide = useWide();
+  const sceneSize = wide ? "w1280" : "w780";
   const [backdropReady, setBackdropReady] = useState(false);
   const [moreText, setMoreText] = useState(false);
   const [armed, press] = useArmed();
@@ -91,8 +94,8 @@ export function FilmPage({ info: raw }: { info: FilmInfo }) {
     if (!details?.backdrop) return;
     const img = new Image();
     img.onload = () => setBackdropReady(true);
-    img.src = posterUrl(details.backdrop, "w780");
-  }, [details?.backdrop]);
+    img.src = posterUrl(details.backdrop, sceneSize);
+  }, [details?.backdrop, sceneSize]);
 
   const meta = [
     info.y,
@@ -153,8 +156,9 @@ export function FilmPage({ info: raw }: { info: FilmInfo }) {
   const anyProvider = providers.some(([, list]) => list.length > 0);
   const friendRatings = crowd || [];
 
-  return (
-    <div className="screen fp2">
+  // Os blocos da página. No celular, um embaixo do outro; no computador, em colunas (as duas ordens estão no fim)
+  const hero = (
+    <>
       <div className={`hero${info.img ? "" : " noimg"}`}>
         {info.img && (
           <div
@@ -166,36 +170,37 @@ export function FilmPage({ info: raw }: { info: FilmInfo }) {
           <div
             className={`hbg${backdropReady ? " in" : ""}`}
             style={{
-              backgroundImage: `url(${posterUrl(details.backdrop, "w780")})`,
+              backgroundImage: `url(${posterUrl(details.backdrop, sceneSize)})`,
             }}
           />
         )}
       </div>
-      <div className="fhead2">
-        <div className="ft">
-          <h1>{info.t}</h1>
-          {info.o && info.o !== info.t && <p className="orig">{info.o}</p>}
-          {meta && <p>{meta}</p>}
-          {details?.director && (
-            <p className="dir">
-              Dirigido por{" "}
-              {details.directors.length ? (
-                details.directors.map((d, i) => (
-                  <span key={d.id}>
-                    {i > 0 && ", "}
-                    <button onClick={() => nav.openPerson("person", d.id, d.name)}>{d.name}</button>
-                  </span>
-                ))
-              ) : (
-                <b>{details.director}</b>
-              )}
-            </p>
+    </>
+  );
+  const titles = (
+    <div className="ft">
+      <h1>{info.t}</h1>
+      {info.o && info.o !== info.t && <p className="orig">{info.o}</p>}
+      {meta && <p>{meta}</p>}
+      {details?.director && (
+        <p className="dir">
+          Dirigido por{" "}
+          {details.directors.length ? (
+            details.directors.map((d, i) => (
+              <span key={d.id}>
+                {i > 0 && ", "}
+                <button onClick={() => nav.openPerson("person", d.id, d.name)}>{d.name}</button>
+              </span>
+            ))
+          ) : (
+            <b>{details.director}</b>
           )}
-        </div>
-        <Poster img={info.img} title="" size="w342" fallback={false} className="fposter2" />
-      </div>
-      <Scores id={info.id ?? undefined} />
-
+        </p>
+      )}
+    </div>
+  );
+  const actions = (
+    <>
       <div className="fact2">
         <button className={`avaliar${rated ? " again" : ""}`} id="arate" disabled={!!soon} onClick={rated ? seenAgain : startQuiz}>
           {soon ? `Estreia em ${fd(soon)}` : rated ? <><AgainIcon />Vi de novo</> : <><StarIcon />Avaliar</>}
@@ -230,7 +235,10 @@ export function FilmPage({ info: raw }: { info: FilmInfo }) {
         </div>
         {film?.st === "want" && film.by && <p className="byline2">Indicado por <PersonLink id={account.friends.list.find((p) => pname(p) === film.by)?.id}>{film.by}</PersonLink></p>}
       </div>
-
+    </>
+  );
+  const myReview = (
+    <>
       {rated && <MyRating film={rated} />}
       {!rated && film?.st === "seen" && (
         <div className="mybox mine2">
@@ -245,7 +253,10 @@ export function FilmPage({ info: raw }: { info: FilmInfo }) {
           )}
         </div>
       )}
-
+    </>
+  );
+  const synopsis = (
+    <>
       {details?.overview && (
         <p className={`sinopse${moreText ? "" : " cut"}`} onClick={() => setMoreText(true)}>
           {details.overview}
@@ -256,21 +267,20 @@ export function FilmPage({ info: raw }: { info: FilmInfo }) {
           Mais
         </button>
       )}
-
-      {details && stream.length === 0 && <StreamAlert />}
-
+    </>
+  );
+  const offline = (
+    <>
       {detailsFailed && (
         <div className="offline" id="fpoff" role="status">
           <span>Sem conexão: alguns dados do filme não carregaram.</span>
           <button onClick={() => { sfx.tap(); void refresh.run(); }}>Tentar de novo</button>
         </div>
       )}
-
-      {(!hasFriends || crowd) && <Galera crowd={friendRatings} info={info} filmKey={key} mine={rated?.s} />}
-      {hasFriends && crowd && <Disse crowd={friendRatings} info={info} />}
-
-      {info.id ? <CastCard info={info} /> : null}
-
+    </>
+  );
+  const where = (
+    <>
       {details && anyProvider && (
         <div className="about">
           <h3 className="sec">Onde assistir</h3>
@@ -300,7 +310,14 @@ export function FilmPage({ info: raw }: { info: FilmInfo }) {
           </div>
         </div>
       )}
-
+    </>
+  );
+  const streamAlert = details && stream.length === 0 && <StreamAlert />;
+  const crowdChart = (!hasFriends || crowd) && <Galera crowd={friendRatings} info={info} filmKey={key} mine={rated?.s} />;
+  const friendReviews = hasFriends && crowd && <Disse crowd={friendRatings} info={info} />;
+  const cast = info.id ? <CastCard info={info} /> : null;
+  const footer = (
+    <>
       {info.id ? <Parecidos id={info.id} film={info} all={all} /> : null}
 
       {/* Créditos de onde vêm os dados de streaming: ficam no fim, depois dos Parecidos */}
@@ -315,6 +332,59 @@ export function FilmPage({ info: raw }: { info: FilmInfo }) {
           </button>
         </div>
       )}
+    </>
+  );
+
+  if (wide)
+    return (
+      <div className="screen fp2 fpwide">
+        {hero}
+        <div className="fpgrid">
+          <div className="fpside">
+            <Poster img={info.img} title="" size="w500" fallback={false} className="fposter2" />
+            {actions}
+          </div>
+          <div className="fpbody">
+            <header className="fphead">
+              {titles}
+              <Scores id={info.id ?? undefined} />
+            </header>
+            <div className="fpmain">
+              {offline}
+              {myReview}
+              {synopsis}
+              {friendReviews}
+            </div>
+            <aside className="fpaside">
+              {crowdChart}
+              {cast}
+              {streamAlert}
+              {where}
+            </aside>
+          </div>
+        </div>
+        {footer}
+      </div>
+    );
+
+  return (
+    <div className="screen fp2">
+      {hero}
+      <div className="fhead2">
+        {titles}
+        <Poster img={info.img} title="" size="w342" fallback={false} className="fposter2" />
+      </div>
+      <Scores id={info.id ?? undefined} />
+      {actions}
+      {myReview}
+      {synopsis}
+      {streamAlert}
+      {offline}
+      {crowdChart}
+      {friendReviews}
+      {cast}
+      {where}
+      {footer}
     </div>
   );
 }

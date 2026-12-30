@@ -2,11 +2,12 @@
 // "Me ajuda a decidir" abre as perguntas e a comparação com um filme parecido; no fim a nota volta para as estrelas.
 // Embaixo das estrelas fica o dia em que você viu: dá para registrar uma sessão antiga sem passar por outra tela.
 // "Continuar" salva a nota e vai para Review e detalhes.
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Button } from '../components/ui/Button';
 import { ChipRow, Chip } from '../components/ui/Chip';
 import { AgainIcon } from '../components/icons';
 import { Poster } from '../components/Poster';
+import { useWide } from '../components/hooks';
 import { StarPicker } from '../components/StarPicker';
 import { WhenRow } from '../components/WhenRow';
 import { lastCinema } from '../components/TicketEditor';
@@ -56,6 +57,10 @@ export function Quiz({ info, classic, rewatch, answers: initial, direct: editing
   const [ri, setRi] = useState(0);
   const rival = rivals.length ? rivals[ri % rivals.length] : null;
   const [note, setNote] = useState(() => (editing && prevRated ? prevRated.s : 0));
+  // No computador, passar o mouse nas estrelas já mostra a nota e acende a luz, antes do clique
+  const wide = useWide();
+  const [hover, setHover] = useState(0);
+  const shown = hover || note;
   const [fromHelp, setFromHelp] = useState(false);
   const [dir, setDir] = useState('');
   // Data de estreia, quando o filme ainda não estreou: no lugar das estrelas aparece o aviso
@@ -72,9 +77,9 @@ export function Quiz({ info, classic, rewatch, answers: initial, direct: editing
   // A luz da sala acende junto com a nota
   useEffect(() => {
     const b = document.body.style;
-    b.setProperty('--glow', `rgba(242, 201, 127, ${(0.08 + note * 0.05).toFixed(3)})`);
+    b.setProperty('--glow', `rgba(242, 201, 127, ${(0.08 + shown * 0.05).toFixed(3)})`);
     return () => { b.removeProperty('--glow'); };
-  }, [note]);
+  }, [shown]);
   // Diretor (para o cabeçalho) e gêneros já carregando, para a comparação não demorar no fim.
   // A mesma busca confere a estreia: filme que ainda não estreou não pode ser avaliado.
   useEffect(() => {
@@ -238,7 +243,9 @@ export function Quiz({ info, classic, rewatch, answers: initial, direct: editing
   if (direct) {
     const sub = [info.y, dir].filter(Boolean).join(', ');
     return (
-      <div key="direct" className="screen nota2">
+      <div key="direct" className={`screen nota2${wide ? ' nwide' : ''}`} style={wide ? ({ '--lit': shown / 5 } as CSSProperties) : undefined}>
+        {wide && <span className="nbeam" aria-hidden="true" />}
+        {wide && <div className="nbigp"><Poster img={info.img} title={info.t} size="w500" /></div>}
         <div className="nhead">
           <span className="nposter"><Poster img={info.img} title={info.t} size="w92" /></span>
           <div className="ntit"><b>{info.t}</b>{sub && <small>{sub}</small>}</div>
@@ -247,11 +254,11 @@ export function Quiz({ info, classic, rewatch, answers: initial, direct: editing
           </button>
         </div>
         <div className="nbig" aria-live="polite">
-          <div className={`nnum${note ? '' : ' none'}`} id="dnum">{note ? fmt(note) : '–'}</div>
-          <div className="nword">{note ? LABELS[note] : 'Toque nas estrelas'}</div>
+          <div className={`nnum${shown ? '' : ' none'}`} id="dnum">{shown ? fmt(shown) : '–'}</div>
+          <div className="nword">{shown ? LABELS[shown] : wide ? 'Clique nas estrelas' : 'Toque nas estrelas'}</div>
         </div>
-        <StarPicker value={note} onChange={(v) => { setNote(v); setFromHelp(false); }} />
-        <p className="nhint">Toque na metade da estrela para meia nota</p>
+        <StarPicker value={note} onChange={(v) => { setNote(v); setFromHelp(false); }} onHover={setHover} />
+        <p className="nhint">{wide ? 'Clique' : 'Toque'} na metade da estrela para meia nota</p>
         {prevRated && !editing && (
           <ChipRow label="Sobre esta sessão" kind="group" className="nchips">
             <Chip kind="toggle" on={!!rw} onClick={toggleRewatch}>

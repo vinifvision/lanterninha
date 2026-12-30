@@ -65,6 +65,7 @@
   overscroll-behavior-x: none;
   scrollbar-width: none;
   border-radius: 26px;
+  transition: opacity 0.24s;
 }
 .v2herotrack::-webkit-scrollbar {
   display: none;
@@ -239,11 +240,29 @@
   height: 6px;
   border-radius: 3px;
   background: #3a353e;
-  transition: width 0.25s, background 0.25s;
+  overflow: hidden;
+  transition: width 0.25s;
 }
+/* A bolinha do filme da frente vira a barrinha que enche até a troca */
 .v2dots .on i {
-  width: 18px;
+  width: 30px;
+}
+.autobar {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
   background: var(--text);
+  transform: translateX(-100%);
+  animation: autobar 8s linear forwards; /* 8 segundos por filme, no computador e no celular */
+}
+.autobar.full {
+  animation: none;
+  transform: none;
+}
+@keyframes autobar {
+  to {
+    transform: none;
+  }
 }
 
 /* Gêmeo de gosto */
