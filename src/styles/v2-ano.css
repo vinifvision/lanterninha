@@ -849,12 +849,6 @@ button.v2year:active {
   font-size: 12px;
 }
 
-/* No PC há espaço dos lados: o leque alinha com a coluna */
-@media (min-width: 900px) {
-  .v2yfan {
-    right: 34px;
-  }
-}
 /* Celular estreito */
 @media (max-width: 374px) {
   .v2yfan {

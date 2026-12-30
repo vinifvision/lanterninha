@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { nav } from '../nav';
 
 /** Botão de dois toques: o primeiro "arma" (e desarma sozinho depois de um tempo), o segundo confirma. */
@@ -63,4 +63,19 @@ export function useAsync<T>(load: () => Promise<T>, deps: unknown[], keep = fals
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
   return value;
+}
+
+/** Tela de computador: 900 px ou mais, o mesmo ponto do styles/desktop.css. Muda sozinho se a janela mudar de tamanho.
+ *  Use só quando o CSS não resolve (ex.: uma peça que troca de lugar). */
+const WIDE = '(min-width: 900px)';
+const wideQuery = () => (typeof matchMedia === 'function' ? matchMedia(WIDE) : null);
+export function useWide(): boolean {
+  return useSyncExternalStore(
+    (changed) => {
+      const q = wideQuery();
+      q?.addEventListener?.('change', changed);
+      return () => q?.removeEventListener?.('change', changed);
+    },
+    () => !!wideQuery()?.matches,
+  );
 }

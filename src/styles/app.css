@@ -1033,81 +1033,6 @@ body.tinted::after {
 .plain.out {
   color: #e8494f;
 }
-@media (min-width: 900px) {
-  .app {
-    max-width: 1080px;
-    padding: 26px 44px 60px;
-  }
-  body.tabs-on .app {
-    padding-top: 92px;
-    padding-bottom: 60px;
-  }
-  .tabs {
-    top: 0;
-    bottom: auto;
-    border-top: none;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
-  }
-  .tabs.off {
-    transform: translateY(-100%);
-  }
-  .tabs div {
-    max-width: 520px;
-  }
-  .tab {
-    flex-direction: row;
-    justify-content: center;
-    gap: 9px;
-    font-size: 15px;
-    padding: 18px 0;
-  }
-  .tab svg {
-    width: 20px;
-    height: 20px;
-  }
-  .stage .screen {
-    width: 100%;
-    max-width: 480px;
-    margin: 0 auto;
-  }
-  .stage[data-mode="lib"] .screen {
-    max-width: none;
-  }
-  .stage[data-mode="film"] .screen {
-    max-width: 780px;
-  }
-  .stage[data-mode="lib"] .seg,
-  .stage[data-mode="lib"] .bk {
-    max-width: 480px;
-  }
-  .grid {
-    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-    gap: 22px 16px;
-  }
-  .hero {
-    height: 360px;
-    margin: -70px 0 0;
-    border-radius: 0 0 26px 26px;
-  }
-  .opt:hover,
-  .plain:hover,
-  .bk button:hover,
-  .acts button:hover {
-    background: var(--card2);
-  }
-  .fc:hover {
-    transform: translateY(-4px);
-  }
-  .btn:hover {
-    filter: brightness(1.06);
-  }
-  button {
-    cursor: pointer;
-  }
-  .shr .pv img {
-    max-height: 62vh;
-  }
-}
 .pf b {
   font-size: 23px;
 }
@@ -1882,14 +1807,6 @@ input.need {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-@media (min-width: 900px) {
-  .grid {
-    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  }
-  .stage[data-mode="lib"] .lq {
-    max-width: 480px;
-  }
-}
 .sec a {
   float: right;
   color: var(--gold);
@@ -1928,11 +1845,6 @@ input.need {
   color: var(--muted);
   font-style: normal;
   font-size: 20px;
-}
-@media (min-width: 900px) {
-  .stage[data-mode="feed"] .screen {
-    max-width: 780px;
-  }
 }
 
 /* ---------- Cara de aplicativo
@@ -2053,17 +1965,6 @@ body.tabs-on .app {
   }
   .hero.noimg {
     height: calc(112px + var(--sat));
-  }
-}
-@media (min-width: 900px) {
-  .ttl {
-    display: none;
-  }
-  .tsp {
-    display: none;
-  }
-  .topin .snd {
-    margin-left: auto;
   }
 }
 /* Em tela de toque: nada de selecionar texto da interface, menu de segurar ou arrastar imagem */
@@ -2507,14 +2408,6 @@ html.native {
   font-size: 14px;
   margin: 0;
 }
-@media (min-width: 900px) {
-  .hrow {
-    margin: 0;
-    padding: 2px 0 6px;
-    flex-wrap: wrap;
-    overflow: visible;
-  }
-}
 .act .stars {
   margin: 0;
 }
@@ -2582,13 +2475,6 @@ html.native {
     height: calc(270px + var(--sat));
   }
 }
-@media (min-width: 900px) {
-  .pbanner {
-    height: 320px;
-    margin: -70px 0 0;
-    border-radius: 0 0 26px 26px;
-  }
-}
 .bnedit {
   display: flex;
   align-items: flex-end;
@@ -2644,12 +2530,6 @@ html.native {
   height: 100%;
   object-fit: cover;
   display: block;
-}
-@media (min-width: 900px) {
-  .scenes {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-  }
 }
 
 /* ---------- Notas na página do filme: uma linha discreta, selo + número */
@@ -2783,10 +2663,6 @@ a.sc:active {
 .rp b{font-weight:500;color:#f2f2f2}
 .roll .fin{margin:70px 0 0;text-align:center;font-size:22px;font-weight:700;letter-spacing:-.3px;color:#fff}
 .roll+.credit{display:none}
-@media (min-width:900px){
-  .crcast{grid-template-columns:repeat(6,1fr)}
-  .roll{margin:34px 0 0;border-radius:26px;padding-bottom:40vh}
-}
 body.rolling .tabs{transform:translateY(110%);transition:transform .6s}
 body.rolling .top{opacity:0;transition:opacity .6s}
 
@@ -2818,7 +2694,6 @@ body.rolling .top{opacity:0;transition:opacity .6s}
 .reel.landed .gate{opacity:0}
 .tnspin{width:100%}
 .tnspin.again{background:var(--card);color:var(--text)}
-@media (min-width:900px){.reel{margin:0 0 22px;border-radius:18px}}
 
 /* Sorteio: a película trava com um tranco, os outros quadros apagam e o projetor acende sobre o escolhido */
 .reel.landed{animation:reelstop .45s cubic-bezier(.3,1.6,.5,1)}
