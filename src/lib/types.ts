@@ -134,6 +134,10 @@ export interface MovieDetails {
   vote?: number | null;
   /** Data de lançamento (AAAA-MM-DD), vazia se o TMDB não souber */
   release: string;
+  /** Estreia no Brasil (AAAA-MM-DD), sem contar festival; vazia se o TMDB não souber */
+  releaseBR: string;
+  /** É um filme brasileiro */
+  brazilian: boolean;
   genres: string[];
   /** Ids de todos os gêneros no TMDB (para o "No meu estilo") */
   genreIds: number[];
