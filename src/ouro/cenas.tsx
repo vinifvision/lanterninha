@@ -9,7 +9,7 @@ import type { OuroOption } from '../lib/ouro-filmes';
 import { nav } from '../nav';
 import { BackIcon, Faces, FindIcon, Flight, GoIcon, Photo, SoundButton } from './pecas';
 import { sealing, type Votacao } from './useCenas';
-import { END, LIST } from './useVotar';
+import { END, LIST, type Choice } from './useVotar';
 
 /** A cortina, a sombra e a luz: procura enquanto ninguém foi escolhido e para em cima do escolhido. */
 export function Curtain({ v }: { v: Votacao }) {
@@ -48,7 +48,7 @@ export function Intro({ v }: { v: Votacao }) {
             <button className="vtgo" onClick={() => leave(() => nav.tab('search'))}>Procurar filmes</button>
           </>
         ) : (
-          <><p>Vote até 15 de janeiro.</p><span /><button className="vtgo" onClick={v.next}>Votar</button></>
+          <><p>Vote no que você viu, até 15 de janeiro.</p><span /><button className="vtgo" onClick={v.next}>Votar</button></>
         )}
       </div>
     </>
@@ -70,6 +70,32 @@ export function Voting({ v }: { v: Votacao }) {
     : v.person ? <><span className="cel">Escolha alguém aqui embaixo</span><span className="pc">Escolha alguém aqui ao lado</span></>
       : <><span className="cel">Escolha um filme aqui embaixo</span><span className="pc">Escolha um filme aqui ao lado</span></>;
   const last = v.step === OURO_CATS.length;
+  // Dois grupos com nome: o que a pessoa viu e o resto da lista. "Vi outro" fica no fim do primeiro, sem precisar rolar tudo
+  const mine = v.choices.filter((c) => !c.option.listed), rest = v.choices.filter((c) => c.option.listed);
+  const card = (c: Choice) => {
+    const { key, option: o, on, seen } = c;
+    return (
+      <button key={key} aria-label={label(o, seen)} aria-pressed={on} onClick={(e) => v.pick(c, e.currentTarget.querySelector('.vtf, .f') ?? e.currentTarget)}>
+        {o.person ? (
+          <>
+            <span className="vtp"><span className="f"><Faces who={o.person} /></span><span className="m"><Poster img={o.film.img} title={o.film.t} size={wide ? 'w185' : 'w92'} /></span></span>
+            <b>{o.person.name}</b><small>{o.film.t}</small>
+          </>
+        ) : (
+          <>
+            <span className="vtf"><Poster img={o.film.img} title={o.film.t} size={wide ? 'w342' : 'w185'} /></span>
+            <small>{o.film.t}</small>{o.s ? <b><i>★</i> {fmt(o.s)}</b> : null}
+          </>
+        )}
+      </button>
+    );
+  };
+  // "Roubado do cinema" só tem os filmes da lista: não há como conferir a janela de cinema de outro
+  const other = v.cat !== 'roubado' && !v.loading && (
+    <button className="vtother" onClick={v.search.start} aria-label={v.person ? 'Procurar outra pessoa' : 'Procurar outro filme que você viu'}>
+      {v.person ? <><span><FindIcon /></span>Outra pessoa</> : <span><FindIcon />Vi outro</span>}
+    </button>
+  );
   const who = v.choices.find((c) => c.on)?.option.person ?? v.vote?.person; // na lista vem a dupla de direção completa
   return (
     <div className="vtvote">
@@ -78,6 +104,7 @@ export function Voting({ v }: { v: Votacao }) {
         <div className="vtsteps" role="img" aria-label={`Categoria ${v.step} de ${OURO_CATS.length}`}>
           {OURO_CATS.map((c, i) => <i key={c} className={i < v.step ? 'on' : ''} />)}
         </div>
+        <span className="vtcount" aria-hidden="true">{v.step} de {OURO_CATS.length}</span>
         <SoundButton />
       </div>
       <div className="vtmain" data-scene={v.scene ?? undefined} data-out={v.out || undefined}>
@@ -107,20 +134,11 @@ export function Voting({ v }: { v: Votacao }) {
         </div>
         <div className={`vtgrid${v.person ? ' people' : ''}${v.vote ? ' chosen' : ''}`} ref={grid} role="group" aria-label={v.person ? 'Pessoas' : 'Filmes'}>
           {v.loading && !v.choices.length && Array.from({ length: v.person ? 6 : 8 }, (_, i) => <span key={i} className="vtwait" aria-hidden="true" />)}
-          {v.choices.map((c) => { const { key, option: o, on, seen } = c; return (
-            <button key={key} aria-label={label(o, seen)} aria-pressed={on} onClick={(e) => v.pick(c, e.currentTarget.querySelector('.vtf, .f') ?? e.currentTarget)}>
-              {o.person ? (
-                <>
-                  <span className="vtp"><span className="f"><Faces who={o.person} /></span><span className="m"><Poster img={o.film.img} title={o.film.t} size={wide ? 'w185' : 'w92'} /></span></span>
-                  <b>{o.person.name}</b><small>{o.film.t}</small>
-                </>
-              ) : <><span className="vtf"><Poster img={o.film.img} title={o.film.t} size={wide ? 'w342' : 'w185'} /></span><b>{o.s ? <><i>★</i> {fmt(o.s)}</> : seen ? 'Já vi' : null}</b></>}
-            </button>
-          ); })}
-          {/* "Roubado do cinema" só tem os filmes da lista: não há como conferir a janela de cinema de outro */}
-          {v.cat !== 'roubado' && <button className="vtother" onClick={v.search.start} aria-label={v.person ? 'Procurar outra pessoa' : 'Procurar outro filme que você viu'}>
-            {v.person ? <><span><FindIcon /></span>Outra pessoa</> : <span><FindIcon />Vi outro</span>}
-          </button>}
+          {mine.length > 0 && <h2>{v.person ? 'Dos filmes que você viu' : 'Você viu'}</h2>}
+          {mine.map(card)}
+          {other}
+          {rest.length > 0 && <h2>{mine.length > 0 ? 'Outros de 2026' : 'Filmes de 2026'}</h2>}
+          {rest.map(card)}
           {v.noList && <p className="vtmiss">Não consegui carregar a lista de filmes de 2026. <button onClick={v.reload}>Tentar de novo</button></p>}
           {v.missing > 0 && <p className="vtmiss">Não consegui conferir {v.missing === 1 ? '1 filme' : `${v.missing} filmes`}. <button onClick={v.reload}>Tentar de novo</button></p>}
         </div>

@@ -28,12 +28,12 @@ export const OURO_INFO: Record<OuroCat, { name: string; hint: string }> = {
   surpresa: { name: 'Maior surpresa', hint: 'Você não esperava nada e adorou' },
   decepcao: { name: 'Maior decepção', hint: 'Só você vê essa resposta' },
   terror: { name: 'Melhor terror', hint: 'O que te fez dormir de luz acesa' },
-  atriz: { name: 'Melhor atriz', hint: '' },
-  ator: { name: 'Melhor ator', hint: '' },
+  atriz: { name: 'Melhor atriz', hint: 'A atuação que mais te marcou' },
+  ator: { name: 'Melhor ator', hint: 'A atuação que mais te marcou' },
   animacao: { name: 'Melhor animação', hint: 'A que mais te encantou' },
-  dir: { name: 'Melhor direção', hint: '' },
+  dir: { name: 'Melhor direção', hint: 'Quem melhor comandou um filme' },
   roubado: { name: 'Roubado do cinema', hint: 'O streaming levou. Qual fez mais falta na tela grande?' },
-  nac: { name: 'Melhor filme nacional', hint: '' },
+  nac: { name: 'Melhor filme nacional', hint: 'O melhor do cinema brasileiro no ano' },
   ano: { name: 'Filme do ano', hint: 'De tudo que você viu, qual foi o melhor?' },
 };
 

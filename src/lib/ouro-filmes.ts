@@ -49,13 +49,18 @@ export interface OuroOption {
   /** Em direção, uma dupla é uma opção só: os nomes juntos, a chave da primeira pessoa e a foto da segunda em `photo2` */
   person?: VotePerson & { photo2?: string };
   s?: number;
+  /** Está na parte da lista fixa, depois dos que a pessoa já tinha visto */
+  listed?: true;
 }
 
 const NO_HEADS: Credits['heads'] = { dir: [], roteiro: [], foto: [], trilha: [], design: [] };
 
-/** Estreou no Brasil em 2026? Sem a data daqui, vale a mundial. */
-export const isEligible = (d: Pick<MovieDetails, 'release' | 'releaseBR'>) =>
-  (d.releaseBR || d.release).startsWith(YEAR) && Number((d.release || d.releaseBR).slice(0, 4)) >= OLDEST;
+/** Lançado oficialmente no Brasil em 2026, no cinema ou no streaming?
+ *  Estrear lá fora não basta. Sem a data daqui no TMDB, só passa com prova de que chegou: é brasileiro ou já dá para assistir aqui. */
+export const isEligible = (d: Pick<MovieDetails, 'release' | 'releaseBR'> & Partial<Pick<MovieDetails, 'brazilian' | 'providers'>>) => {
+  const arrived = d.brazilian || Object.values(d.providers ?? {}).some((where) => where.length > 0);
+  return (d.releaseBR || (arrived ? d.release : '')).startsWith(YEAR) && Number((d.release || d.releaseBR).slice(0, 4)) >= OLDEST;
+};
 
 /** O ano mundial permite que o filme tenha estreado aqui em 2026? Sem ano, só o TMDB sabe. */
 const maybe = (year?: string) => !year || (Number(year) >= OLDEST && Number(year) <= Number(YEAR));
@@ -100,13 +105,25 @@ export async function loadOuroFilms(all: Film[]): Promise<{ films: OuroFilm[]; m
   return { films: got.filter((x): x is OuroFilm => !!x && x !== 'missing'), missing: got.filter((x) => x === 'missing').length, list };
 }
 
-/** Tudo o que aparece para votar: primeiro o que a pessoa já viu, depois o resto da lista fixa.
+/** Dá destaque ao cinema brasileiro: um em cada quatro filmes, em lugares alternados da fileira, até acabarem. O resto segue a ordem da lista. */
+function mixBrazilian(list: OuroFilm[]): OuroFilm[] {
+  const ours = list.filter((f) => f.brazilian), others = list.filter((f) => !f.brazilian), out: OuroFilm[] = [];
+  for (let row = 0; ours.length || others.length; row++) {
+    const four = others.splice(0, ours.length ? 3 : 4);
+    if (ours.length) four.splice([0, 2, 1, 3][row % 4], 0, ours.shift()!);
+    out.push(...four);
+  }
+  return out;
+}
+
+/** Tudo o que aparece para votar: primeiro o que a pessoa já viu (na mesma nota, brasileiro na frente), depois o resto da lista fixa.
  *  `late`: filmes marcados como vistos durante a votação. Ficam onde estavam, para a lista não pular debaixo do dedo. */
 export function joinList(mine: OuroFilm[], list: OuroFilm[], late: ReadonlySet<number>): OuroFilm[] {
   const inList = new Set(list.map((f) => f.film.id));
-  const first = mine.filter((f) => !(late.has(f.film.id) && inList.has(f.film.id)));
+  const first = mine.filter((f) => !(late.has(f.film.id) && inList.has(f.film.id)))
+    .sort((a, b) => (b.s ?? 0) - (a.s ?? 0) || Number(b.brazilian) - Number(a.brazilian));
   const shown = new Set(first.map((f) => f.film.id));
-  return [...first, ...list.filter((f) => !shown.has(f.film.id)).map((f): OuroFilm => ({ ...f, listed: true }))];
+  return [...first, ...mixBrazilian(list.filter((f) => !shown.has(f.film.id))).map((f): OuroFilm => ({ ...f, listed: true }))];
 }
 
 /** "Fulana, Sicrano e Beltrano" */
@@ -144,13 +161,13 @@ export function moreFor(cat: OuroCat, films: OuroFilm[]): OuroOption[] {
 /** O que aparece para votar numa categoria. Em atriz e ator, só os protagonistas. */
 export function optionsFor(cat: OuroCat, films: OuroFilm[]): OuroOption[] {
   if (isPersonCat(cat)) {
-    const all = films.flatMap((f) => peopleOf(f, cat, true).map((person): OuroOption => ({ film: f.film, person, s: f.s })));
+    const all = films.flatMap((f) => peopleOf(f, cat, true).map((person): OuroOption => ({ film: f.film, person, s: f.s, listed: f.listed })));
     return cat === 'dir' ? all : onePerPerson(all); // direção é uma opção por filme, mesmo que a pessoa tenha dirigido dois
   }
   const list = cat === 'nac' ? films.filter((f) => f.brazilian) : hasOwnList(cat) ? films.filter((f) => f.cats?.includes(cat)) : films;
   // Decepção começa pela sua menor nota; a lista fixa continua no fim
   const order = cat === 'decepcao' ? [...list.filter((f) => !f.listed).reverse(), ...list.filter((f) => f.listed)] : list;
-  return order.map((f) => ({ film: f.film, s: f.s }));
+  return order.map((f) => ({ film: f.film, s: f.s, listed: f.listed }));
 }
 
 const AREA: Partial<Record<OuroCat, [HeadArea, string]>> = {
