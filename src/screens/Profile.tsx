@@ -3,8 +3,8 @@ import { useEffect, useState } from "react";
 import { Avatar } from "../components/ui/Avatar";
 import { Button } from "../components/ui/Button";
 import { Banner } from "../components/Banner";
-import { useAsync } from "../components/hooks";
-import { ReviewIcon } from "../components/icons";
+import { useAsync, useWide } from "../components/hooks";
+import { GearIcon, ReviewIcon } from "../components/icons";
 import { SeenMark } from "../components/SeenMark";
 import { Poster } from "../components/Poster";
 import { Since } from "../components/Since";
@@ -201,6 +201,7 @@ function AuthForm() {
 }
 
 function Account() {
+  const wide = useWide();
   const account = useCloud();
   const all = useFilms();
   const pr = account.profile || EMPTY_PROFILE;
@@ -208,7 +209,7 @@ function Account() {
   const watched = all.filter((h) => h.st !== "want");
   const year = String(new Date().getFullYear());
   const thisYear = filmsOfYear(all, year);
-  const recent = watched.filter((h) => h.d || h.ts).sort(byDiary).slice(0, 4);
+  const recent = watched.filter((h) => h.d || h.ts).sort(byDiary).slice(0, wide ? 8 : 4);
   const name =
     pr.display_name || (pr.username ? "@" + pr.username : "Minha conta");
   const reviews = withReview(entriesOf(all)).length;
@@ -223,93 +224,132 @@ function Account() {
   };
   const diary = () => nav.push({ k: "diary" });
   const openFriends = () => nav.push({ k: "friends" });
+  // Os blocos do perfil. No celular, um embaixo do outro; no computador, cabeçalho numa linha e duas colunas
+  const banner = pr.banner ? <Banner path={pr.banner} /> : <div className="pbanner v2nob" />;
+  const editButton = account.extended && (
+    <Button variant="secondary" size="sm" id="ped" onClick={() => nav.open({ k: "editProfile" })}>
+      Editar perfil
+    </Button>
+  );
+  const names = (
+    <>
+      <h1 className="v2pfname">{name}</h1>
+      {pr.display_name && pr.username && <p className="v2pfsub">@{pr.username}</p>}
+    </>
+  );
+  const about = (
+    <>
+      {pr.bio && <p className="bio v2bio">{pr.bio}</p>}
+      <Since iso={pr.since} />
+    </>
+  );
+  const nums = (
+    <div className="v2nums">
+      <button type="button" id="pfn" onClick={diary}>
+        <b>{watched.length}</b>
+        <span>{watched.length === 1 ? "filme" : "filmes"}</span>
+      </button>
+      <i aria-hidden="true" />
+      <button type="button" onClick={diary}>
+        <b>{thisYear.length}</b>
+        <span>em {year}</span>
+      </button>
+      {account.social && (
+        <>
+          <i aria-hidden="true" />
+          <button type="button" id="pff" onClick={openFriends}>
+            <b>{friends.list.length}</b>
+            <span>{friends.list.length === 1 ? "amigo" : "amigos"}</span>
+          </button>
+        </>
+      )}
+    </div>
+  );
+  const favorites = account.extended && (
+    <>
+      <h2 className="v2h">Top 4</h2>
+      <TopFour id="t4" top4={pr.top4} empty="+" onPick={openTop} />
+    </>
+  );
+  const lately = recent.length > 0 && (
+    <>
+      <h2 className="v2h">Visto recentemente</h2>
+      <div className="v2rec">
+        {recent.map((h) => (
+          <button key={fkey(h)} onClick={() => nav.openFilm(h)}>
+            <span className="v2rpos"><Poster img={h.img} title={h.t} /></span>
+            <small>{isRated(h) ? "★ " + fmt(h.s) : <SeenMark />}{h.note && <ReviewIcon />}</small>
+          </button>
+        ))}
+      </div>
+    </>
+  );
+  const links = (
+    <nav className="v2links" aria-label="Suas coleções">
+      <button onClick={diary}>
+        <span>Diário</span>
+        <em>{watched.length}</em>
+        <i aria-hidden="true">›</i>
+      </button>
+      <button onClick={() => nav.push({ k: "myReviews" })}>
+        <span>Reviews</span>
+        <em>{reviews}</em>
+        <i aria-hidden="true">›</i>
+      </button>
+      <button onClick={() => nav.push({ k: "justSeen" })}>
+        <span>Só vi</span>
+        <em>{justSeen}</em>
+        <i aria-hidden="true">›</i>
+      </button>
+      {account.social && (
+        <button id="pfa" onClick={openFriends}>
+          <span>Amigos</span>
+          {friends.incoming.length > 0 && <b className="v2dot" aria-label="Pedido de amizade novo" />}
+          <em>{friends.list.length}</em>
+          <i aria-hidden="true">›</i>
+        </button>
+      )}
+    </nav>
+  );
+
+  if (wide)
+    return (
+      <div className="screen v2pf pfwide">
+        {banner}
+        <header className="pfhead">
+          <Avatar p={pr} />
+          <div className="pfname">{names}{about}</div>
+          {nums}
+          <div className="pfbtns">
+            {editButton}
+            <button className="gear" id="cfg" aria-label="Configurações" onClick={() => nav.open({ k: "settings" })}><GearIcon /></button>
+          </div>
+        </header>
+        {links}
+        <div className="pfcols">
+          <div>{favorites}</div>
+          <YearCard films={thisYear} year={year} />
+        </div>
+        {lately}
+      </div>
+    );
+
   return (
     <div className="screen v2pf">
-      {pr.banner ? <Banner path={pr.banner} /> : <div className="pbanner v2nob" />}
+      {banner}
       <div className="v2pfhead">
         <div className="v2pfrow">
           <Avatar p={pr} />
-          {account.extended && (
-            <Button variant="secondary" size="sm" id="ped" onClick={() => nav.open({ k: "editProfile" })}>
-              Editar perfil
-            </Button>
-          )}
+          {editButton}
         </div>
-        <h1 className="v2pfname">{name}</h1>
-        {pr.display_name && pr.username && <p className="v2pfsub">@{pr.username}</p>}
+        {names}
       </div>
-      {pr.bio && <p className="bio v2bio">{pr.bio}</p>}
-      <Since iso={pr.since} />
-
-      <div className="v2nums">
-        <button type="button" id="pfn" onClick={diary}>
-          <b>{watched.length}</b>
-          <span>{watched.length === 1 ? "filme" : "filmes"}</span>
-        </button>
-        <i aria-hidden="true" />
-        <button type="button" onClick={diary}>
-          <b>{thisYear.length}</b>
-          <span>em {year}</span>
-        </button>
-        {account.social && (
-          <>
-            <i aria-hidden="true" />
-            <button type="button" id="pff" onClick={openFriends}>
-              <b>{friends.list.length}</b>
-              <span>{friends.list.length === 1 ? "amigo" : "amigos"}</span>
-            </button>
-          </>
-        )}
-      </div>
-
-      {account.extended && (
-        <>
-          <h2 className="v2h">Top 4</h2>
-          <TopFour id="t4" top4={pr.top4} empty="+" onPick={openTop} />
-        </>
-      )}
-
+      {about}
+      {nums}
+      {favorites}
       <YearCard films={thisYear} year={year} />
-
-      {recent.length > 0 && (
-        <>
-          <h2 className="v2h">Visto recentemente</h2>
-          <div className="v2rec">
-            {recent.map((h) => (
-              <button key={fkey(h)} onClick={() => nav.openFilm(h)}>
-                <span className="v2rpos"><Poster img={h.img} title={h.t} /></span>
-                <small>{isRated(h) ? "★ " + fmt(h.s) : <SeenMark />}{h.note && <ReviewIcon />}</small>
-              </button>
-            ))}
-          </div>
-        </>
-      )}
-
-      <nav className="v2links" aria-label="Suas coleções">
-        <button onClick={diary}>
-          <span>Diário</span>
-          <em>{watched.length}</em>
-          <i aria-hidden="true">›</i>
-        </button>
-        <button onClick={() => nav.push({ k: "myReviews" })}>
-          <span>Reviews</span>
-          <em>{reviews}</em>
-          <i aria-hidden="true">›</i>
-        </button>
-        <button onClick={() => nav.push({ k: "justSeen" })}>
-          <span>Só vi</span>
-          <em>{justSeen}</em>
-          <i aria-hidden="true">›</i>
-        </button>
-        {account.social && (
-          <button id="pfa" onClick={openFriends}>
-            <span>Amigos</span>
-            {friends.incoming.length > 0 && <b className="v2dot" aria-label="Pedido de amizade novo" />}
-            <em>{friends.list.length}</em>
-            <i aria-hidden="true">›</i>
-          </button>
-        )}
-      </nav>
+      {lately}
+      {links}
     </div>
   );
 }

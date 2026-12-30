@@ -387,7 +387,7 @@ export function App() {
                     />
                   </svg>
                 </button>
-              ) : main && tab === "prof" ? (
+              ) : main && tab === "prof" && !(wide && account.user) ? (
                 <button
                   className="gear"
                   id="cfg"

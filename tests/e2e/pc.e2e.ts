@@ -180,3 +180,71 @@ test('Início: o destaque passa sozinho quando a barrinha enche, e espera com o 
   await page.mouse.move(5, 300);
   await expect(titulo).not.toHaveText(parado, { timeout: 4000 });
 });
+
+test('Quero ver: clicar num pôster da grade traz o filme para a frente, e clicar de novo abre', async ({ app, page }) => {
+  await app.abrir([
+    { id: 1, t: 'Bacurau', y: '2019', st: 'want' },
+    { id: 2, t: 'Aquarius', y: '2016', st: 'want' },
+    { id: 3, t: 'Duna', y: '2021', st: 'want' },
+  ]);
+  await app.aba('lib');
+  const grade = page.locator('.qvmain .ui-pcell');
+  await expect(grade).toHaveCount(3);
+  const outro = page.locator('.qvmain .ui-pcell:not(.cur)').last();
+  const nome = (await outro.locator('img').getAttribute('alt'))!;
+  await outro.click();
+  const atual = page.locator('.qvmain .ui-pcell.cur');
+  await expect(atual.locator('img')).toHaveAttribute('alt', nome);
+  await expect(page.locator('.v2card.top')).toContainText(nome);
+  await atual.click();
+  await expect(page.locator('.ft')).toContainText(nome);
+});
+
+test('Você: a engrenagem fica no perfil (e só ali), com Top 4 e Seu ano lado a lado', async ({ app, page }) => {
+  await app.abrir(FILMES);
+  await app.aba('prof');
+  await expect(page.locator('#cfg')).toHaveCount(1);
+  await expect(page.locator('.pfhead #cfg')).toBeVisible();
+  const top4 = (await page.locator('.pfcols > :first-child').boundingBox())!;
+  const ano = (await page.locator('.v2year').boundingBox())!;
+  expect(ano.x).toBeGreaterThanOrEqual(top4.x + top4.width);
+  await page.locator('#cfg').click();
+  await expect(page.locator('.ov')).toBeVisible();
+});
+
+test('Diário: mês na esquerda, e na linha o trecho da review e as estrelas', async ({ app, page }) => {
+  await app.abrir(FILMES);
+  await app.aba('prof');
+  await page.locator('.v2links').getByRole('button', { name: /Diário/ }).click();
+  const linha = page.locator('.dlist .ui-frow').first();
+  await expect(linha.locator('q')).toHaveText('Gostei muito.');
+  await expect(linha.locator('.stars')).toBeVisible();
+  const mes = (await page.locator('.v2mh').first().boundingBox())!;
+  expect((await linha.boundingBox())!.x).toBeGreaterThan(mes.x + mes.width);
+});
+
+test('Buscar: os resultados viram cartões lado a lado', async ({ app, page }) => {
+  await page.route('**/api/search**', (r) => r.fulfill({ json: { results: LISTA } }));
+  await app.abrir(FILMES);
+  await app.aba('search');
+  await page.locator('.v2find input').fill('filme');
+  const linhas = page.locator('.v2slist .ui-frow');
+  await expect(linhas.nth(1)).toBeVisible();
+  const [a, b] = [(await linhas.nth(0).boundingBox())!, (await linhas.nth(1).boundingBox())!];
+  expect(b.y).toBe(a.y);
+  expect(b.x).toBeGreaterThan(a.x);
+});
+
+test('Seu ano: no Do contra, o pôster é pequeno e as notas ficam ao lado dele', async ({ app, page }) => {
+  await page.route('**/api/movie**', (r) => r.fulfill({ json: {
+    overview: '', runtime: 100, release: '2009-02-06', genres: [], director: '', directors: [], backdrop: '', cast: [], trailer: '', vote: 2, providers: { stream: [], rent: [], buy: [] },
+  } }));
+  await app.abrir([{ id: 77, t: 'Coraline', y: '2009', s: 5, d: `${new Date().getFullYear()}-01-10` }]);
+  await app.aba('prof');
+  await page.locator('.v2year').click();
+  await page.locator('.v2yvs').scrollIntoViewIfNeeded();
+  const poster = (await page.locator('.v2yvsp').boundingBox())!;
+  const notas = (await page.locator('.v2yvsn').boundingBox())!;
+  expect(poster.width).toBeLessThanOrEqual(180);
+  expect(notas.x).toBeGreaterThanOrEqual(poster.x + poster.width);
+});

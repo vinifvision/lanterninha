@@ -3,6 +3,8 @@
 // Tem busca por nome, filtros (ano em que viu, nota, década do filme, só cinema), dá para ordenar por "Mais recentes" (mês a mês)
 // ou "Maior nota" e ver em lista (padrão) ou em grade de pôsteres, que continua separada por mês.
 // A tela "Só vi" do perfil é este mesmo diário, só com os filmes sem nota (seenOnly).
+import { useWide } from '../components/hooks';
+import { Stars } from '../components/Stars';
 import { ChipMenu } from '../components/ChipMenu';
 import { AgainIcon } from '../components/icons';
 import { Chip, ChipRow } from '../components/ui/Chip';
@@ -46,6 +48,7 @@ export function Diary({ seenOnly = false }: { seenOnly?: boolean } = {}) {
   const [sort, setSort] = useKept<Sort>('sort', 'recent');
   const [q, setQ] = useKept('q', '');
   const [grid, setGrid] = useKept('grid', false);
+  const wide = useWide();
 
   const term = fold(q.trim());
   let list = watched.filter((h) =>
@@ -108,6 +111,8 @@ export function Diary({ seenOnly = false }: { seenOnly?: boolean } = {}) {
       <FilmRow
         key={rowKey(h)} img={h.img} title={h.t} sub={x || undefined} onClick={() => nav.openFilm(h)}
         note={isRated(h) ? h.s : null} seen review={!!h.note}
+        quote={wide ? h.note?.split('\n')[0] : undefined}
+        trail={wide && isRated(h) ? <Stars value={h.s} /> : undefined}
         lead={
           <span className={`v2day${byNote ? ' wide' : ''}`}>
             <b>{h.d ? String(+h.d.slice(8, 10)) : '–'}</b>
@@ -138,7 +143,7 @@ export function Diary({ seenOnly = false }: { seenOnly?: boolean } = {}) {
   };
 
   return (
-    <div className="screen v2diary">
+    <div className="screen v2diary dlist">
       <div className="v2dtop">
         <h1 className="v2dh">{seenOnly ? 'Só vi' : 'Diário'}</h1>
         {watched.length > 0 && (

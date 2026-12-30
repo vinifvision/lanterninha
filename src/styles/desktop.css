@@ -1178,6 +1178,608 @@
     }
   }
 
+  /* ---------- Títulos das telas e campos de busca: um tamanho só */
+  .v2qv h1,
+  .v2sr h1,
+  .v2dh {
+    font-size: 52px;
+  }
+  .v2find input,
+  .v2qv .lq {
+    outline: none;
+  }
+  .v2find:focus-within {
+    box-shadow: inset 0 0 0 1px rgba(251, 243, 226, 0.32);
+  }
+
+  /* ---------- Buscar */
+  .v2sr h1 {
+    text-align: center;
+  }
+  .v2sr > .v2find {
+    max-width: 760px;
+    height: 64px;
+    margin: 20px auto 0;
+    padding: 0 14px 0 24px;
+    border-radius: 32px;
+  }
+  .v2sr > .v2find input {
+    font-size: 18px;
+  }
+  .v2sr .ui-chips {
+    justify-content: center;
+    margin: 24px 0 8px;
+    padding: 0;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  .v2sr .v2sh,
+  .v2sr .v2sh2 {
+    margin-top: 44px;
+    margin-bottom: 16px;
+  }
+  .v2sh h2,
+  .v2sh2,
+  .v2sh h2.big {
+    font-size: 30px;
+  }
+  .v2slist {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 12px;
+    margin: 0;
+  }
+  .v2slist .ui-frow {
+    padding: 10px 14px 10px 10px;
+    border: 0;
+    border-radius: 14px;
+    background: var(--card);
+    transition: background 0.2s;
+  }
+  .v2slist .ui-frow:hover {
+    background: #211e25;
+  }
+  .v2slist .ui-poster.sm {
+    width: 48px;
+  }
+  .v2slist > p {
+    grid-column: 1 / -1;
+  }
+  .v2moods {
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+  }
+  .v2moods button {
+    height: 176px;
+    padding: 22px;
+  }
+  .v2moods span {
+    max-width: 128px;
+    font-size: 28px;
+  }
+  .v2moodp {
+    position: absolute;
+    top: 18px;
+    right: -12px;
+    width: 108px;
+    aspect-ratio: 2 / 3;
+    border-radius: 10px;
+    overflow: hidden;
+    transform: rotate(9deg);
+    box-shadow: 0 14px 30px rgba(0, 0, 0, 0.45);
+    transition: transform 0.4s cubic-bezier(0.3, 1.4, 0.5, 1);
+    animation: fade 0.4s both;
+  }
+  .v2moods button:hover .v2moodp {
+    transform: rotate(4deg) translate(-8px, -6px) scale(1.04);
+  }
+  .v2moodp img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  @media (max-width: 1100px) {
+    .v2moodp {
+      top: 14px;
+      right: -22px;
+      width: 84px;
+    }
+  }
+  .v2ppl {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 180px));
+    justify-content: space-between;
+    gap: 24px;
+  }
+  .v2ppl button {
+    width: 100%;
+  }
+  .v2ppl img,
+  .v2ppl i {
+    width: 112px;
+    height: 112px;
+    margin-bottom: 6px;
+    border-radius: 56px;
+    font-size: 34px;
+    transition: transform 0.3s cubic-bezier(0.3, 1.4, 0.5, 1);
+  }
+  .v2ppl button:hover :is(img, i) {
+    transform: scale(1.05);
+  }
+  .v2ppl span {
+    font-size: 15px;
+    font-weight: 500;
+  }
+
+  /* ---------- Quero ver: o próximo da fila na esquerda e a fila inteira na direita */
+  .qvgrid {
+    display: grid;
+    grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
+    gap: 64px;
+    align-items: start;
+  }
+  .qvmain:only-child {
+    grid-column: 1 / -1;
+  }
+  .qvside {
+    position: sticky;
+    top: calc(var(--bar) + 40px);
+  }
+  .qvside .v2deck {
+    --deck-max-h: calc(100vh - 290px);
+    width: min(100%, 340px, calc(var(--deck-max-h) * 2 / 3));
+    margin-top: 26px;
+  }
+  .qvside .v2deckbtns {
+    gap: 14px;
+    margin: 30px 0 0;
+  }
+  .qvside .v2deckbtns .btn {
+    flex: 0 1 190px;
+    height: 54px;
+  }
+  .v2act {
+    background: var(--card2);
+    transition: transform 0.15s, background 0.2s;
+  }
+  .v2act:not(:disabled):hover {
+    background: #2f2a34;
+  }
+  .qvmain .v2qvtop {
+    align-items: flex-end;
+    margin-bottom: 26px;
+  }
+  .v2qvsum {
+    font-size: 15px;
+  }
+  .qvmain .lq {
+    width: 280px;
+    height: 46px;
+    margin: 0;
+  }
+  .qvmain .v2match {
+    margin: 0 0 24px;
+  }
+  .qvmain .ui-pgrid {
+    content-visibility: visible; /* senão, o contorno do pôster escolhido é cortado na borda da grade */
+  }
+  .ui-pcell.cur .ui-poster {
+    box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--screen);
+  }
+  .qvmain .sech {
+    margin-top: 44px;
+  }
+  .qvmain .sech h3 {
+    font: 400 30px/1.1 var(--serif);
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--text);
+  }
+  .rcds {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 16px;
+  }
+  .rcds .rcd {
+    margin: 0;
+    padding: 16px;
+    gap: 16px;
+    border-radius: 18px;
+  }
+  .rcds .rcd img,
+  .rcds .rcd .noimg {
+    width: 84px;
+    height: 126px;
+  }
+  .rcds .rcd b {
+    font-size: 22px;
+  }
+
+  /* ---------- Você */
+  .pfhead {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 20px 28px;
+    margin-top: -132px;
+  }
+  .pfhead .av {
+    flex: none;
+    width: 140px;
+    height: 140px;
+    font-size: 52px;
+    font-weight: 600;
+    box-shadow: 0 0 0 6px var(--bg);
+  }
+  .pfname {
+    flex: 1 1 260px;
+    min-width: 0;
+  }
+  .pfhead .v2pfname {
+    margin: 0;
+    font-size: 56px;
+    color: var(--screen);
+  }
+  .pfhead .v2pfsub {
+    font-size: 15px;
+    color: #cfc7b9;
+  }
+  .pfhead .v2bio {
+    margin-top: 6px;
+    color: #e4dccd;
+  }
+  .pfhead .v2nums {
+    margin: 0;
+    gap: 32px;
+    background: none;
+  }
+  .pfhead .v2nums > i {
+    display: none;
+  }
+  .pfhead .v2nums > button {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    padding: 6px 0;
+  }
+  .pfhead .v2nums b {
+    font: 400 38px/1 var(--serif);
+    color: var(--screen);
+  }
+  .pfhead .v2nums span {
+    margin: 0;
+    font-size: 15px;
+    color: #cfc7b9;
+    white-space: nowrap;
+  }
+  .pfhead .v2nums > button:hover span {
+    color: var(--screen);
+  }
+  .pfbtns {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .pfbtns .btn {
+    height: 44px;
+    margin: 0;
+    padding: 0 20px;
+  }
+  .pfbtns .gear {
+    width: 44px;
+    height: 44px;
+    margin: 0;
+  }
+  .pfwide .v2links {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px;
+    margin: 36px 0 0;
+    border-radius: 0;
+    background: none;
+    overflow: visible;
+  }
+  .pfwide .v2links button {
+    min-height: 68px;
+    padding: 0 22px;
+    border: 0;
+    border-radius: 18px;
+    background: var(--card);
+    transition: background 0.2s;
+  }
+  .pfwide .v2links button:hover,
+  .v2year:hover {
+    background: #211e25;
+  }
+  .pfwide .v2links span {
+    font: 400 26px/1 var(--serif);
+  }
+  .pfwide .v2links em {
+    font-size: 16px;
+    font-weight: 600;
+    color: #cfc7b9;
+  }
+  .pfcols {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(320px, 1fr);
+    gap: 48px;
+  }
+  .pfwide .v2h {
+    margin: 40px 0 16px;
+    font-size: 30px;
+  }
+  .pfwide .t4 {
+    gap: 16px;
+  }
+  .pfwide .t4 button {
+    border-radius: 14px;
+  }
+  .pfwide .v2year {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    margin-top: 40px;
+    padding: 26px;
+    border-radius: 18px;
+    transition: background 0.2s;
+  }
+  .pfwide .v2year .v2yh h2 {
+    font-size: 30px;
+  }
+  .pfwide .v2bars {
+    height: 120px;
+    gap: 8px;
+  }
+  .pfwide .v2bars small {
+    font-size: 12px;
+  }
+  .pfwide .v2rec {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .pfwide .v2rpos {
+    border-radius: 12px;
+  }
+  @media (max-width: 1100px) {
+    .pfcols {
+      grid-template-columns: 1fr;
+      gap: 0;
+    }
+    .pfwide .v2rec {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+    .pfwide .v2rec > :nth-child(n + 7) {
+      display: none;
+    }
+  }
+
+  /* ---------- Diário, Só vi, Amigos: o nome do grupo na esquerda, parado, e as linhas na direita */
+  .dlist {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+  }
+  .dlist > * {
+    flex: 0 0 100%;
+    min-width: 0;
+  }
+  .dlist > .v2dtop {
+    display: contents;
+  }
+  .dlist .v2dh {
+    margin-right: auto;
+  }
+  .dlist > .v2find {
+    flex: 0 1 250px;
+    height: 44px;
+    margin: 0;
+  }
+  .dlist > .ui-chips {
+    flex: none;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  .dlist > .ui-chips .ui-chip {
+    height: 44px;
+    padding: 0 18px;
+  }
+  .dlist .v2round {
+    order: 1;
+    background: var(--card2);
+  }
+  .dlist > .v2month,
+  .dlist > .empty {
+    order: 2;
+  }
+  .v2month {
+    margin-top: 0;
+    padding: 28px 0;
+    border-top: 1px solid #2c2830;
+  }
+  .v2dtop + .v2month {
+    margin-top: 28px;
+  }
+  .v2mh {
+    float: left;
+    position: sticky;
+    top: calc(var(--bar) + 24px);
+    display: block;
+    width: 220px;
+  }
+  .v2mh h2 {
+    font-size: 30px;
+    line-height: 1.05;
+  }
+  .v2mh span {
+    display: block;
+    margin-top: 6px;
+    font-size: 14px;
+  }
+  .v2month > :not(.v2mh) {
+    width: calc(100% - 248px);
+    margin-left: 248px;
+  }
+  .v2month::after {
+    content: "";
+    display: block;
+    clear: both;
+  }
+  .v2month .ui-pgrid {
+    margin-top: 0;
+  }
+  .dlist .ui-frow {
+    gap: 22px;
+    padding: 12px;
+    border-radius: 14px;
+    border-bottom-color: transparent;
+    box-shadow: 0 1px 0 #211e25;
+    transition: background 0.2s;
+  }
+  .dlist .ui-frow:hover {
+    background: var(--card);
+  }
+  .dlist .ui-frow .ui-poster.sm {
+    width: 56px;
+    border-radius: 8px;
+  }
+  .dlist .ui-frtxt b {
+    font-size: 25px;
+  }
+  .ui-frtxt q {
+    display: block;
+    margin-top: 3px;
+    font: italic 400 17px/1.3 var(--serif);
+    color: #cfc7b9;
+    quotes: "“" "”";
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .dlist .v2day {
+    width: 48px;
+  }
+  .dlist .v2day b {
+    font: 400 34px/0.95 var(--serif);
+    color: var(--screen);
+  }
+  .dlist .ui-frow .stars {
+    flex: none;
+    gap: 2px;
+    margin: 0;
+  }
+  .dlist .ui-frow .star,
+  .dlist .ui-frow .star svg {
+    width: 20px;
+    height: 20px;
+  }
+  /* A nota já está nas estrelas, na ponta da linha: o "★ 4,5" fica só para leitor de tela */
+  .dlist .ui-frow:has(.stars) .ui-note {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .ui-frtxt q + span > svg {
+    display: none; /* o trecho da review já diz que ela existe */
+  }
+
+  /* ---------- Telas de leitura: Seu ano e Avisos ficam numa coluna no meio */
+  .v2yr:not(.v2ygrid),
+  .avisos {
+    max-width: 820px;
+    margin: 0 auto;
+  }
+  .avisos.screen {
+    max-width: 680px;
+  }
+  .v2fr > .v2find,
+  .v2fr .lq {
+    max-width: 480px;
+  }
+
+  /* Do contra: o pôster na esquerda e, ao lado dele, as notas e os outros filmes */
+  .v2yvs {
+    gap: 32px;
+  }
+  .v2yvs > div {
+    display: grid;
+    grid-template-columns: 160px minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+    column-gap: 20px;
+    align-items: start;
+  }
+  .v2yvs h3 {
+    grid-column: 1 / -1;
+  }
+  .v2yvsp {
+    grid-row: 2 / 4;
+  }
+  .v2yvsn {
+    gap: 12px;
+    margin-top: 14px;
+  }
+  .v2yvsm {
+    grid-template-columns: repeat(3, minmax(0, 56px));
+    margin-top: 20px;
+  }
+
+  /* ---------- Boas-vindas: o texto na esquerda e a parede de pôsteres na direita */
+  .bv-wall {
+    top: -90px;
+    left: 46%;
+    width: 64vw;
+    gap: 16px;
+  }
+  .bv-shade {
+    background: linear-gradient(90deg, var(--bg) 42%, rgba(11, 10, 13, 0.6) 62%, rgba(11, 10, 13, 0.25) 100%);
+  }
+  .bv-body {
+    left: max(32px, calc(50vw - 620px));
+    right: auto;
+    top: 50%;
+    bottom: auto;
+    width: 440px;
+    margin: 0;
+    animation: fade 0.5s 0.2s both;
+    translate: 0 -50%;
+  }
+  .bv-body h1 {
+    font-size: 64px;
+  }
+
+  /* ---------- Reviews (suas e dos amigos) em duas colunas */
+  .v2revs {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(420px, 1fr));
+    gap: 16px;
+    margin-top: 28px;
+  }
+  .v2rev {
+    padding: 18px;
+    border: 0;
+    border-radius: 18px;
+    background: var(--card);
+    transition: background 0.2s;
+  }
+  .v2rev:hover {
+    background: #211e25;
+  }
+  .v2rev .v2dpos {
+    width: 72px;
+    height: 108px;
+  }
+  .v2revt > b {
+    font-size: 24px;
+  }
+
   /* ---------- Créditos, sorteio e Seu ano (já eram assim no computador) */
   .roll {
     margin: 34px 0 0;
