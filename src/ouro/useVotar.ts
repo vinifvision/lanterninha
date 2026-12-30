@@ -127,8 +127,8 @@ export function useVotar(start?: 'lista') {
     pick: choose,
     ask: ask && {
       film: ask.film,
-      /** "Já vi": o filme entra nos vistos e recebe o voto */
-      yes: () => { late.add(ask.film.id); films.setStatus(ask.film, 'seen'); cast(ask); setAsk(null); closeSearch(); },
+      /** "Já vi": o filme entra nos vistos e recebe o voto. Sem data: marcar vários aqui não pode virar "viu tudo hoje" no diário */
+      yes: () => { late.add(ask.film.id); films.setStatus(ask.film, 'seen', undefined, false, ''); cast(ask); setAsk(null); closeSearch(); },
       no: () => setAsk(null),
     },
     next: () => go(editing ? LIST : step + 1),

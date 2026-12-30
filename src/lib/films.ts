@@ -253,14 +253,16 @@ export const films = {
   },
 
   /** Cria ou atualiza um filme sem nota. Nunca rebaixa um filme já avaliado.
-   *  Filme já visto fica como está (data, ingresso). Só volta para "Quero ver" com `unsee`, depois de a pessoa confirmar. */
-  setStatus(info: FilmInfo, st: FilmState, by?: string, unsee = false): Film {
+   *  Filme já visto fica como está (data, ingresso). Só volta para "Quero ver" com `unsee`, depois de a pessoa confirmar.
+   *  `day`: quando viu. Vazio = sem data, para quando a pessoa só diz que já viu, sem dizer quando (ex.: na votação). */
+  setStatus(info: FilmInfo, st: FilmState, by?: string, unsee = false, day = today()): Film {
     const cur = films.find(info);
     if (cur && !cur.st) return cur;
     if (cur?.st === 'seen' && (st === 'seen' || !unsee)) return cur;
     const e: Film = { t: info.t, st, c: false, ts: Date.now() };
     if (info.id) { e.id = info.id; if (info.y) e.y = info.y; if (info.o) e.o = info.o; if (info.img) e.img = info.img; }
-    if (st === 'seen') e.d = cur?.d || today();
+    const seenOn = st === 'seen' && (cur?.d || day);
+    if (seenOn) e.d = seenOn;
     if (st === 'want') { const b = by || cur?.by; if (b) e.by = b; }
     hist = hist.filter((h) => h !== cur);
     hist.unshift(e);

@@ -147,6 +147,15 @@ test('filme que você não marcou como visto pergunta antes de votar', async ({ 
   await farol.click();
   await expect(aviso).toHaveCount(0);
   await expect(farol).toHaveAttribute('aria-pressed', 'true');
+
+  // No diário ele fica em "Sem data", e não como visto hoje
+  const voltar = tela(page).getByRole('button', { name: 'Voltar', exact: true });
+  await voltar.click();
+  await voltar.click();
+  await app.aba('prof');
+  await page.locator('.v2links').getByRole('button', { name: /Diário/ }).click();
+  await expect(page.getByText('Sem data')).toBeVisible();
+  await expect(page.getByText('Farol Aceso').first()).toBeVisible();
 });
 
 test('o voltar anda um passo de cada vez e sai da votação no fim', async ({ app, page }) => {
