@@ -1,6 +1,10 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+// @vitest-environment jsdom
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { exportBackup, importBackup } from './backup';
 import { films } from './films';
+
+const m = vi.hoisted(() => ({ votos: () => Promise.resolve([] as unknown[]) }));
+vi.mock('./cloud', () => ({ cloud: { myOuro: () => m.votos() } }));
 
 const ERRO = 'Não consegui ler esse arquivo.';
 
@@ -55,5 +59,35 @@ describe('importBackup', () => {
 describe('exportBackup', () => {
   it('avisa quando ainda não há filmes', async () => {
     expect(await exportBackup()).toBe('Ainda não há filmes para exportar.');
+  });
+
+  /** Exporta e devolve a mensagem e o que foi para dentro do arquivo. */
+  const exportar = async () => {
+    films.setStatus({ id: 1, t: 'Bacurau' }, 'want');
+    let blob: Blob | undefined;
+    URL.createObjectURL = (b) => { blob = b as Blob; return 'blob:x'; };
+    URL.revokeObjectURL = () => {};
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    const msg = await exportBackup();
+    const texto = await new Promise<string>((r) => { const l = new FileReader(); l.onload = () => r(String(l.result)); l.readAsText(blob!); });
+    return { msg, dados: JSON.parse(texto) as Record<string, unknown> };
+  };
+  const voto = { cat: 'ano', film: { id: 1, t: 'Bacurau' } };
+
+  it('leva os votos do Lanterninha de Ouro, e importar o arquivo continua funcionando', async () => {
+    m.votos = () => Promise.resolve([voto]);
+    const { dados } = await exportar();
+    expect(dados.ouro).toEqual({ '2026': [voto] });
+    films.replaceAll([]);
+    await importBackup(arquivo(dados));
+    expect(films.all.map((f) => f.t)).toEqual(['Bacurau']);
+  });
+
+  it('sem conseguir ler os votos, exporta os filmes e avisa', async () => {
+    m.votos = () => Promise.reject(new Error('rede'));
+    const { msg, dados } = await exportar();
+    expect(dados.filmes).toHaveLength(1);
+    expect(dados.ouro).toBeUndefined();
+    expect(msg).toContain('Não consegui incluir seus votos');
   });
 });
