@@ -59,6 +59,21 @@
   .vtcurtain[data-light="wide"] .vtlight {
     transform: translateX(290px);
   }
+  .vtcurtain {
+    --open: 0.9;
+  }
+  .vtslit {
+    left: 41.5%;
+    width: 17%;
+  }
+  .vtglare {
+    left: calc(50% - 500px);
+    width: 1000px;
+    background: radial-gradient(ellipse 60px 470px at 50% 44%, rgba(255, 244, 214, 0.95) 0, rgba(255, 222, 150, 0.75) 55%, rgba(255, 200, 110, 0) 100%), radial-gradient(ellipse 420px 470px at 50% 44%, rgba(255, 190, 96, 0.55) 0, rgba(255, 170, 80, 0) 100%);
+  }
+  .vtcurtain[data-scene="f4"] .vtlight {
+    transform: translateX(290px) scale(1.15);
+  }
   .vtcurtain[data-end] .vtlight {
     transform: translate(290px, 10px) scale(1.25);
   }
@@ -84,6 +99,12 @@
   }
   .vtenv[data-place="up"] {
     transform: translate(-290px, 508px) scale(1.12);
+  }
+  .vtenv[data-place="center"] {
+    transform: translateY(330px) scale(1.5);
+  }
+  .vtenv[data-place="gone"] {
+    transform: translateY(290px) scale(0.14);
   }
   .vtenv[data-scene="g3"] {
     transform: translate(-290px, 532px) scale(1.12);

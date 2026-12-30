@@ -38,6 +38,7 @@ async function entrar(page: Page) {
 }
 
 test('vota, sai no meio sem perder, envia e muda depois', async ({ app, page }) => {
+  test.slow(); // passa pelas cenas de verdade
   await tmdb(page);
   await app.abrir(VISTOS);
   await app.aba('home');
@@ -82,6 +83,9 @@ test('vota, sai no meio sem perder, envia e muda depois', async ({ app, page }) 
   await tela(page).getByRole('button', { name: 'Enviar meus votos' }).click();
   await expect(tela(page).getByRole('heading', { name: /você votou/ })).toBeVisible();
   expect((await guardados(page)).map((v) => [v.category, v.film_id, v.person_id])).toEqual([['foto', 1, null], ['roteiro', 8, null], ['atriz', 2, 20]]);
+
+  // As cenas já passaram inteiras uma vez: daqui em diante, sem movimento, para o teste não demorar
+  await page.emulateMedia({ reducedMotion: 'reduce' });
 
   // O cartão muda, e dá para trocar um voto só
   await tela(page).getByRole('button', { name: 'Voltar ao início' }).click();
@@ -281,6 +285,37 @@ test('quem já votou ouve a música assim que abre os votos', async ({ app, page
   expect(await camadas()).toBe(0);
   await page.getByRole('button', { name: 'Ver ou mudar meus votos' }).click();
   await expect.poll(camadas).toBe(3);
+});
+
+test('o envio salva primeiro: se falhar, avisa e o envelope não sai', async ({ app, page }) => {
+  await tmdb(page);
+  await app.abrir(VISTOS);
+  await app.aba('home');
+  await entrar(page);
+  await tela(page).getByRole('button', { name: /^Maré Baixa/ }).click();
+  await proxima(page);
+  for (let i = 0; i < 13; i++) await pular(page);
+  await page.evaluate(() => {
+    const c = (window as unknown as { __LANTERNINHA_TEST_CLIENT__: { rpc: unknown; certo?: unknown } }).__LANTERNINHA_TEST_CLIENT__;
+    c.certo = c.rpc; c.rpc = async () => ({ data: null, error: { message: 'Failed to fetch' } });
+  });
+  const enviar = tela(page).getByRole('button', { name: 'Enviar meus votos' });
+  await enviar.click();
+  await expect(tela(page).getByRole('alert')).toBeVisible();
+  await expect(enviar).toBeEnabled();
+  await expect(tela(page).locator('.vtenv')).toHaveAttribute('data-place', 'down');
+  expect(await guardados(page)).toHaveLength(0);
+
+  // Voltou a internet: salva antes de o lacre bater, e voltar no meio não atrapalha
+  await page.evaluate(() => { const c = (window as unknown as { __LANTERNINHA_TEST_CLIENT__: { rpc: unknown; certo?: unknown } }).__LANTERNINHA_TEST_CLIENT__; c.rpc = c.certo; });
+  await enviar.click();
+  await expect(tela(page).locator('.vtenv')).toHaveAttribute('data-place', 'center');
+  expect(await guardados(page)).toHaveLength(1);
+  await page.goBack();
+  await expect(tela(page).locator('.vtseal')).toBeVisible();
+  await expect(tela(page).getByRole('heading', { name: /você votou/ })).toBeVisible();
+  await tela(page).getByRole('button', { name: 'Mudar meus votos' }).click();
+  await expect(tela(page).getByRole('button', { name: 'Seus votos estão guardados' })).toBeDisabled();
 });
 
 test('com "reduzir movimento", vota sem nenhuma cena', async ({ app, page }) => {

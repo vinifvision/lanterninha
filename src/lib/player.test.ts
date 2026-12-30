@@ -71,6 +71,23 @@ describe('tocador de sons', () => {
     expect(gains[2].gain.setTargetAtTime).toHaveBeenLastCalledWith(0.85, 0, 1.4);
   });
 
+  it('o som que a imagem segue diz quando vai ser ouvido, contando o atraso do fone', async () => {
+    const p = await load();
+    vi.spyOn(performance, 'now').mockReturnValue(1000);
+    await p.play('a');
+    Object.assign(FakeAudio.made[0], { currentTime: 5, outputLatency: 0.2 });
+    expect(await p.cue('a')).toBe(1450);
+    expect(FakeAudio.made[0].sources[1].start).toHaveBeenCalledWith(5.25);
+    // Desligado, sem arquivo ou demorando demais: começa quase na hora, sem som
+    get.mockResolvedValueOnce({ ok: false });
+    expect(await p.cue('f1')).toBe(1060);
+    get.mockReturnValueOnce(new Promise(() => { /* nunca chega */ }));
+    expect(await p.cue('f2', 0.01)).toBe(1060);
+    p.toggle();
+    expect(await p.cue('a')).toBe(1060);
+    vi.restoreAllMocks();
+  });
+
   it('sair da tela para tudo, inclusive a música que ainda estava baixando', async () => {
     const p = await load();
     p.music(['f1'], 0, 1);

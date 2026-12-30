@@ -106,6 +106,18 @@ export function createPlayer(files: Record<string, string>, key: string) {
       source.connect(gain).connect(out);
       source.start();
     },
+    /** Toca um som que a imagem vai seguir. Devolve o instante (no relógio do performance.now) em que o segundo 0 dele chega ao
+     *  ouvido, já com o atraso do fone. Sem som, devolve quase agora: a animação roda igual. Espera no máximo `wait` segundos. */
+    async cue(name: string, wait = 2.5): Promise<number> {
+      const audio = wake();
+      const buffer = audio && await Promise.race([sound(name, audio), new Promise<null>((r) => { setTimeout(() => r(null), wait * 1000); })]);
+      if (!audio || !buffer || !out) return performance.now() + 60;
+      const source = audio.createBufferSource();
+      source.buffer = buffer;
+      source.connect(out);
+      source.start(audio.currentTime + 0.25);
+      return performance.now() + 250 + Math.min(0.25, audio.outputLatency || audio.baseLatency || 0) * 1000;
+    },
     /** Música em camadas, repetindo do segundo `from` ao `to`. Começa em silêncio: quem dá o volume é o `mix`. */
     music(names: string[], from: number, to: number) {
       if (loop) { wake(); return; } // já pedida: só acorda o áudio, se o navegador ainda esperava um toque

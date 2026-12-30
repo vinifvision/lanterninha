@@ -8,18 +8,19 @@ import { OURO_CATS, OURO_INFO, OURO_MIN_SEEN } from '../lib/ouro';
 import type { OuroOption } from '../lib/ouro-filmes';
 import { nav } from '../nav';
 import { BackIcon, Faces, FindIcon, Flight, GoIcon, Photo, SoundButton } from './pecas';
-import type { Votacao } from './useCenas';
+import { sealing, type Votacao } from './useCenas';
 import { END, LIST } from './useVotar';
 
 /** A cortina, a sombra e a luz: procura enquanto ninguém foi escolhido e para em cima do escolhido. */
 export function Curtain({ v }: { v: Votacao }) {
   // Com o envelope ainda descendo, a luz espera para voltar a procurar
-  const light = !v.voting ? (v.step === LIST ? 'off' : 'wide') : !v.vote ? (v.scene ? 'off' : 'seek') : v.cat === 'decepcao' ? 'dim' : 'on';
+  const light = !v.voting ? (v.step === LIST && sealing(v.scene) < 0 ? 'off' : 'wide') : !v.vote ? (v.scene ? 'off' : 'seek') : v.cat === 'decepcao' ? 'dim' : 'on';
   return (
-    <div className="vtcurtain" data-light={light} data-front={v.step === 0 || v.step === END || undefined} data-end={v.step === END || undefined} aria-hidden="true">
+    <div className="vtcurtain" data-light={light} data-scene={v.scene ?? undefined} data-front={v.step === 0 || v.step === END || sealing(v.scene) > 0 || undefined} data-end={v.step === END || undefined} aria-hidden="true">
+      <i className="vtslit" />
       <i className="vtc l" /><i className="vtc r" />
       <i className="vtgap" /><i className="vtshade" /><i className="vtshade2" />
-      <i className="vtseek" /><i className="vtlight" />
+      <i className="vtseek" /><i className="vtlight" /><i className="vtglare" />
       <i className="vttop" />
     </div>
   );
@@ -177,11 +178,15 @@ export function AskSeen({ v }: { v: Votacao }) {
 }
 
 export function List({ v }: { v: Votacao }) {
+  // Enviando, o texto fica como estava: ele não pode mudar enquanto a lista sai da tela
+  const text = useRef(v);
+  if (!v.sending) text.current = v;
+  const { changed, sent } = text.current;
   return (
-    <div className="vtlist">
+    <div className="vtlist" data-out={v.scene === 'f0' || undefined}>
       <div className="vtbar"><Back v={v} /><SoundButton /></div>
       <h1>Seus votos</h1>
-      <p>{v.changed ? 'Você ainda não enviou as mudanças. Até lá, valem os votos de antes.' : <>{v.sent && 'Já enviados. '}<span className="cel">Toque</span><span className="pc">Clique</span> em um para mudar.</>}</p>
+      <p>{changed ? 'Você ainda não enviou as mudanças. Até lá, valem os votos de antes.' : <>{sent && 'Já enviados. '}<span className="cel">Toque</span><span className="pc">Clique</span> em um para mudar.</>}</p>
       <div className="vtrows">
         {OURO_CATS.map((c, i) => {
           const x = v.votes.find((y) => y.cat === c);

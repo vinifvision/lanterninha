@@ -4,7 +4,8 @@ import { posterUrl } from '../lib/api';
 import { usePlayerOn } from '../lib/player';
 import { OURO_INFO } from '../lib/ouro';
 import { som } from './som';
-import type { From, Votacao } from './useCenas';
+import { END } from './useVotar';
+import { sealing, type From, type Votacao } from './useCenas';
 
 const LINE = { fill: 'none', stroke: 'currentColor', strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true } as const;
 export const BackIcon = () => <svg width="20" height="20" viewBox="0 0 24 24" strokeWidth="2.2" {...LINE}><path d="M15 5l-7 7 7 7" /></svg>;
@@ -62,23 +63,23 @@ export function Flight({ n, from, children }: { n: number; from: From | null; ch
 
 const TILT = [-2.2, 1.6, -0.8, 2.4, -1.6, 0.6];
 
-/** O envelope aberto da votação: espera na abertura, sobe para receber cada voto e desce com ele. (O fechado, do Início, é o components/Envelope.) */
+/** O envelope aberto da votação: espera na abertura, sobe para receber cada voto, desce com ele e, no envio, é lacrado e some pela cortina. (O fechado, do Início, é o components/Envelope.) */
 export function VoteEnvelope({ v, intro }: { v: Votacao; intro: boolean }) {
   const id = useId().replace(/:/g, '');
-  const s = v.scene;
-  const place = intro && s !== 'i1' ? 'intro' : s === 'g1' || s === 'g2' || s === 'g3' ? 'up' : 'down';
+  const s = v.scene, f = sealing(s);
+  const place = intro && s !== 'i1' ? 'intro' : s === 'g1' || s === 'g2' || s === 'g3' ? 'up' : f >= 1 && f < 6 ? 'center' : f >= 6 || v.step === END ? 'gone' : 'down';
   const name = v.vote ? v.vote.person?.name ?? v.vote.film.t : '';
   return (
-    <div className="vtenv" data-place={place} data-scene={s ?? undefined} data-side={v.voting || undefined} aria-hidden="true"><div>
+    <div className="vtenv" data-place={place} data-scene={s ?? undefined} data-side={v.voting || undefined} data-shut={f >= 3 || undefined} aria-hidden="true"><div>
       <svg viewBox="0 0 300 204" width="300" height="204"><rect width="300" height="204" rx="16" fill="#4a0a10" /></svg>
       <div className="vtaba">
         <svg viewBox="0 0 300 140" width="300" height="140">
           <path d="M0 14 Q0 0 14 0 H286 Q300 0 300 14 L164 122 Q150 133 136 122Z" fill={`url(#${id}a)`} />
           <path d="M10 13 L141 116 Q150 123 159 116 L290 13" fill="none" stroke="#f2c97f" strokeWidth="1.4" />
-          <path d="M14 9 L141 108 Q150 115 159 108 L286 9Z" fill="#f2c97f" />
+          <path className="vtlining" d="M14 9 L141 108 Q150 115 159 108 L286 9Z" fill="#f2c97f" />
         </svg>
       </div>
-      {Array.from({ length: v.papers }, (_, i) => <i key={i} className="vtpaper" style={{ top: 16 - 7 * (v.papers - i), transform: `rotate(${TILT[i]}deg)` }} />)}
+      {Array.from({ length: v.papers }, (_, i) => <i key={i} className="vtpaper" style={{ top: f >= 2 ? 48 : 16 - 7 * (v.papers - i), transform: `rotate(${TILT[i]}deg)` }} />)}
       {(s === 'g0' || s === 'g1' || s === 'g2') && (
         <div className="vtslip"><div>
           <small>{OURO_INFO[v.cat].name}</small>
@@ -94,6 +95,20 @@ export function VoteEnvelope({ v, intro }: { v: Votacao; intro: boolean }) {
         <path d="M6 198 L122 100 M294 198 L178 100" stroke="#6d1118" strokeWidth="1.5" />
         <path d="M8 24 V184 Q8 196 20 196 H280 Q292 196 292 184 V24" fill="none" stroke="#f2c97f" strokeOpacity=".55" strokeWidth="1.2" />
       </svg>
+      {f >= 4 && (
+        <div className="vtseal">
+          <i />
+          <svg viewBox="-44 -44 88 88" width="88" height="88">
+            <circle r="34" fill="#f2c97f" />
+            <circle r="30" fill="#131116" />
+            <path d="M-13 13 L2 -20 L12 -13Z" fill="#e8494f" />
+            <path d="M-13 13 L13 -11 L20 0Z" fill="#f2c97f" />
+            <path d="M-13 13 L21 2 L23 13Z" fill="#fbf3e2" />
+            <circle cx="-13" cy="13" r="6.5" fill="#fbf3e2" />
+            <circle cx="-13" cy="13" r="2.7" fill="#131116" />
+          </svg>
+        </div>
+      )}
     </div></div>
   );
 }

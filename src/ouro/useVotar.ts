@@ -98,26 +98,27 @@ export function useVotar(start?: 'lista', busy?: RefObject<boolean>) {
     return () => nav.setOverlayBackHandler(null);
   });
 
-  const send = async () => {
-    if (sending || !canSend(votes)) return;
+  /** Envia e diz se deu certo. Continua "enviando" até o `finish`: no meio passa a cena do envelope (useCenas.ts). */
+  const send = async (): Promise<boolean> => {
+    if (sending || !canSend(votes)) return false;
     // Desmarcou o filme depois de votar nele: o banco recusaria. Melhor dizer qual é
     const gone = votes.find((v) => { const f = films.find(v.film); return !f || f.st === 'want'; });
-    if (gone) return setError(`"${gone.film.t}" não está mais entre os seus filmes vistos. Marque de novo ou troque o voto.`);
+    if (gone) { setError(`"${gone.film.t}" não está mais entre os seus filmes vistos. Marque de novo ou troque o voto.`); return false; }
     setSending(true); setError('');
     const problem = await cloud.sendOuro(edition, votes);
-    setSending(false);
-    if (problem) return setError(problem);
+    if (problem) { setSending(false); setError(problem); return false; }
     queryClient.setQueryData(keys.myOuro(edition, uid), votes);
-    ouroDraft.clear(); setDraft(null);
-    go(END);
+    ouroDraft.clear();
+    return true;
   };
+  const finish = () => { setSending(false); setDraft(null); go(END); };
 
   const toGo = Math.max(0, OURO_MIN_SEEN - seen);
   const canSave = canSend(votes) && !sending && !(sent && sameSet(votes, sentVotes));
   const next = () => go(editing ? LIST : step + 1);
   /** O que o Enter faz: o botão principal da tela. Sem escolha feita, nada, para ninguém pular uma categoria sem querer */
   const enter = !uid || !sentQuery.isSuccess || toGo ? null
-    : step === 0 ? next : step === LIST ? (canSave ? () => void send() : null) : step === END ? null : vote || editing ? next : null;
+    : step === 0 ? next : step === LIST ? (canSave ? send : null) : step === END ? null : vote || editing ? next : null;
 
   return {
     step, cat, person, votes, vote, choices, editing, sending, error, sent,
@@ -149,7 +150,7 @@ export function useVotar(start?: 'lista', busy?: RefObject<boolean>) {
     restart: () => { change([]); go(1); },
     /** Desiste das mudanças: volta para o que já foi enviado */
     discard: () => { ouroDraft.clear(); setDraft(null); setError(''); },
-    send,
+    send, finish,
     search: {
       open: text !== null, text: text ?? '', results: searching ? search.data ?? [] : typed ? [] : moreFor(cat, loaded.filter((f) => seenIds.has(f.film.id))),
       /** Ainda não digitou: o que aparece é o resto do elenco do que a pessoa viu */

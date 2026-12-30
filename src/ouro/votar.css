@@ -120,17 +120,61 @@
   top: 0;
   bottom: 0;
   width: calc(50% + 6px);
+  transition: transform 0.9s cubic-bezier(0.3, 0, 0.2, 1);
+}
+/* O pano respira numa camada só dele: a de fora é a que abre a fresta no envio */
+.vtc::before {
+  content: "";
+  position: absolute;
+  inset: 0;
   background: var(--folds);
+  transform-origin: inherit;
+  animation: vtbreathe 9s ease-in-out infinite alternate;
 }
 .vtc.l {
   left: -6px;
   transform-origin: 0 0;
-  animation: vtbreathe 9s ease-in-out infinite alternate;
 }
 .vtc.r {
   right: -6px;
   transform-origin: 100% 0;
-  animation: vtbreathe 11s ease-in-out infinite alternate;
+}
+.vtc.r::before {
+  animation-duration: 11s;
+}
+.vtcurtain:is([data-scene="f5"], [data-scene="f6"]) .vtc {
+  transform: scaleX(var(--open, 0.8));
+}
+.vtcurtain:is([data-scene="f7"], [data-end]) .vtc {
+  transition: transform 0.5s cubic-bezier(0.5, 0, 0.4, 1);
+}
+/* A luz atrás da cortina e o clarão que passa pela fresta */
+.vtslit {
+  left: 34.5%;
+  top: 0;
+  bottom: 0;
+  width: 31%;
+  background: linear-gradient(180deg, #8a5a20 0, #ffdf9c 26%, #fff6e0 42%, #ffdf9c 60%, #a06a26 100%);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.vtcurtain:is([data-scene="f5"], [data-scene="f6"], [data-scene="f7"]) .vtslit {
+  opacity: 1;
+}
+.vtglare {
+  left: calc(50% - 255px);
+  top: 0;
+  bottom: 0;
+  width: 510px;
+  background: radial-gradient(ellipse 34px 430px at 50% 44%, rgba(255, 244, 214, 0.95) 0, rgba(255, 222, 150, 0.75) 55%, rgba(255, 200, 110, 0) 100%), radial-gradient(ellipse 210px 430px at 50% 44%, rgba(255, 190, 96, 0.55) 0, rgba(255, 170, 80, 0) 100%);
+  mix-blend-mode: screen;
+  opacity: 0;
+  transform: scaleX(0.12);
+  transition: opacity 0.5s, transform 0.8s cubic-bezier(0.3, 0, 0.2, 1);
+}
+.vtcurtain:is([data-scene="f5"], [data-scene="f6"]) .vtglare {
+  opacity: 1;
+  transform: none;
 }
 .vtgap {
   left: calc(50% - 1px);
@@ -204,6 +248,12 @@
   opacity: 0.5;
   transform: translateY(90px) scale(1.1);
 }
+.vtcurtain[data-scene="f4"] .vtlight {
+  transform: scale(1.15); /* o lacre bate e a luz cresce junto */
+}
+.vtcurtain:is([data-scene="f5"], [data-scene="f6"], [data-scene="f7"]) .vtlight {
+  opacity: 0.35;
+}
 .vttop {
   left: -10px;
   right: -10px;
@@ -237,6 +287,23 @@
 .vtenv[data-scene="g3"] {
   transform: translateY(452px) scale(0.8); /* o ingresso caiu: o envelope sente o peso */
   transition: transform 0.16s ease-out;
+}
+/* O envio: chega ao centro, é lacrado e some pela fresta */
+.vtenv[data-place="center"] {
+  transform: translateY(214px) scale(0.98);
+  opacity: 1;
+  transition-duration: 0.55s, 0.1s;
+  transition-timing-function: cubic-bezier(0.2, 1.1, 0.3, 1), ease;
+}
+.vtenv[data-place="gone"] {
+  transform: translateY(150px) scale(0.12);
+  transition: none;
+}
+.vtenv[data-scene="f6"] {
+  transition: transform 0.95s cubic-bezier(0.55, 0, 0.75, 0.35), opacity 0.2s 0.75s;
+}
+.vtenv[data-scene="f4"] > div {
+  animation: vtshake 0.4s 0.2s;
 }
 .vtenv[data-scene="i1"] {
   opacity: 1;
@@ -349,6 +416,35 @@
   height: 140px;
   transform: scaleY(-1);
   transform-origin: 50% 7px;
+  transition: transform 0.55s cubic-bezier(0.5, 0, 0.3, 1);
+}
+.vtlining {
+  transition: opacity 0.12s 0.2s;
+}
+[data-shut] .vtaba {
+  z-index: 5;
+  transform: none;
+}
+[data-shut] .vtlining {
+  opacity: 0;
+}
+.vtseal {
+  position: absolute;
+  z-index: 6;
+  left: 106px;
+  top: 78px;
+  width: 88px;
+  height: 88px;
+}
+.vtseal i {
+  position: absolute;
+  inset: 0;
+  border: 3px solid #ffe6b0;
+  border-radius: 50%;
+  animation: vtring 0.7s 0.02s ease-out both;
+}
+.vtseal svg {
+  animation: vtstamp 0.26s cubic-bezier(0.6, 0, 0.9, 0.6) both;
 }
 .vtintro {
   position: absolute;
@@ -980,6 +1076,12 @@
   display: flex;
   flex-direction: column;
   height: 100%;
+  transition: opacity 0.35s, transform 0.45s cubic-bezier(0.5, 0, 0.8, 0.4);
+}
+.vtlist[data-out] {
+  opacity: 0;
+  transform: translateY(60px) scale(0.92);
+  pointer-events: none;
 }
 .vtlist h1 {
   margin: 22px 24px 0;
@@ -1089,6 +1191,19 @@
 
 @keyframes vtfly {
   from { transform: translate(var(--x, 0px), var(--y, 240px)) scale(var(--s, 0.6)); opacity: 0.7; }
+}
+@keyframes vtring {
+  0%, 30% { opacity: 0; transform: none; }
+  34% { opacity: 1; }
+  100% { opacity: 0; transform: scale(2.3); }
+}
+@keyframes vtstamp {
+  from { opacity: 0; transform: scale(2.6) rotate(-24deg); }
+}
+@keyframes vtshake {
+  0%, 100% { transform: none; }
+  20% { transform: translateY(7px) scale(0.985); }
+  55% { transform: translateY(-3px); }
 }
 @keyframes vtname {
   from, 40% { opacity: 0; }

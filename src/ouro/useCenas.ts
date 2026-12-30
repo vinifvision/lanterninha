@@ -1,12 +1,16 @@
 // O roteiro da votação: o que se move, quando e com que som. Fica por cima do useVotar, que continua cuidando só dos votos.
-// Portado de lanterninha-ouro/desenho/Main.dc.html (guarda, pega, comecar). Os movimentos em si moram no votar.css.
+// Portado de lanterninha-ouro/desenho/Main.dc.html (guarda, lacra, pega, comecar). Os movimentos em si moram no votar.css.
 import { useEffect, useRef, useState } from 'react';
 import { antes, camadas, entra, FUNDO, som } from './som';
-import { LIST, useVotar, type Choice } from './useVotar';
+import { END, LIST, useVotar, type Choice } from './useVotar';
 
 /** i1: a abertura sai. g0 a g4: o voto vira ingresso, o envelope sobe, o ingresso cai dentro, o envelope desce.
- *  p1 e p2: a decepção, que é só da pessoa, desliza para baixo sem envelope. */
-export type Cena = 'i1' | 'g0' | 'g1' | 'g2' | 'g3' | 'g4' | 'p1' | 'p2';
+ *  p1 e p2: a decepção, que é só da pessoa, desliza para baixo sem envelope.
+ *  f0 a f7, o envio: a lista sai, o envelope chega, os papéis entram, a aba fecha, o lacre bate, a cortina abre uma fresta,
+ *  o envelope some por ela e a cortina fecha. */
+export type Cena = 'i1' | 'g0' | 'g1' | 'g2' | 'g3' | 'g4' | 'p1' | 'p2' | 'f0' | 'f1' | 'f2' | 'f3' | 'f4' | 'f5' | 'f6' | 'f7';
+/** Em que ponto do envio está (0 a 7). -1: não está enviando. */
+export const sealing = (s: Cena | null) => (s?.[0] === 'f' ? Number(s[1]) : -1);
 /** De onde o pôster sai voando: o meio e a largura da foto tocada, na tela. null = de baixo (veio da busca). */
 export interface From { x: number; y: number; w: number }
 
@@ -51,7 +55,7 @@ export function useCenas(start?: 'lista') {
   useEffect(() => {
     if (v.step === LIST && before.current > 0 && before.current < LIST) play('lista');
     before.current = v.step;
-    som.mix(camadas(past.length));
+    if (v.step !== END) som.mix(camadas(past.length)); // no fim, a música volta só depois do último acorde do envio
     // só na troca de tela: escolher ou tirar um voto não mexe na música
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [v.step]);
@@ -88,6 +92,31 @@ export function useCenas(start?: 'lista') {
     at(1.6, () => setScene(null));
   };
 
+  /** Primeiro salva, depois anima: se a internet falhar, aparece o erro e o envelope não sai do lugar. */
+  const alive = useRef(true);
+  useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
+  const total = useRef(0);
+  total.current = past.length;
+  const send = async () => {
+    if (busy.current || !await v.send() || !alive.current) return;
+    if (quiet()) return last.current.finish();
+    begin('f0');
+    som.mix([0, 0, 0], 0.25);
+    const zero = await som.cue('envio');
+    if (!alive.current) return;
+    // A imagem segue o relógio do áudio: cada tempo é contado do segundo 0 do som
+    const when = (s: number, fn: () => void) => at((zero - performance.now()) / 1000 + s, fn);
+    when(-0.2, () => setScene('f1'));
+    when(0.38, () => setScene('f2'));
+    when(1.05, () => setScene('f3'));
+    when(2.21, () => { setScene('f4'); try { navigator.vibrate?.([0, 90, 35]); } catch { /* sem vibração */ } }); // o lacre encosta em 2,3
+    when(3, () => setScene('f5'));
+    when(3.4, () => setScene('f6'));
+    when(4.4, () => setScene('f7'));
+    when(4.95, () => { setScene(null); last.current.finish(); });
+    when(8.5, () => som.mix(camadas(total.current)));
+  };
+
   const count = useRef(0);
   const fly = (from: From | null) => { play(`pega${count.current++ % 3}`); setFlight({ n: count.current, from }); };
   /** `photo`: a foto tocada, de onde o pôster sai voando */
@@ -105,8 +134,8 @@ export function useCenas(start?: 'lista') {
     scene, going, out, flight, voting,
     /** Quantos papéis aparecem dentro do envelope */
     papers: Math.min(6, others + (scene === 'g3' ? 1 : 0)),
-    next, pick,
-    enter: going ? null : v.enter === v.next ? next : v.enter,
+    next, pick, send,
+    enter: going ? null : v.enter === v.next ? next : v.enter && (() => void send()),
     back: () => { if (!busy.current) v.back(); },
     open: (i: number) => { play('pula'); v.open(i); },
     restart: () => { play('pula'); v.restart(); },

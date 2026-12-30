@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, useRef, type CSSProperties } from 'react';
 import { useWide } from '../components/hooks';
 import { AskSeen, Curtain, End, Intro, List, SearchView, Voting } from './cenas';
 import { VoteEnvelope } from './pecas';
-import { useCenas, type Votacao } from './useCenas';
+import { sealing, useCenas, type Votacao } from './useCenas';
 import { END, LIST } from './useVotar';
 import './votar.css';
 import './votar-pc.css';
@@ -81,7 +81,7 @@ export default function Votar({ start }: { start?: 'lista' }) {
                 {v.failed && <><p>Não consegui carregar seus votos. Confira a internet.</p><button className="vtgo" onClick={v.retry}>Tentar de novo</button></>}
               </div>
             ) : intro ? <Intro v={v} />
-              : v.step === LIST ? <List v={v} /> : v.step === END ? <End v={v} /> : v.search.open && !wide ? null : <Voting v={v} />}
+              : v.step === LIST ? (sealing(v.scene) < 1 ? <List v={v} /> : null) : v.step === END ? <End v={v} /> : v.search.open && !wide ? null : <Voting v={v} />}
             {v.ready && <VoteEnvelope v={v} intro={intro} />}
           </div>
           {v.search.open && <SearchView v={v} />}
