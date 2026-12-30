@@ -1,4 +1,6 @@
 // Função do servidor (Vercel). Recebe ?id=123 e devolve elenco e equipe do filme, com fotos, para a tela de créditos.
+import { genderOf, headsOf } from './_tmdb.js';
+
 const KEY_ROLES = [
   // [cargo no TMDB, como aparece no app]: a ordem aqui é a ordem dos destaques
   ['Director', 'Direção'],
@@ -55,7 +57,7 @@ export default {
       }
     }
 
-    const cast = (c.cast || []).slice(0, 24).map((p) => ({ id: p.id, name: p.name, character: p.character || '', photo: p.profile_path || '' }));
+    const cast = (c.cast || []).slice(0, 24).map((p) => ({ id: p.id, name: p.name, character: p.character || '', photo: p.profile_path || '', gender: genderOf(p) }));
 
     // Ficha técnica completa, por departamento
     const depts = DEPT_ORDER.map((d) => {
@@ -69,6 +71,7 @@ export default {
     return Response.json({
       key: keyPeople.slice(0, 10).map(({ id, name, photo, roles }) => ({ id, name, photo, role: roles.join(' e ') })),
       cast,
+      heads: headsOf(crew),
       depts,
     }, { headers: { 'Cache-Control': 'public, s-maxage=604800' } });
   },
