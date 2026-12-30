@@ -179,6 +179,8 @@ export function movieDetails(id: number): Promise<MovieDetails> {
         runtime: typeof m.runtime === 'number' ? m.runtime : 0,
         vote: m.vote === null ? null : typeof m.vote === 'number' && m.vote >= 0 && m.vote <= 10 ? m.vote : undefined,
         release: typeof m.release === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(m.release) ? m.release : '',
+        releaseBR: typeof m.releaseBR === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(m.releaseBR) ? m.releaseBR : '',
+        brazilian: m.brazilian === true,
         genres: Array.isArray(m.genres) ? m.genres.filter((g): g is string => typeof g === 'string') : [],
         genreIds: Array.isArray(m.genreIds) ? m.genreIds.filter((g): g is number => Number.isInteger(g)) : [],
         director: typeof m.director === 'string' ? m.director : '',
@@ -274,9 +276,15 @@ export function nearbyCinemas(lat: number, lon: number): Promise<Cinema[]> {
   return list;
 }
 
+/** Áreas do filme com quem assina cada uma. */
+export type HeadArea = 'dir' | 'roteiro' | 'foto' | 'trilha' | 'design';
+export interface Head { id: number; name: string; photo: string }
 export interface Credits {
   key: { id: number | null; name: string; photo: string; role: string }[];
-  cast: { id: number | null; name: string; character: string; photo: string }[];
+  /** gender: 'f', 'm' ou '' (não binário ou não informado) */
+  cast: { id: number | null; name: string; character: string; photo: string; gender: 'f' | 'm' | '' }[];
+  /** Quem assina cada área, até 3 por área */
+  heads: Record<HeadArea, Head[]>;
   depts: { name: string; people: { id: number | null; job: string; name: string }[] }[];
 }
 const creditsCache = new Map<number, Promise<Credits>>();
@@ -289,11 +297,19 @@ export function movieCredits(id: number): Promise<Credits> {
     const photo = (v: unknown) => (typeof v === 'string' && POSTER_PATH.test(v) ? v : '');
     const arr = (v: unknown) => (Array.isArray(v) ? v : []) as Record<string, unknown>[];
     const pid = (v: unknown) => (Number.isInteger(v) && (v as number) > 0 ? (v as number) : null);
+    const gender = (v: unknown): 'f' | 'm' | '' => (v === 'f' || v === 'm' ? v : '');
+    const heads = (v: unknown): Credits['heads'] => {
+      const h = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>;
+      const area = (k: HeadArea) => arr(h[k]).map((x) => ({ id: pid(x.id), name: str(x.name), photo: photo(x.photo) }))
+        .filter((x): x is Head => !!x.id && !!x.name).slice(0, 3);
+      return { dir: area('dir'), roteiro: area('roteiro'), foto: area('foto'), trilha: area('trilha'), design: area('design') };
+    };
     p = fetch(`${API_BASE}api/credits?id=${id}`)
       .then((r) => { if (!r.ok) throw new Error('créditos indisponíveis'); return r.json() as Promise<Record<string, unknown>>; })
       .then((d) => ({
         key: arr(d.key).map((x) => ({ id: pid(x.id), name: str(x.name), photo: photo(x.photo), role: str(x.role) })).filter((x) => x.name).slice(0, 10),
-        cast: arr(d.cast).map((x) => ({ id: pid(x.id), name: str(x.name), character: str(x.character, 100), photo: photo(x.photo) })).filter((x) => x.name).slice(0, 24),
+        cast: arr(d.cast).map((x) => ({ id: pid(x.id), name: str(x.name), character: str(x.character, 100), photo: photo(x.photo), gender: gender(x.gender) })).filter((x) => x.name).slice(0, 24),
+        heads: heads(d.heads),
         depts: arr(d.depts).map((x) => ({
           name: str(x.name, 40),
           people: arr(x.people).map((y) => ({ id: pid(y.id), job: str(y.job, 60), name: str(y.name) })).filter((y) => y.name).slice(0, 14),

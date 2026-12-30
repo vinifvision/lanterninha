@@ -1,4 +1,6 @@
 // Função do servidor (Vercel). Recebe ?id=123 e devolve os detalhes do filme no TMDB.
+import { brRelease, isBrazilian } from "./_tmdb.js";
+
 export default {
   async fetch(request) {
     const id = new URL(request.url).searchParams.get("id") || "";
@@ -15,7 +17,7 @@ export default {
     const url =
       "https://api.themoviedb.org/3/movie/" +
       id +
-      "?language=pt-BR&append_to_response=credits,watch/providers,videos&include_video_language=pt-BR,pt,en&api_key=" +
+      "?language=pt-BR&append_to_response=credits,watch/providers,videos,release_dates&include_video_language=pt-BR,pt,en&api_key=" +
       encodeURIComponent(key);
     const r = await fetch(url);
     if (!r.ok)
@@ -90,6 +92,9 @@ export default {
         // Nota do público no TMDB (0 a 10), só com votos suficientes
         vote: m.vote_count >= 20 ? Math.round(m.vote_average * 10) / 10 : null,
         release: m.release_date || "",
+        // Estreia no Brasil (vazia se o TMDB não souber) e se o filme é brasileiro
+        releaseBR: brRelease(m.release_dates),
+        brazilian: isBrazilian(m),
         genres: (m.genres || []).map((g) => g.name).slice(0, 3),
         genreIds: (m.genres || []).map((g) => g.id),
         director,
