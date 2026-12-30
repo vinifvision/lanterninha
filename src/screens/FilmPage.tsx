@@ -7,7 +7,7 @@ import { Avatar } from "../components/ui/Avatar";
 import { Card } from "../components/ui/Card";
 import { PersonLink, TapCard } from "../components/ui/Links";
 import { DiscoverRow } from "../components/DiscoverRow";
-import { useArmed } from "../components/hooks";
+import { useArmed, useWide } from "../components/hooks";
 import { AgainIcon, BellIcon, BookmarkIcon, CheckIcon, PlayIcon, SendIcon, ShareIcon, StarIcon } from "../components/icons";
 import { MyRating } from "../components/MyRating";
 import { Poster } from "../components/Poster";
@@ -59,6 +59,8 @@ export function FilmPage({ info: raw }: { info: FilmInfo }) {
   // Amigo que só deu a nota: ela já aparece inteira aqui, então o anel dele apaga. Com review, apaga ao abrir o texto.
   const uid = account.user?.id ?? "";
   useEffect(() => { crowdQ.data?.forEach((r) => { if (!r.f.note) void markSeen(uid, r); }); }, [crowdQ.data, uid]);
+  // No computador, a cena ocupa a janela toda: pede uma imagem maior
+  const sceneSize = useWide() ? "w1280" : "w780";
   const [backdropReady, setBackdropReady] = useState(false);
   const [moreText, setMoreText] = useState(false);
   const [armed, press] = useArmed();
@@ -91,8 +93,8 @@ export function FilmPage({ info: raw }: { info: FilmInfo }) {
     if (!details?.backdrop) return;
     const img = new Image();
     img.onload = () => setBackdropReady(true);
-    img.src = posterUrl(details.backdrop, "w780");
-  }, [details?.backdrop]);
+    img.src = posterUrl(details.backdrop, sceneSize);
+  }, [details?.backdrop, sceneSize]);
 
   const meta = [
     info.y,
@@ -166,7 +168,7 @@ export function FilmPage({ info: raw }: { info: FilmInfo }) {
           <div
             className={`hbg${backdropReady ? " in" : ""}`}
             style={{
-              backgroundImage: `url(${posterUrl(details.backdrop, "w780")})`,
+              backgroundImage: `url(${posterUrl(details.backdrop, sceneSize)})`,
             }}
           />
         )}

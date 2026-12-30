@@ -1,0 +1,374 @@
+/* Lanterninha no computador: tudo o que muda a partir de 900 px mora aqui (e só aqui).
+   É carregado por último. Abaixo de 900 px, nada deste arquivo vale. Desenho: claude/design-pc.md. */
+@media (min-width: 900px) {
+  :root {
+    --bar: 72px; /* altura da barra de cima */
+    --side: 32px; /* respiro dos lados */
+    --page: 1240px; /* largura do conteúdo, igual em todas as telas */
+  }
+  button {
+    cursor: pointer;
+  }
+  .scroller,
+  .ov > div {
+    scrollbar-color: #3a343f transparent;
+  }
+
+  /* ---------- Moldura: uma largura só. --pt é onde o conteúdo começa, logo abaixo da barra (e do Voltar, quando há) */
+  .app,
+  body.tabs-on .app,
+  body.root .app {
+    --pt: calc(var(--bar) + 32px);
+    max-width: calc(var(--page) + 2 * var(--side));
+    padding: var(--pt) var(--side) 64px;
+  }
+  .app:has(> .top .back:not(.gone)) {
+    --pt: calc(var(--bar) + 76px);
+  }
+  body:not(.tabs-on) .app {
+    --pt: 88px; /* avaliando: a barra sai de cena e fica só o Voltar */
+  }
+  .stage {
+    padding: 0;
+  }
+  .stage .screen {
+    width: 100%;
+  }
+  /* Telas de fazer uma coisa só (escolher o filme, dar a nota, entrar): coluna estreita, no meio */
+  .stage[data-mode="rate"] .screen {
+    max-width: 760px;
+    margin: 0 auto;
+  }
+  .stage:is([data-mode="q"], [data-mode="det"], [data-mode="res"], [data-mode="guide"]) .screen {
+    max-width: 560px;
+    margin: 0 auto;
+  }
+  .stage .screen:has(> #af, > .rsent) {
+    max-width: 440px;
+    margin: 40px auto 0;
+  }
+
+  /* ---------- Voltar e botões da tela: alinhados com o conteúdo */
+  .top {
+    position: absolute;
+    top: calc(var(--bar) + 16px);
+    left: var(--side);
+    right: var(--side);
+    pointer-events: none;
+  }
+  body:not(.tabs-on) .top {
+    top: 24px;
+  }
+  .top button,
+  .top .bar {
+    pointer-events: auto;
+  }
+  .top .brand,
+  .top .ttl,
+  .top .tsp {
+    display: none;
+  }
+  .top .back {
+    width: 44px;
+    height: 44px;
+    border-radius: 22px;
+    background: rgba(30, 27, 33, 0.8);
+    transition: background 0.2s, transform 0.15s;
+  }
+  .top .back:hover {
+    background: #2a262e;
+  }
+  .topin .gear,
+  .topin .snd {
+    margin-left: auto;
+  }
+
+  /* ---------- Barra de cima */
+  .tabs,
+  .tabs.off {
+    top: 0;
+    bottom: auto;
+    left: 0;
+    right: 0;
+    width: auto;
+    border-radius: 0;
+    transform: none;
+    background: linear-gradient(rgba(11, 10, 13, 0.7), transparent);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+  }
+  /* Transparente no topo, para a cena do filme aparecer inteira; com fundo quando a tela rola */
+  .tabs::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background: rgba(11, 10, 13, 0.82);
+    -webkit-backdrop-filter: blur(20px) saturate(1.3);
+    backdrop-filter: blur(20px) saturate(1.3);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .tabs.solid::before {
+    opacity: 1;
+  }
+  .tabs.off,
+  body.rolling .tabs {
+    transform: translateY(-100%);
+  }
+  .tabs > div {
+    position: relative;
+    justify-content: flex-start;
+    height: var(--bar);
+    max-width: calc(var(--page) + 2 * var(--side));
+    margin: 0 auto;
+    padding: 0 var(--side);
+  }
+  .tblogo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 188px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--text);
+    font: 600 17px var(--sans);
+    letter-spacing: -0.2px;
+  }
+  .tblogo img {
+    border-radius: 8px;
+  }
+  .tab {
+    width: 104px;
+    height: var(--bar);
+    border-radius: 0;
+    color: #b9b1a4;
+    font: 500 15px var(--sans);
+    transition: color 0.25s;
+  }
+  .tab:active {
+    transform: none;
+  }
+  .tab:hover,
+  .tab.on {
+    color: var(--screen);
+  }
+  .tab:not(.mid) svg {
+    display: none;
+  }
+  .tab .dot {
+    top: 24px;
+    left: calc(50% + 32px);
+  }
+
+  /* O facho de luz: fica em cima da aba aberta e desliza para onde o mouse vai */
+  .tbbeam {
+    position: absolute;
+    z-index: -1;
+    top: 0;
+    left: calc(var(--side) + 188px);
+    width: 104px;
+    height: var(--bar);
+    pointer-events: none;
+    transform: translateX(calc(var(--at, 0) * 104px));
+    transition: transform 0.5s cubic-bezier(0.3, 1.25, 0.5, 1), opacity 0.3s;
+  }
+  .tbbeam::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    clip-path: polygon(41% 0, 59% 0, 96% 100%, 4% 100%);
+    background: linear-gradient(rgba(251, 243, 226, 0.42), rgba(251, 243, 226, 0.03));
+  }
+  .tbbeam::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 42px;
+    width: 20px;
+    height: 3px;
+    border-radius: 0 0 3px 3px;
+    background: var(--screen);
+  }
+  .tabs[data-on="search"] { --at: 1; }
+  .tabs[data-on="lib"] { --at: 2; }
+  .tabs[data-on="prof"] { --at: 3; }
+  .tabs[data-on="rate"] .tbbeam { opacity: 0; }
+  .tabs:has(.tab[data-v="home"]:hover) { --at: 0; }
+  .tabs:has(.tab[data-v="search"]:hover) { --at: 1; }
+  .tabs:has(.tab[data-v="lib"]:hover) { --at: 2; }
+  .tabs:has(.tab[data-v="prof"]:hover) { --at: 3; }
+  .tabs:has(.tab:not(.mid):hover) .tbbeam { opacity: 1; }
+
+  /* Sininho e Avaliar, na ponta direita */
+  .tabs .bell {
+    order: 1;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    margin-left: auto;
+  }
+  .tab.mid {
+    order: 2;
+    flex-direction: row;
+    gap: 9px;
+    width: auto;
+    height: 44px;
+    margin-left: 12px;
+    padding: 0 22px 0 18px;
+    border-radius: 22px;
+    font-weight: 600;
+    box-shadow: none;
+    transition: background 0.3s, color 0.3s, filter 0.2s;
+  }
+  .tabs > div:not(:has(.bell)) .tab.mid {
+    margin-left: auto; /* sem conta não há sininho */
+  }
+  .tab.mid,
+  .tab.mid:hover {
+    color: #1a1408;
+  }
+  .tab.mid:hover {
+    filter: brightness(1.07);
+  }
+  .tab.mid svg {
+    width: 18px;
+    height: 18px;
+  }
+  /* Uma luz por tela: onde já existe um botão dourado, o Avaliar da barra apaga */
+  body:has(.stage[data-mode="film"], .stage[data-mode="lib"] .v2deck) .tab.mid {
+    background: rgba(42, 38, 46, 0.9);
+    color: var(--text);
+  }
+
+  /* ---------- Fundos de ponta a ponta: a cena do filme e o banner do perfil */
+  .hero,
+  .hero.noimg,
+  .pbanner {
+    height: 560px;
+    margin: calc(-1 * var(--pt)) calc(50% - 50vw) 0;
+    border-radius: 0;
+  }
+  .hero.noimg {
+    height: 260px;
+  }
+  .pbanner {
+    height: 440px;
+    background-position: center 25%;
+  }
+  .pbanner:not([style]) {
+    height: 280px; /* sem banner escolhido: só um degradê, não precisa de tanto espaço */
+  }
+  .hbg {
+    background-position: center 25%;
+  }
+  .screen:has(> .hero, > .pbanner) {
+    animation-name: fade; /* sem deslocar o fundo na entrada */
+  }
+
+  /* ---------- Grades e fileiras */
+  .grid {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 22px 16px;
+  }
+  .hrow {
+    flex-wrap: wrap;
+    margin: 0;
+    padding: 2px 0 6px;
+    overflow: visible;
+  }
+  .crcast {
+    grid-template-columns: repeat(6, 1fr);
+  }
+  .fc:hover {
+    transform: translateY(-4px);
+  }
+  .btn:hover {
+    filter: brightness(1.06);
+  }
+  .opt:hover,
+  .plain:hover,
+  .bk button:hover,
+  .acts button:hover {
+    background: var(--card2);
+  }
+
+  /* ---------- Janelas: o que no celular abre por cima da tela inteira, aqui abre no centro.
+     Boas-vindas, Novidades e Criar conta continuam na tela toda. */
+  .ov:not(.bv, .nv, .su) {
+    display: grid;
+    place-items: center;
+    padding: 40px 24px;
+    overflow: hidden;
+    background: rgba(6, 6, 7, 0.72);
+  }
+  .ov:not(.bv, .nv, .su) > div {
+    --win: #100e13;
+    width: 100%;
+    max-width: 560px;
+    min-height: 0;
+    max-height: calc(100vh - 80px);
+    padding: 18px 28px 32px;
+    overflow: hidden auto;
+    border-radius: 26px;
+    background: var(--win);
+    box-shadow: 0 40px 100px rgba(0, 0, 0, 0.6), inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+    animation: winin 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.1) both;
+  }
+  .ov:not(.bv, .nv, .su) .ovh {
+    height: 62px;
+    margin: -18px -28px 26px;
+    padding: 18px 28px 0;
+    background: var(--win);
+  }
+  .ov:not(.bv, .nv, .su) .ovh::after {
+    background: linear-gradient(var(--win), transparent);
+  }
+  .fixwrap {
+    align-items: center;
+  }
+  .fixsheet {
+    padding: 28px 32px 32px;
+    border-radius: 26px;
+    animation: winin 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.1) both;
+  }
+  .seentw {
+    bottom: 32px;
+  }
+
+  /* ---------- Créditos, sorteio e Seu ano (já eram assim no computador) */
+  .roll {
+    margin: 34px 0 0;
+    padding-bottom: 40vh;
+    border-radius: 26px;
+  }
+  .reel {
+    margin: 0 0 22px;
+    border-radius: 18px;
+  }
+  .scenes {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .v2yfan {
+    right: 34px;
+  }
+}
+@keyframes winin {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
+}
+@media (min-width: 900px) and (prefers-reduced-motion: reduce) {
+  .tbbeam {
+    transition: none;
+  }
+  .ov > div,
+  .fixsheet {
+    animation: none !important;
+  }
+}

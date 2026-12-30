@@ -25,6 +25,7 @@ import './styles/v2-pessoa.css';
 import './styles/v2-amigo.css';
 import './styles/v2-ano.css';
 import './styles/v2-ouro.css';
+import './styles/desktop.css'; // por último: no computador, ele tem a palavra final
 
 cloud.init();
 setupNative();
