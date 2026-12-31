@@ -8,6 +8,25 @@ const FILA = [
   { id: 2, t: 'Aquarius', y: '2016', st: 'want' as const },
 ];
 
+test('o app abre no Início, recarregar volta para ele, e o Avaliar só abre pelo botão', async ({ app, page }) => {
+  await app.abrir([AVALIADO]);
+  const inicio = page.locator('.tab[data-v=home]');
+  const busca = page.getByLabel('Buscar o filme que você viu');
+  await expect(inicio).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('tab', { name: 'Pra você' })).toHaveAttribute('aria-selected', 'true');
+  await expect(busca).toHaveCount(0);
+
+  await app.aba('rate');
+  await expect(busca).toBeVisible();
+  await page.goBack();
+  await expect(inicio).toHaveAttribute('aria-current', 'page');
+
+  await app.aba('rate');
+  await page.reload();
+  await expect(inicio).toHaveAttribute('aria-current', 'page');
+  await expect(busca).toHaveCount(0);
+});
+
 test('voltar do navegador desfaz um passo por vez', async ({ app, page }) => {
   await app.abrir([AVALIADO]);
   await app.aba('prof');

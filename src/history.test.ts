@@ -28,7 +28,7 @@ let h: ReturnType<typeof fakeHistory>;
 let stop: () => void;
 beforeEach(() => {
   nav.home();
-  nav.tab('rate');
+  nav.tab('home');
   h = fakeHistory();
   stop = setupHistory(true, h as unknown as History);
 });
@@ -47,12 +47,12 @@ describe('voltar do navegador', () => {
     expect(nav.state.stack).toEqual([]);
     expect(nav.state.tab).toBe('prof');
     h.userBack();
-    expect(nav.state.tab).toBe('rate');
+    expect(nav.state.tab).toBe('home');
     expect(h.userBack()).toBe(false);
   });
 
-  it('Início, Sorteio, filme: volta pelo Sorteio e pelo Início até a casa', () => {
-    nav.tab('home');
+  it('Quero ver, Sorteio, filme: volta pelo Sorteio e pelo Quero ver até a casa', () => {
+    nav.tab('lib');
     nav.open({ k: 'tonight' });
     nav.openFilm(FILME);
     expect(h.length).toBe(backSteps());
@@ -61,7 +61,7 @@ describe('voltar do navegador', () => {
     h.userBack();
     expect(nav.state.overlays).toEqual([]);
     h.userBack();
-    expect(nav.state.tab).toBe('rate');
+    expect(nav.state.tab).toBe('home');
     expect(h.userBack()).toBe(false);
   });
 
@@ -72,15 +72,26 @@ describe('voltar do navegador', () => {
     h.flush();
     expect(h.length).toBe(1);
     h.userBack();
-    expect(nav.state.tab).toBe('rate');
+    expect(nav.state.tab).toBe('home');
   });
 
   it('trocar de aba com telas abertas acerta as marcações', () => {
     nav.tab('prof');
     nav.openFilm(FILME);
-    nav.tab('home');
+    nav.tab('lib');
     h.flush();
     expect(h.length).toBe(1);
+    nav.tab('home'); // a casa não tem marcação
+    h.flush();
+    expect(h.length).toBe(0);
+  });
+
+  it('atalho do Início para outra aba: uma marcação só', () => {
+    nav.tab('lib', 'home');
+    expect(h.length).toBe(1);
+    h.userBack();
+    expect(nav.state.tab).toBe('home');
+    expect(h.userBack()).toBe(false);
   });
 
   it('o voltar do navegador não cria marcação nova', () => {
