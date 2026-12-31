@@ -93,7 +93,7 @@ test('vota, sai no meio sem perder, envia e muda depois', async ({ app, page }) 
   // O cartão muda, e dá para trocar um voto só
   await tela(page).getByRole('button', { name: 'Voltar ao início' }).click();
   await page.getByRole('button', { name: 'Ver ou mudar meus votos' }).click();
-  await expect(tela(page).getByRole('button', { name: 'Seus votos estão guardados' })).toBeDisabled();
+  await expect(tela(page).getByRole('button', { name: 'Ver meus favoritos' })).toBeVisible();
   await tela(page).getByRole('button', { name: /Melhor fotografia/ }).click();
   await tela(page).getByRole('button', { name: /^Linha 9/ }).click(); // entra em 2º
   await tela(page).getByRole('button', { name: '2º lugar: Linha 9' }).click(); // e vira o 1º
@@ -377,7 +377,7 @@ test('o envio salva primeiro: se falhar, avisa e o envelope não sai', async ({ 
   await expect(tela(page).locator('.vtseal')).toBeVisible();
   await expect(tela(page).getByRole('heading', { name: /você votou/ })).toBeVisible();
   await tela(page).getByRole('button', { name: 'Mudar meus votos' }).click();
-  await expect(tela(page).getByRole('button', { name: 'Seus votos estão guardados' })).toBeDisabled();
+  await expect(tela(page).getByRole('button', { name: 'Ver meus favoritos' })).toBeVisible();
 });
 
 test('com "reduzir movimento", vota sem nenhuma cena', async ({ app, page }) => {

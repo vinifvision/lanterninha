@@ -16,6 +16,8 @@ export const keys = {
   guessPicks: ['inicio', 'palpite'] as const,
   /** Detalhes do filme no TMDB (sinopse, duração, onde assistir...). */
   details: (id: number | null | undefined) => ['tmdb', 'filme', id ?? null] as const,
+  /** Cenas do filme, sem texto por cima. */
+  scenes: (id: number | null | undefined) => ['tmdb', 'cenas', id ?? null] as const,
   /** Os 4 primeiros do elenco, para o cartão da página do filme. */
   cast: (id: number | null | undefined) => ['tmdb', 'elenco', id ?? null] as const,
   /** Notas de fora (IMDb e Rotten Tomatoes). */

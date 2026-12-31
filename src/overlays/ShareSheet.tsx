@@ -3,8 +3,7 @@
 // Sem review, "Escrever review" abre o mesmo editor do app; com review, tocar no texto da prévia também abre.
 // Ao voltar, a prévia se refaz sozinha. Os botões ficam por cima da prévia, nunca na imagem.
 // Mexeu na review aqui e saiu sem compartilhar nem salvar a imagem: pergunta se guarda ou descarta.
-// No app de celular: "Compartilhar imagem" abre a tela de compartilhar do Android (WhatsApp, Status, Instagram…) e "Salvar na galeria" grava na galeria.
-// No site: usa o compartilhar do navegador e o download.
+// O enviar e o salvar moram no components/useSendImage, junto com a imagem do Lanterninha de Ouro.
 import { useEffect, useRef, useState } from 'react';
 import { ReviewIcon } from '../components/icons';
 import { KeepReview } from '../components/KeepReview';
@@ -12,13 +11,12 @@ import { MyReview } from '../components/MyReview';
 import { Overlay, OverlayHeader } from '../components/Overlay';
 import { Button } from '../components/ui/Button';
 import { Chip, ChipRow } from '../components/ui/Chip';
+import { useSendImage } from '../components/useSendImage';
 import { films, fkey, isRated, useFilms } from '../lib/films';
 import { isNativeApp } from '../lib/config';
-import { canNativeSave, canNativeShare, isCancel, saveNative, shareNative } from '../lib/nativeShare';
 import { cardFileName, makeCard, slotStyle, type CardStyle } from '../lib/share';
 import { nav } from '../nav';
 
-const OLD_APP = 'Atualize o app para a versão 1.2 para enviar e salvar a imagem.';
 const STYLES: [CardStyle, string][] = [['poster', 'Pôster'], ['ticket', 'Ingresso'], ['review', 'Só a review']];
 
 export function ShareSheet({ filmKey }: { filmKey: string }) {
@@ -26,8 +24,6 @@ export function ShareSheet({ filmKey }: { filmKey: string }) {
   const film = isRated(found) ? found : null;
   const [picked, setPicked] = useState<CardStyle>('poster');
   const [url, setUrl] = useState('');
-  const [msg, setMsg] = useState('Gerando…');
-  const [busy, setBusy] = useState(false);
   const hasNote = !!film?.note?.trim();
   // A review sumiu (ex.: apagada em outro aparelho): "Só a review" volta para o Pôster
   const style = picked === 'review' && !hasNote ? 'poster' : picked;
@@ -36,6 +32,7 @@ export function ShareSheet({ filmKey }: { filmKey: string }) {
   const key = film ? JSON.stringify([style, film.t, film.y, film.img, film.s, film.d, film.w, film.tk?.cine, style !== 'poster' && film.note]) : '';
   const made = useRef(new Map<string, { blob: Blob; url: string }>());
   const urls = useRef<string[]>([]);
+  const { msg, setMsg, busy, save, send } = useSendImage(cardFileName(film?.t ?? ''), () => made.current.get(key)?.blob || null, () => settle(), 'Gerando…');
 
   useEffect(() => () => urls.current.forEach((u) => URL.revokeObjectURL(u)), []);
 
@@ -81,51 +78,6 @@ export function ShareSheet({ filmKey }: { filmKey: string }) {
     film.nts = kept.current.nts;
     films.save();
     nav.close();
-  };
-  const name = cardFileName(film.t);
-  const current = () => made.current.get(key)?.blob || null;
-
-  const download = (blob: Blob) => {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = name;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-  };
-
-  const save = async () => {
-    const blob = current();
-    if (!blob || busy) return;
-    if (!isNativeApp) { download(blob); settle(); setMsg('Imagem baixada.'); return; }
-    if (!canNativeSave()) { setMsg(OLD_APP); return; }
-    setBusy(true); setMsg('Salvando…');
-    try {
-      await saveNative(blob, name);
-      settle();
-      setMsg('Salva na galeria, no álbum Lanterninha.');
-    } catch {
-      setMsg('Não consegui salvar na galeria. Tente de novo.');
-    } finally { setBusy(false); }
-  };
-
-  const send = async () => {
-    const blob = current();
-    if (!blob || busy) return;
-    if (isNativeApp) {
-      if (!canNativeShare()) { setMsg(OLD_APP); return; }
-      setBusy(true);
-      try { await shareNative(blob, name); settle(); setMsg(''); }
-      catch (e) { if (!isCancel(e)) setMsg('Não consegui abrir o compartilhar. Tente de novo.'); }
-      finally { setBusy(false); }
-      return;
-    }
-    // Site: compartilhar do navegador; se não existir, baixa a imagem
-    try {
-      const f = new File([blob], name, { type: blob.type || 'image/jpeg' });
-      if (navigator.canShare?.({ files: [f] })) { await navigator.share({ files: [f] }); settle(); return; }
-    } catch (e) { if ((e as Error)?.name === 'AbortError') return; }
-    download(blob); settle();
-    setMsg('Este navegador não abre o compartilhar. A imagem foi baixada.');
   };
 
   const ready = !!url && msg !== 'Gerando…';

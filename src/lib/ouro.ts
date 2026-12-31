@@ -26,7 +26,7 @@ export const OURO_INFO: Record<OuroCat, { name: string; hint: string }> = {
   trilha: { name: 'Melhor trilha sonora', hint: 'A música do filme' },
   design: { name: 'Melhor design de produção', hint: 'Os cenários e os objetos de cena' },
   surpresa: { name: 'Maior surpresa', hint: 'Você não esperava nada e adorou' },
-  decepcao: { name: 'Maior decepção', hint: 'Só você vê essa resposta' },
+  decepcao: { name: 'Maior decepção', hint: 'Não vale pontos. Só aparece na sua imagem, se você quiser' },
   terror: { name: 'Melhor terror', hint: 'O que te fez dormir de luz acesa' },
   atriz: { name: 'Melhor atriz', hint: 'A atuação que mais te marcou' },
   ator: { name: 'Melhor ator', hint: 'A atuação que mais te marcou' },
