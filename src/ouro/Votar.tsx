@@ -4,11 +4,13 @@
 import { useEffect, useLayoutEffect, useRef, type CSSProperties } from 'react';
 import { useWide } from '../components/hooks';
 import { AskSeen, Curtain, End, Intro, List, Rules, SearchView, Voting } from './cenas';
+import { Favoritos } from './Favoritos';
 import { VoteEnvelope } from './pecas';
 import { sealing, useCenas, type Votacao } from './useCenas';
-import { END, LIST } from './useVotar';
+import { END, FAVS, LIST } from './useVotar';
 import './votar.css';
 import './votar-pc.css';
+import './favoritos.css';
 
 /** Medidas de cada desenho. No celular, a altura é a menor em que tudo cabe: o que sobrar fica para a lista de filmes. */
 const PHONE = { w: 390, h: 740 }, PC = { w: 1440, h: 900 };
@@ -81,7 +83,7 @@ export default function Votar({ start }: { start?: 'lista' }) {
                 {v.failed && <><p>Não consegui carregar seus votos. Confira a internet.</p><button className="vtgo" onClick={v.retry}>Tentar de novo</button></>}
               </div>
             ) : intro ? (v.rules ? <Rules v={v} /> : <Intro v={v} />)
-              : v.step === LIST ? (sealing(v.scene) < 1 ? <List v={v} /> : null) : v.step === END ? <End v={v} /> : v.search.open && !wide ? null : <Voting v={v} />}
+              : v.step === LIST ? (sealing(v.scene) < 1 ? <List v={v} /> : null) : v.step === END ? <End v={v} /> : v.step === FAVS ? <Favoritos v={v} /> : v.search.open && !wide ? null : <Voting v={v} />}
             {v.ready && <VoteEnvelope v={v} intro={intro && !v.rules} />}
           </div>
           {v.search.open && <SearchView v={v} />}

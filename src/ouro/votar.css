@@ -1555,6 +1555,10 @@
 .vtend .vtalt {
   animation-delay: 0.7s;
 }
+.vtend .vtalt.last {
+  margin-top: 0;
+  animation-delay: 0.8s;
+}
 
 @keyframes vtring {
   0%, 30% { opacity: 0; transform: none; }

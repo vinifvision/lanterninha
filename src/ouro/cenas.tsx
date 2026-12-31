@@ -10,14 +10,14 @@ import { nav } from '../nav';
 import { BackIcon, Faces, FindIcon, GoIcon, SoundButtons } from './pecas';
 import { Podium } from './podio';
 import { sealing, type Votacao } from './useCenas';
-import { END, LIST, type Choice } from './useVotar';
+import { END, FAVS, LIST, type Choice } from './useVotar';
 
 /** A cortina, a sombra e a luz: procura enquanto ninguém foi escolhido e para em cima do escolhido. */
 export function Curtain({ v }: { v: Votacao }) {
   // Com o envelope ainda descendo, a luz espera para voltar a procurar
-  const light = !v.voting ? (v.step === LIST && sealing(v.scene) < 0 ? 'off' : 'wide') : !v.vote ? (v.scene ? 'off' : 'seek') : v.cat === 'decepcao' ? 'dim' : 'on';
+  const light = !v.voting ? (v.step === FAVS || (v.step === LIST && sealing(v.scene) < 0) ? 'off' : 'wide') : !v.vote ? (v.scene ? 'off' : 'seek') : v.cat === 'decepcao' ? 'dim' : 'on';
   return (
-    <div className="vtcurtain" data-light={light} data-scene={v.scene ?? undefined} data-front={v.step === 0 || v.step === END || sealing(v.scene) > 0 || undefined} data-end={v.step === END || undefined} aria-hidden="true">
+    <div className="vtcurtain" data-light={light} data-scene={v.scene ?? undefined} data-front={v.step === 0 || v.step === END || sealing(v.scene) > 0 || undefined} data-end={v.step === END || undefined} data-favs={v.step === FAVS || undefined} aria-hidden="true">
       <i className="vtslit" />
       <i className="vtc l" /><i className="vtc r" />
       <i className="vtgap" /><i className="vtshade" /><i className="vtshade2" />
@@ -66,7 +66,7 @@ export function Rules({ v }: { v: Votacao }) {
       <ul>{[2, 1, 3].map((n) => <li key={n} className={`p${n}`}><b>{n}º</b><span><strong>{OURO_POINTS[n - 1]}</strong>{OURO_POINTS[n - 1] === 1 ? 'ponto' : 'pontos'}</span></li>)}</ul>
       <dl>
         <dt>Quem ganha?</dt><dd>Quem somar mais pontos, levando em conta quantos votantes viram o filme. Assim, filme pouco visto também tem chance.</dd>
-        <dt>E a Maior decepção?</dt><dd>É só sua. Não vale pontos e ninguém mais vê.</dd>
+        <dt>E a Maior decepção?</dt><dd>Não vale pontos nem entra no resultado. Só aparece na sua imagem, se você quiser.</dd>
       </dl>
       <footer><button className="vtgo" onClick={v.next}>Entendi, vamos lá</button></footer>
     </div>
@@ -219,7 +219,7 @@ export function List({ v }: { v: Votacao }) {
           return (
             <button key={c} style={{ animationDelay: `${i * 0.035}s` }} onClick={() => v.open(i)}>
               <span className="vtthumb">{x && <Poster img={x.film.img} title={x.film.t} size="w92" />}</span>
-              <span><small>{OURO_INFO[c].name}{c === 'decepcao' ? ', só você vê' : ''}</small><b className={x ? '' : 'no'}>{x ? x.person?.name ?? x.film.t : 'Sem voto'}</b>{more.length > 0 && <em>{more.map((m, n) => `${n + 2}º ${m.person?.name ?? m.film.t}`).join(', ')}</em>}</span>
+              <span><small>{OURO_INFO[c].name}{c === 'decepcao' ? ', não vale pontos' : ''}</small><b className={x ? '' : 'no'}>{x ? x.person?.name ?? x.film.t : 'Sem voto'}</b>{more.length > 0 && <em>{more.map((m, n) => `${n + 2}º ${m.person?.name ?? m.film.t}`).join(', ')}</em>}</span>
               <GoIcon />
             </button>
           );
@@ -227,9 +227,12 @@ export function List({ v }: { v: Votacao }) {
       </div>
       <footer>
         {v.error && <p role="alert">{v.error}</p>}
-        <button className="vtgo" disabled={!v.canSave} onClick={() => void v.send()}>
-          {!v.canSend ? 'Escolha pelo menos um' : v.sending ? 'Enviando…' : v.sent ? (v.changed ? 'Salvar mudanças' : 'Seus votos estão guardados') : 'Enviar meus votos'}
-        </button>
+        {/* Tudo enviado e nada para salvar: o botão grande leva para a imagem */}
+        {v.sent && !v.changed && !v.sending ? <button className="vtgo" onClick={v.showFavs}>Ver meus favoritos</button> : (
+          <button className="vtgo" disabled={!v.canSave} onClick={() => void v.send()}>
+            {!v.canSend ? 'Escolha pelo menos um' : v.sending ? 'Enviando…' : v.sent ? 'Salvar mudanças' : 'Enviar meus votos'}
+          </button>
+        )}
         {v.sent && !v.sending && (v.changed
           ? <button className="vtalt" onClick={v.discard}>Descartar mudanças</button>
           : <button className="vtalt" onClick={v.restart}>Votar tudo de novo</button>)}
@@ -244,8 +247,9 @@ export function End({ v }: { v: Votacao }) {
       <h1>Pronto, <br />você votou!</h1>
       <p>A cortina abre no dia 16, às 19h.<br />Dá para mudar seus votos até o dia 15.</p>
       <span />
-      <button className="vtgo" onClick={() => { nav.close(); nav.tab('home'); }}>Voltar ao início</button>
+      <button className="vtgo" onClick={v.showFavs}>Ver meus favoritos</button>
       <button className="vtalt" onClick={v.review}>Mudar meus votos</button>
+      <button className="vtalt last" onClick={() => { nav.close(); nav.tab('home'); }}>Voltar ao início</button>
     </div>
   );
 }

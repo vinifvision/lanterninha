@@ -10,9 +10,12 @@ import { candidates, joinList, loadOuroFilms, madeBy, makerOf, moreFor, optionsF
 import { ouroDraft } from '../lib/ouro-rascunho';
 import { queryClient } from '../lib/query';
 import { nav } from '../nav';
+import type { Fav } from './favoritos-imagem';
 
 /** 0 é a abertura, 1 a 14 as categorias, depois "Seus votos" e "Pronto, você votou!". */
 export const LIST = OURO_CATS.length + 1, END = LIST + 1;
+/** "Seus favoritos", a imagem para compartilhar: abre pelo fim ou por "Seus votos". */
+export const FAVS = END + 1;
 
 /** Uma opção pronta para mostrar. */
 export interface Choice { key: string; option: OuroOption; on: boolean; /** 1 a 3; 0 = não escolhido */ place: number; seen: boolean }
@@ -36,6 +39,7 @@ export function useVotar(start?: 'lista', busy?: RefObject<boolean>) {
   const [at, setStep] = useState<number | null>(start === 'lista' ? LIST : null);
   const step = at ?? (sent ? LIST : 0);
   const [draft, setDraft] = useState<OuroVote[] | null>(null);
+  const favsFrom = useRef(LIST); // de onde "Seus favoritos" abriu, para o voltar
   const [rules, setRules] = useState(false); // "Como funciona", entre a abertura e a primeira categoria
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState<string | null>(null); // null = busca fechada
@@ -93,6 +97,7 @@ export function useVotar(start?: 'lista', busy?: RefObject<boolean>) {
     if (ask) setAsk(null);
     else if (text !== null) closeSearch();
     else if (rules) setRules(false);
+    else if (step === FAVS) go(favsFrom.current);
     else if (editing) go(LIST);
     else if (step === END || step === 0 || (step === LIST && sent)) return false;
     else if (step === 1 && sent) go(LIST); // refazendo do zero: a abertura já passou
@@ -124,7 +129,7 @@ export function useVotar(start?: 'lista', busy?: RefObject<boolean>) {
   const next = () => step === 0 && !rules ? setRules(true) : go(editing ? LIST : step + 1);
   /** O que o Enter faz: o botão principal da tela. Sem escolha feita, nada, para ninguém pular uma categoria sem querer */
   const enter = !uid || !sentQuery.isSuccess || toGo ? null
-    : step === 0 ? next : step === LIST ? (canSave ? send : null) : step === END ? null : vote || editing ? next : null;
+    : step === 0 ? next : step === LIST ? (canSave ? send : null) : step >= END ? null : vote || editing ? next : null;
 
   return {
     rules, step, cat, person, votes, vote, picks, full, choices, max, blocked,
@@ -157,6 +162,12 @@ export function useVotar(start?: 'lista', busy?: RefObject<boolean>) {
     open: (i: number) => { go(i + 1); setEditing(true); },
     back: () => { if (!back()) nav.close(); },
     review: () => go(LIST),
+    showFavs: () => { favsFrom.current = step; go(FAVS); },
+    /** O que vai na imagem: só o que já foi enviado. Na direção em dupla, a lista traz a foto da segunda pessoa */
+    favs: sentVotes.map((p): Fav => {
+      const second = p.cat === 'dir' && loaded.find((f) => f.film.id === p.film.id)?.heads.dir[1];
+      return second ? { ...p, photo2: second.photo } : p;
+    }),
     /** Refazer do zero. Os votos enviados continuam valendo até ela enviar os novos */
     restart: () => { change([]); go(1); },
     /** Desiste das mudanças: volta para o que já foi enviado */

@@ -9,7 +9,8 @@ export type CardStyle = 'poster' | 'ticket' | 'review';
 
 // Pôster e logo ficam guardados depois da primeira vez: trocar o estilo ou abrir de novo não baixa outra vez
 const images = new Map<string, Promise<HTMLImageElement | null>>();
-const cached = (src: string, cross = false) => {
+/** Uma imagem pronta para desenhar, ou null se não baixou. */
+export const cached = (src: string, cross = false) => {
   let p = images.get(src);
   if (!p) {
     p = loadImage(src, cross).then((img) => { if (!img) images.delete(src); return img; });
@@ -23,9 +24,9 @@ export function preloadCard(h: { img?: string | null }) {
   void cached('/logo.svg');
 }
 
-const SANS = 'Inter,-apple-system,BlinkMacSystemFont,"Helvetica Neue",Roboto,Arial,sans-serif';
-const SERIF = '"Instrument Serif",Georgia,serif';
-const W = 1080, H = 1920;
+export const SANS = 'Inter,-apple-system,BlinkMacSystemFont,"Helvetica Neue",Roboto,Arial,sans-serif';
+export const SERIF = '"Instrument Serif",Georgia,serif';
+export const W = 1080, H = 1920;
 
 /** O ingresso: tamanho, topo na imagem, altura do picote e giro. */
 const TK = { w: 880, h: 1240, y: (H - 1240) / 2 - 60, cut: 760, tilt: -0.03 };
@@ -48,13 +49,13 @@ export function slotStyle(style: keyof typeof SLOTS) {
 }
 
 /** Garante que a Instrument Serif já carregou antes de desenhar (senão o canvas usa a reserva). */
-const fontsReady = () => Promise.all([
+export const fontsReady = () => Promise.all([
   document.fonts?.load(`80px ${SERIF}`),
   document.fonts?.load(`italic 50px ${SERIF}`),
   document.fonts?.load(`600 30px ${SANS}`),
 ]).catch(() => null);
 
-function wrapText(ctx: CanvasRenderingContext2D, text: string, maxW: number, maxLines: number): string[] {
+export function wrapText(ctx: CanvasRenderingContext2D, text: string, maxW: number, maxLines: number): string[] {
   const words = text.split(/\s+/), lines: string[] = [];
   let line = '';
   for (const w of words) {
@@ -73,7 +74,7 @@ function wrapText(ctx: CanvasRenderingContext2D, text: string, maxW: number, max
   return lines;
 }
 
-function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+export function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   ctx.beginPath();
   ctx.moveTo(x + r, y);
   ctx.arcTo(x + w, y, x + w, y + h, r);

@@ -149,6 +149,7 @@ export function useCenas(start?: 'lista') {
     open: (i: number) => { play('pula'); v.open(i); },
     restart: () => { play('pula'); v.restart(); },
     review: () => { music(); v.review(); },
+    showFavs: () => { play('abre'); v.showFavs(); },
     ask: v.ask && { ...v.ask, yes: () => { fly(v.ask!, asked.current); v.ask!.yes(); } },
     search: {
       ...v.search,

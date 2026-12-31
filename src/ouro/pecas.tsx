@@ -54,7 +54,7 @@ const TILT = [-2.2, 1.6, -0.8, 2.4, -1.6, 0.6];
 export function VoteEnvelope({ v, intro }: { v: Votacao; intro: boolean }) {
   const id = useId().replace(/:/g, '');
   const s = v.scene, f = sealing(s);
-  const place = intro && s !== 'i1' ? 'intro' : s === 'g1' || s === 'g2' || s === 'g3' ? 'up' : f >= 1 && f < 6 ? 'center' : f >= 6 || v.step === END ? 'gone' : 'down';
+  const place = intro && s !== 'i1' ? 'intro' : s === 'g1' || s === 'g2' || s === 'g3' ? 'up' : f >= 1 && f < 6 ? 'center' : f >= 6 || v.step >= END ? 'gone' : 'down';
   const name = v.vote ? v.vote.person?.name ?? v.vote.film.t : '';
   return (
     <div className="vtenv" data-place={place} data-scene={s ?? undefined} data-side={v.voting || undefined} data-shut={f >= 3 || undefined} aria-hidden="true"><div>
