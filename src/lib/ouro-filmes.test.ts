@@ -16,7 +16,7 @@ vi.mock('./api', () => ({
   searchPage: async () => ({ results: m.busca }),
   searchNames: async () => ({ results: m.nomes }),
 }));
-import { candidates, isEligible, joinList, loadOuroFilms, madeBy, moreFor, optionsFor, searchOuro, type OuroFilm } from './ouro-filmes';
+import { candidates, isEligible, joinList, loadOuroFilms, madeBy, makerOf, moreFor, optionsFor, searchOuro, type OuroFilm } from './ouro-filmes';
 
 const visto = (id: number, y: string, s?: number, extra: Partial<Film> = {}): Film => ({ id, t: 'F' + id, y, c: false, ts: id, ...(s ? { s } : { st: 'seen' }), ...extra });
 const p = (id: number, gender: string, name = 'P' + id) => ({ id, name, photo: '', gender, character: '' });
@@ -130,6 +130,18 @@ describe('opções de cada categoria', () => {
     expect(madeBy('foto', a)).toBe('Fotografia de Ana, Bia e Caio');
     expect(madeBy('foto', b)).toBe('');
     expect(madeBy('ano', a)).toBe('');
+  });
+});
+
+describe('foto de quem fez', () => {
+  const filme = (foto: object[]) => ({ film: { id: 1, t: 'A', y: '2026', img: '' }, brazilian: false, cast: [], heads: { dir: [], roteiro: [], foto, trilha: [], design: [] } }) as unknown as OuroFilm;
+  const com = (n: string) => ({ id: 1, name: n, photo: `/${n}.jpg` }), sem = { id: 2, name: 'Sem', photo: '' };
+  it('uma pessoa, uma dupla, ou nada quando ninguém tem foto', () => {
+    expect(makerOf('foto', filme([com('Ana')]))).toEqual({ name: 'Ana', photo: '/Ana.jpg' });
+    expect(makerOf('foto', filme([com('Ana'), com('Bia'), com('Caio')]))).toEqual({ name: 'Ana e Bia', photo: '/Ana.jpg', photo2: '/Bia.jpg' });
+    expect(makerOf('foto', filme([sem, com('Bia')]))).toEqual({ name: 'Bia', photo: '/Bia.jpg' });
+    expect(makerOf('foto', filme([sem]))).toBeUndefined();
+    expect(makerOf('ano', filme([com('Ana')]))).toBeUndefined();
   });
 });
 

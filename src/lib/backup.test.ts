@@ -77,7 +77,7 @@ describe('exportBackup', () => {
   it('leva os votos do Lanterninha de Ouro, e importar o arquivo continua funcionando', async () => {
     m.votos = () => Promise.resolve([voto]);
     const { dados } = await exportar();
-    expect(dados.ouro).toEqual({ '2026': [voto] });
+    expect(dados.ouro).toEqual({ '2026': [{ ...voto, lugar: 1 }] });
     films.replaceAll([]);
     await importBackup(arquivo(dados));
     expect(films.all.map((f) => f.t)).toEqual(['Bacurau']);

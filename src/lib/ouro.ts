@@ -40,11 +40,19 @@ export const OURO_INFO: Record<OuroCat, { name: string; hint: string }> = {
 /** O mesmo voto? Em pessoa, conta o par: a mesma atriz em dois filmes são duas opções. */
 export const sameVote = (a: OuroVote | undefined, b: OuroVote | undefined) =>
   !!a && !!b && a.cat === b.cat && a.film.id === b.film.id && a.person?.id === b.person?.id;
-/** Escolhe na categoria. Tocar de novo no escolhido tira o voto. */
+/** Quanto vale o 1º, o 2º e o 3º lugar. A apuração (etapa do resultado) tem que usar os mesmos. */
+export const OURO_POINTS = [5, 3, 1] as const;
+/** Quantas escolhas cabem na categoria. A decepção é só da pessoa: uma. */
+export const maxOf = (c: OuroCat) => (c === 'decepcao' ? 1 : OURO_POINTS.length);
+/** Escolhe na categoria, no próximo lugar livre. Tocar de novo no escolhido tira, e quem vinha depois sobe. */
 export function toggleVote(votes: OuroVote[], v: OuroVote): OuroVote[] {
-  const rest = votes.filter((x) => x.cat !== v.cat);
-  return sameVote(votes.find((x) => x.cat === v.cat), v) ? rest : [...rest, v];
+  if (votes.some((x) => sameVote(x, v))) return votes.filter((x) => !sameVote(x, v));
+  if (maxOf(v.cat) === 1) return [...votes.filter((x) => x.cat !== v.cat), v];
+  return votes.filter((x) => x.cat === v.cat).length >= maxOf(v.cat) ? votes : [...votes, v];
 }
+/** O 2º ou o 3º vira o 1º; os outros descem um lugar. */
+export const promote = (votes: OuroVote[], v: OuroVote): OuroVote[] =>
+  [...votes.filter((x) => x.cat !== v.cat), v, ...votes.filter((x) => x.cat === v.cat && !sameVote(x, v))];
 /** Quantos filmes a pessoa precisa ter visto para votar (de qualquer ano). O banco confere: supabase-ouro-regras.sql. */
 export const OURO_MIN_SEEN = 5;
 /** Precisa de pelo menos um voto que conte: a decepção é só da pessoa. */
@@ -63,6 +71,14 @@ export const voteToRow = ({ cat, film, person }: OuroVote) => ({
     t: film.t.trim().slice(0, 120), y: film.y || '', img: film.img || '',
     ...(isPersonCat(cat) && person ? { n: person.name.trim().slice(0, 80), ph: person.photo } : {}),
   },
+});
+
+/** Todos os votos → linhas, com o lugar de cada um. O lugar é a ordem dentro da categoria. */
+export const votesToRows = (votes: OuroVote[]) => votes.map((v, i) => ({ ...voteToRow(v), place: votes.slice(0, i).filter((x) => x.cat === v.cat).length + 1 }));
+/** Os mesmos votos, nos mesmos lugares? A ordem entre categorias não importa. */
+export const sameVotes = (a: OuroVote[], b: OuroVote[]) => a.length === b.length && OURO_CATS.every((c) => {
+  const x = a.filter((v) => v.cat === c), y = b.filter((v) => v.cat === c);
+  return x.length === y.length && x.every((v, i) => sameVote(v, y[i]));
 });
 
 /** Linha do banco → voto. Devolve null se algo não estiver no formato certo. */

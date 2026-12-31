@@ -3,7 +3,7 @@
 // Celular e computador usam as mesmas cenas e a mesma lógica: o que muda é o CSS (votar-pc.css) e o tamanho do desenho.
 import { useEffect, useLayoutEffect, useRef, type CSSProperties } from 'react';
 import { useWide } from '../components/hooks';
-import { AskSeen, Curtain, End, Intro, List, SearchView, Voting } from './cenas';
+import { AskSeen, Curtain, End, Intro, List, Rules, SearchView, Voting } from './cenas';
 import { VoteEnvelope } from './pecas';
 import { sealing, useCenas, type Votacao } from './useCenas';
 import { END, LIST } from './useVotar';
@@ -80,9 +80,9 @@ export default function Votar({ start }: { start?: 'lista' }) {
                 <button className="vtalt" onClick={v.back}>Voltar</button>
                 {v.failed && <><p>Não consegui carregar seus votos. Confira a internet.</p><button className="vtgo" onClick={v.retry}>Tentar de novo</button></>}
               </div>
-            ) : intro ? <Intro v={v} />
+            ) : intro ? (v.rules ? <Rules v={v} /> : <Intro v={v} />)
               : v.step === LIST ? (sealing(v.scene) < 1 ? <List v={v} /> : null) : v.step === END ? <End v={v} /> : v.search.open && !wide ? null : <Voting v={v} />}
-            {v.ready && <VoteEnvelope v={v} intro={intro} />}
+            {v.ready && <VoteEnvelope v={v} intro={intro && !v.rules} />}
           </div>
           {v.search.open && <SearchView v={v} />}
           {v.ask && <AskSeen v={v} />}

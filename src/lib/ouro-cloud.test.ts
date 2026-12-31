@@ -38,7 +38,7 @@ describe('Lanterninha de Ouro na nuvem', () => {
     const cloud = await abrir();
     expect(await cloud.sendOuro('teste', [voto])).toBe('');
     expect(m.rpc).toHaveBeenCalledWith('ouro_send', {
-      ed: 'teste', votes: [{ category: 'ano', film_id: 1, person_id: null, info: { t: 'Bacurau', y: '2026', img: '/b.jpg' } }],
+      ed: 'teste', votes: [{ category: 'ano', place: 1, film_id: 1, person_id: null, info: { t: 'Bacurau', y: '2026', img: '/b.jpg' } }],
     });
   });
   it('explica quando a votação está fechada', async () => {
@@ -68,6 +68,11 @@ describe('Lanterninha de Ouro na nuvem', () => {
     m.linhas = [{ category: 'ano', film_id: 1, person_id: null, info: { t: 'Bacurau', y: '2026', img: '/b.jpg' } }, { category: 'xyz' }];
     expect(await cloud.myOuro('2026')).toEqual([voto]);
     expect(m.filtros).toEqual([['user_id', ID], ['edition', '2026']]);
+  });
+  it('devolve as escolhas na ordem dos lugares, venham como vierem', async () => {
+    const cloud = await abrir();
+    m.linhas = [3, 1, 2].map((place) => ({ category: 'ano', place, film_id: place * 10, person_id: null, info: { t: 'F' + place } }));
+    expect((await cloud.myOuro('2026')).map((v) => v.film.id)).toEqual([10, 20, 30]);
   });
   it('erro ao ler não parece "não votou"', async () => {
     const cloud = await abrir();
