@@ -5,8 +5,8 @@ import { useEffect, useRef, useState, type RefObject } from 'react';
 import { cloud, useCloud } from '../lib/cloud';
 import { films, useFilms } from '../lib/films';
 import { keys } from '../lib/keys';
-import { canSend, isPersonCat, OURO_CATS, OURO_MIN_SEEN, ouroEdition, sameVote, toggleVote, type OuroVote } from '../lib/ouro';
-import { candidates, joinList, loadOuroFilms, madeBy, moreFor, optionsFor, searchOuro, type OuroOption } from '../lib/ouro-filmes';
+import { canSend, isPersonCat, OURO_CATS, OURO_MIN_SEEN, ouroEdition, maxOf, promote, sameVote, sameVotes, toggleVote, type OuroVote } from '../lib/ouro';
+import { candidates, joinList, loadOuroFilms, madeBy, makerOf, moreFor, optionsFor, searchOuro, type OuroOption } from '../lib/ouro-filmes';
 import { ouroDraft } from '../lib/ouro-rascunho';
 import { queryClient } from '../lib/query';
 import { nav } from '../nav';
@@ -15,10 +15,10 @@ import { nav } from '../nav';
 export const LIST = OURO_CATS.length + 1, END = LIST + 1;
 
 /** Uma opção pronta para mostrar. */
-export interface Choice { key: string; option: OuroOption; on: boolean; seen: boolean }
+export interface Choice { key: string; option: OuroOption; on: boolean; /** 1 a 3; 0 = não escolhido */ place: number; seen: boolean }
 
-const optionKey = (o: OuroOption) => `${o.person?.id ?? ''}|${o.film.id}`;
-const sameSet = (a: OuroVote[], b: OuroVote[]) => a.length === b.length && a.every((v) => b.some((x) => sameVote(v, x)));
+/** O nome de uma opção: a pessoa (se houver) e o filme. */
+export const optionKey = (o: Pick<OuroOption, 'film' | 'person'>) => `${o.person?.id ?? ''}|${o.film.id}`;
 
 /** `busy`: tem uma cena no meio (useCenas.ts). O voltar do celular espera ela acabar. */
 export function useVotar(start?: 'lista', busy?: RefObject<boolean>) {
@@ -36,6 +36,7 @@ export function useVotar(start?: 'lista', busy?: RefObject<boolean>) {
   const [at, setStep] = useState<number | null>(start === 'lista' ? LIST : null);
   const step = at ?? (sent ? LIST : 0);
   const [draft, setDraft] = useState<OuroVote[] | null>(null);
+  const [rules, setRules] = useState(false); // "Como funciona", entre a abertura e a primeira categoria
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState<string | null>(null); // null = busca fechada
   const [asked, setAsked] = useState('');
@@ -47,7 +48,9 @@ export function useVotar(start?: 'lista', busy?: RefObject<boolean>) {
 
   const cat = OURO_CATS[Math.min(Math.max(step, 1), OURO_CATS.length) - 1];
   const person = isPersonCat(cat);
-  const vote = votes.find((v) => v.cat === cat);
+  const picks = votes.filter((v) => v.cat === cat);
+  const vote = picks[0], max = maxOf(cat);
+  const [full, setFull] = useState(0); // quantas vezes tentou uma quarta escolha. 0 = sem aviso
 
   // Os filmes da pessoa que valem. O nome muda quando ela marca um filme ou muda uma nota
   const signature = candidates(all).map((f) => `${f.id}:${f.s ?? ''}`).join();
@@ -58,10 +61,11 @@ export function useVotar(start?: 'lista', busy?: RefObject<boolean>) {
   const seenIds = new Set(all.filter((f) => f.st !== 'want').map((f) => f.id));
   const isSeen = (o: OuroOption) => seenIds.has(o.film.id);
   const loaded = mine.data ? joinList(mine.data.films, mine.data.list, late) : [];
+  const chosen = (o: OuroOption) => picks.some((p) => sameVote({ cat, ...o }, p));
   const options = optionsFor(cat, loaded);
   // Quem veio da busca pode não estar na lista (ex.: um papel menor): entra na frente, para continuar à vista
-  if (vote && !options.some((o) => sameVote({ cat, ...o }, vote))) options.unshift({ film: vote.film, person: vote.person });
-  const choices: Choice[] = options.map((o) => ({ key: optionKey(o), option: o, on: sameVote({ cat, ...o }, vote), seen: isSeen(o) }));
+  picks.forEach((p) => { if (!options.some((o) => sameVote({ cat, ...o }, p))) options.unshift({ film: p.film, person: p.person }); });
+  const choices: Choice[] = options.map((o) => ({ key: optionKey(o), option: o, on: chosen(o), place: picks.findIndex((p) => sameVote({ cat, ...o }, p)) + 1, seen: isSeen(o) }));
   const voteFilm = vote && loaded.find((f) => f.film.id === vote.film.id);
 
   // A busca espera a pessoa parar de digitar
@@ -75,18 +79,20 @@ export function useVotar(start?: 'lista', busy?: RefObject<boolean>) {
 
   const seen = all.filter((f) => f.st !== 'want').length;
   const change = (next: OuroVote[]) => { setDraft(next); setError(''); if (uid) ouroDraft.keep(edition, uid, next); };
-  const go = (to: number) => { setAsk(null); setText(null); setError(''); setEditing(false); setStep(to); };
+  const go = (to: number) => { setAsk(null); setText(null); setError(''); setFull(0); setRules(false); setEditing(false); setStep(to); };
   const closeSearch = () => setText(null);
   const cast = (o: OuroOption) => { change(toggleVote(votes, { cat, film: o.film, ...(o.person ? { person: o.person } : {}) })); };
-  const chosen = (o: OuroOption) => sameVote({ cat, ...o }, vote);
+  /** Os três lugares estão ocupados: precisa tirar um antes. A decepção, que é uma só, troca direto */
+  const blocked = (o?: OuroOption) => max > 1 && picks.length >= max && !(o && chosen(o));
   /** Só vale votar no que a pessoa viu: filme fora dos vistos pergunta antes. Tirar o voto nunca pergunta. */
-  const choose = (o: OuroOption) => { if (chosen(o) || isSeen(o)) cast(o); else setAsk(o); };
+  const choose = (o: OuroOption) => { if (blocked(o)) return setFull((n) => n + 1); setFull(0); if (chosen(o) || isSeen(o)) cast(o); else setAsk(o); };
 
   /** Volta um passo. Devolve false quando não há mais para onde: aí a votação fecha. */
   const back = (): boolean => {
     if (sending || busy?.current) return true;
     if (ask) setAsk(null);
     else if (text !== null) closeSearch();
+    else if (rules) setRules(false);
     else if (editing) go(LIST);
     else if (step === END || step === 0 || (step === LIST && sent)) return false;
     else if (step === 1 && sent) go(LIST); // refazendo do zero: a abertura já passou
@@ -114,14 +120,19 @@ export function useVotar(start?: 'lista', busy?: RefObject<boolean>) {
   const finish = () => { setSending(false); setDraft(null); go(END); };
 
   const toGo = Math.max(0, OURO_MIN_SEEN - seen);
-  const canSave = canSend(votes) && !sending && !(sent && sameSet(votes, sentVotes));
-  const next = () => go(editing ? LIST : step + 1);
+  const canSave = canSend(votes) && !sending && !(sent && sameVotes(votes, sentVotes));
+  const next = () => step === 0 && !rules ? setRules(true) : go(editing ? LIST : step + 1);
   /** O que o Enter faz: o botão principal da tela. Sem escolha feita, nada, para ninguém pular uma categoria sem querer */
   const enter = !uid || !sentQuery.isSuccess || toGo ? null
     : step === 0 ? next : step === LIST ? (canSave ? send : null) : step === END ? null : vote || editing ? next : null;
 
   return {
-    step, cat, person, votes, vote, choices, editing, sending, error, sent,
+    rules, step, cat, person, votes, vote, picks, full, choices, max, blocked,
+    /** O 2º ou o 3º vira o 1º */
+    first: (p: OuroVote) => { setFull(0); change(promote(votes, p)); },
+    /** Quem fez, nas categorias técnicas: a foto redondinha do pôster */
+    makerOf: (p: OuroVote) => { const f = loaded.find((x) => x.film.id === p.film.id); return f && makerOf(cat, f); },
+    editing, sending, error, sent,
     loggedIn: !!uid,
     /** Já se sabe quem está na conta e o que ela enviou */
     ready: account.checked && (!uid || sentQuery.isSuccess),
@@ -129,7 +140,7 @@ export function useVotar(start?: 'lista', busy?: RefObject<boolean>) {
     /** Quantos filmes vistos ainda faltam para poder votar */
     toGo,
     /** Mudou algo depois de enviar e ainda não salvou */
-    changed: sent && !sameSet(votes, sentVotes),
+    changed: sent && !sameVotes(votes, sentVotes),
     canSend: canSend(votes),
     /** Dá para enviar agora: tem voto, não está enviando e mudou alguma coisa */
     canSave, enter,
@@ -157,7 +168,7 @@ export function useVotar(start?: 'lista', busy?: RefObject<boolean>) {
       idle: !typed,
       busy: searching && (asked !== typed || search.isPending), failed: searching && search.isError,
       none: searching && asked === typed && !!search.data && !search.data.length,
-      start: () => { setText(''); setAsked(''); }, close: closeSearch, type: setText,
+      start: () => { if (blocked()) return setFull((n) => n + 1); setText(''); setAsked(''); }, close: closeSearch, type: setText,
       pick(o: OuroOption) {
         if (chosen(o)) return closeSearch(); // já é o voto: escolher de novo não tira
         choose(o);

@@ -14,6 +14,10 @@ describe('sons da votação', () => {
     expect([1, 2, 5, 7, 14].map((step) => entra(semDecepcao(step)))).toEqual(['entra0', 'entra1', 'entra4', 'entra5', 'entra12']);
     expect([1, 3, 4, 7, 8].map((step) => camadas(antes(todos, step).length).filter(Boolean).length)).toEqual([1, 1, 2, 2, 3]);
   });
+  it('o top 3 de uma categoria é um ingresso só', () => {
+    const voto = (cat: string, id: number) => ({ cat, film: { id, t: 'A' } }) as OuroVote;
+    expect(antes([voto('foto', 1), voto('foto', 2), voto('foto', 3), voto('roteiro', 1)], 3).map((v) => [v.cat, v.film.id])).toEqual([['foto', 1], ['roteiro', 1]]);
+  });
   it('a música ganha camadas com 3 e com 7 votos', () => {
     expect([0, 2, 3, 6, 7].map((n) => camadas(n).filter(Boolean).length)).toEqual([1, 1, 2, 2, 3]);
   });

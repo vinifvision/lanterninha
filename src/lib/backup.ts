@@ -3,7 +3,7 @@
 import { cloud } from './cloud';
 import { cleanFilm, films } from './films';
 import { today } from './format';
-import type { OuroVote } from './ouro';
+import { votesToRows, type OuroVote } from './ouro';
 import type { Film } from './types';
 
 const SEM_VOTOS = ' Não consegui incluir seus votos do Lanterninha de Ouro.';
@@ -22,7 +22,7 @@ export async function exportBackup(): Promise<string> {
   const note = votes ? '' : SEM_VOTOS;
   const json = JSON.stringify({
     app: 'lanterninha', versao: 1, exportadoEm: new Date().toISOString(), filmes: films.all,
-    ...(votes?.length ? { ouro: { '2026': votes } } : {}),
+    ...(votes?.length ? { ouro: { '2026': votesToRows(votes).map(({ place }, i) => ({ ...votes[i], lugar: place })) } } : {}),
   }, null, 1);
   try {
     const file = new File([json], name, { type: 'application/json' });

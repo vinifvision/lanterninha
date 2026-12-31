@@ -1,11 +1,11 @@
-// Peças da votação: ícones, foto da pessoa, o pôster que voa e o envelope. Medidas e desenhos do Main.dc.html.
-import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+// Peças da votação: ícones, foto da pessoa e o envelope. Medidas e desenhos do Main.dc.html.
+import { useId, useState, type ReactNode } from 'react';
 import { posterUrl } from '../lib/api';
-import { usePlayerOn } from '../lib/player';
+import { usePlayerOn, type Player } from '../lib/player';
 import { OURO_INFO } from '../lib/ouro';
-import { som } from './som';
+import { musica, som } from './som';
 import { END } from './useVotar';
-import { sealing, type From, type Votacao } from './useCenas';
+import { sealing, type Votacao } from './useCenas';
 
 const LINE = { fill: 'none', stroke: 'currentColor', strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true } as const;
 export const BackIcon = () => <svg width="20" height="20" viewBox="0 0 24 24" strokeWidth="2.2" {...LINE}><path d="M15 5l-7 7 7 7" /></svg>;
@@ -27,39 +27,26 @@ export function Faces({ who, big }: { who: { name: string; photo: string; photo2
   return <span className="vtduo"><Face name={first} photo={who.photo} big={big} /><Face name={second} photo={who.photo2} big={big} /></span>;
 }
 
-/** Liga e desliga o som. O aparelho lembra da escolha. */
-export function SoundButton() {
-  const on = usePlayerOn(som);
+/** Liga e desliga um dos dois: a música (nota) ou os efeitos (alto-falante). O aparelho lembra da escolha. */
+function SoundButton({ player, name, off, icon }: { player: Player; name: string; off: string; icon: ReactNode }) {
+  const on = usePlayerOn(player);
+  const [said, setSaid] = useState(0); // depois do toque, diz por um instante o que mudou
   return (
-    <button className="vtsound" aria-label={on ? 'Desligar o som' : 'Ligar o som'} onClick={() => som.toggle()}>
-      <svg width="19" height="19" viewBox="0 0 24 24" strokeWidth="2" {...LINE}>
-        <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5Z" />
-        <path d={on ? 'M15.5 9a4.2 4.2 0 0 1 0 6 M18 6.5a7.8 7.8 0 0 1 0 11' : 'M16 9.5l5 5 M21 9.5l-5 5'} />
-      </svg>
+    <button className="vtsound" data-off={!on || undefined} aria-label={`${on ? 'Desligar' : 'Ligar'} ${name}`} title={`${on ? 'Desligar' : 'Ligar'} ${name}`} onClick={() => { player.toggle(); setSaid((n) => n + 1); }}>
+      <svg width="19" height="19" viewBox="0 0 24 24" strokeWidth="2" {...LINE}>{icon}{!on && <path d="M4 4l16 16" />}</svg>
+      {said > 0 && <span key={said} aria-hidden="true">{on ? off.replace('desligad', 'ligad') : off}</span>}
     </button>
   );
 }
+export const SoundButtons = () => (
+  <div className="vtsounds">
+    <SoundButton player={musica} name="a música" off="Música desligada" icon={<><path d="M9 17.5V5.5l10-2v12" /><circle cx="6.5" cy="17.5" r="2.5" /><circle cx="16.5" cy="15.5" r="2.5" /></>} />
+    <SoundButton player={som} name="os efeitos" off="Efeitos desligados" icon={<><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5Z" /><path d="M15.5 9a4.2 4.2 0 0 1 0 6 M18 6.5a7.8 7.8 0 0 1 0 11" /></>} />
+  </div>
+);
 
 /** Foto grande por cima da pequena. A pequena já está na tela, na lista: assim nada voa vazio enquanto a grande baixa. */
 export const Photo = ({ small, big }: { small: ReactNode; big: ReactNode }) => <span className="vtphoto"><span aria-hidden="true">{small}</span><span>{big}</span></span>;
-
-/** O escolhido voa da lista até a luz, e uma onda dourada sai dele quando chega. Sem `n`, já nasce no lugar. */
-export function Flight({ n, from, children }: { n: number; from: From | null; children: ReactNode }) {
-  const box = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const el = box.current, target = el?.querySelector<HTMLElement>('.vtposter, .vtface'), stage = el?.parentElement;
-    if (!n || !el || !target || !stage) return;
-    const r = stage.getBoundingClientRect(), k = r.width / stage.offsetWidth;
-    if (!from || !k) return;
-    // Onde a foto está em relação ao meio do palco, que é o ponto em volta do qual o conjunto encolhe
-    const px = target.offsetLeft + target.offsetWidth / 2 - stage.offsetWidth / 2, py = target.offsetTop + target.offsetHeight / 2 - stage.offsetHeight / 2;
-    const s = from.w / k / target.offsetWidth;
-    el.style.setProperty('--x', `${(from.x - r.left - r.width / 2) / k - s * px}px`);
-    el.style.setProperty('--y', `${(from.y - r.top - r.height / 2) / k - s * py}px`);
-    el.style.setProperty('--s', String(s));
-  }, [n, from]);
-  return <div className="vtfly" ref={box} data-fly={n > 0 || undefined}>{children}</div>;
-}
 
 const TILT = [-2.2, 1.6, -0.8, 2.4, -1.6, 0.6];
 
@@ -84,6 +71,7 @@ export function VoteEnvelope({ v, intro }: { v: Votacao; intro: boolean }) {
         <div className="vtslip"><div>
           <small>{OURO_INFO[v.cat].name}</small>
           <b data-size={name.length > 40 ? 'xs' : name.length > 26 ? 's' : undefined}>{name}</b>
+          {v.picks.slice(1).map((p, n) => <em key={n}>{n + 2}º {p.person?.name ?? p.film.t}</em>)}
         </div></div>
       )}
       <svg className="vtfrente" viewBox="0 0 300 204" width="300" height="204">

@@ -1,8 +1,9 @@
 // O roteiro da votação: o que se move, quando e com que som. Fica por cima do useVotar, que continua cuidando só dos votos.
 // Portado de lanterninha-ouro/desenho/Main.dc.html (guarda, lacra, pega, comecar). Os movimentos em si moram no votar.css.
 import { useEffect, useRef, useState } from 'react';
-import { antes, camadas, entra, FUNDO, som } from './som';
-import { END, LIST, useVotar, type Choice } from './useVotar';
+import type { OuroVote } from '../lib/ouro';
+import { antes, camadas, entra, FUNDO, ingressos, musica, som } from './som';
+import { END, LIST, optionKey, useVotar, type Choice } from './useVotar';
 
 /** i1: a abertura sai. g0 a g4: o voto vira ingresso, o envelope sobe, o ingresso cai dentro, o envelope desce.
  *  p1 e p2: a decepção, que é só da pessoa, desliza para baixo sem envelope.
@@ -14,8 +15,11 @@ export const sealing = (s: Cena | null) => (s?.[0] === 'f' ? Number(s[1]) : -1);
 /** De onde o pôster sai voando: o meio e a largura da foto tocada, na tela. null = de baixo (veio da busca). */
 export interface From { x: number; y: number; w: number }
 
-const quiet = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+export const quiet = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const where = (el: Element): From => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width }; };
+
+/** Ninguém voando. `key` diz qual opção voa */
+const STILL = { n: 0, from: null };
 
 export function useCenas(start?: 'lista') {
   const busy = useRef(false);
@@ -23,11 +27,11 @@ export function useCenas(start?: 'lista') {
   const last = useRef(v);
   last.current = v;
   const [scene, setScene] = useState<Cena | null>(null);
-  const [flight, setFlight] = useState<{ n: number; from: From | null }>({ n: 0, from: null });
+  const [flight, setFlight] = useState<{ n: number; from: From | null; key?: string }>(STILL);
   const asked = useRef<From | null>(null); // o filme que abriu o "Você já viu?"
   const voting = v.step > 0 && v.step < LIST;
   /** O que já ficou para trás. Em "Seus votos" e ao trocar um só, são todos */
-  const past = voting && !v.editing ? antes(v.votes, v.step) : v.step === 0 ? [] : v.votes;
+  const past = voting && !v.editing ? antes(v.votes, v.step) : v.step === 0 ? [] : ingressos(v.votes);
   // No meio da cena nada responde. No g4 a próxima categoria já está na tela: aí responde
   const going = scene !== null && scene !== 'g4';
   busy.current = going;
@@ -35,7 +39,7 @@ export function useCenas(start?: 'lista') {
   // Categoria nova: entra já escondida e aparece subindo
   const [shown, setShown] = useState(v.step);
   const [out, setOut] = useState(false);
-  if (shown !== v.step) { setShown(v.step); setFlight({ n: 0, from: null }); if (!quiet()) setOut(true); }
+  if (shown !== v.step) { setShown(v.step); setFlight(STILL); if (!quiet()) setOut(true); }
   useEffect(() => {
     if (!out) return;
     const t = setTimeout(() => setOut(false), 50);
@@ -43,19 +47,19 @@ export function useCenas(start?: 'lista') {
   }, [out, v.step]);
 
   // ---- som
-  const music = () => som.music(FUNDO, 0.1, 24.1);
+  const music = () => musica.music(FUNDO, 0.1, 24.1);
   const play = (name: string) => { void som.play(name); music(); };
   const canVote = v.ready && v.loggedIn && !v.toGo;
-  useEffect(() => { if (canVote) som.preload(); }, [canVote]);
+  useEffect(() => { if (canVote) { som.preload(); musica.preload(); } }, [canVote]);
   // Quem já votou cai em "Seus votos": a música começa ali, sem esperar outro toque
   const inList = canVote && v.step === LIST;
   useEffect(() => { if (inList) music(); }, [inList]);
-  useEffect(() => () => som.stop(), []);
+  useEffect(() => () => { som.stop(); musica.stop(); }, []);
   const before = useRef(v.step);
   useEffect(() => {
     if (v.step === LIST && before.current > 0 && before.current < LIST) play('lista');
     before.current = v.step;
-    if (v.step !== END) som.mix(camadas(past.length)); // no fim, a música volta só depois do último acorde do envio
+    if (v.step !== END) musica.mix(camadas(past.length)); // no fim, a música volta só depois do último acorde do envio
     // só na troca de tela: escolher ou tirar um voto não mexe na música
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [v.step]);
@@ -70,7 +74,7 @@ export function useCenas(start?: 'lista') {
   const next = () => {
     if (busy.current) return;
     if (v.step === 0) {
-      play('abre');
+      play(v.rules ? 'vira' : 'abre');
       if (quiet()) return v.next();
       begin('i1');
       return at(0.42, () => { setScene(null); last.current.next(); });
@@ -101,7 +105,7 @@ export function useCenas(start?: 'lista') {
     if (busy.current || !await v.send() || !alive.current) return;
     if (quiet()) return last.current.finish();
     begin('f0');
-    som.mix([0, 0, 0], 0.25);
+    if (som.on) musica.mix([0, 0, 0], 0.25); // o envio tem o próprio acorde. Sem os efeitos, a música segue
     const zero = await som.cue('envio');
     if (!alive.current) return;
     // A imagem segue o relógio do áudio: cada tempo é contado do segundo 0 do som
@@ -114,16 +118,20 @@ export function useCenas(start?: 'lista') {
     when(3.4, () => setScene('f6'));
     when(4.4, () => setScene('f7'));
     when(4.95, () => { setScene(null); last.current.finish(); });
-    when(8.5, () => som.mix(camadas(total.current)));
+    when(8.5, () => musica.mix(camadas(total.current)));
   };
 
   const count = useRef(0);
-  const fly = (from: From | null) => { play(`pega${count.current++ % 3}`); setFlight({ n: count.current, from }); };
+  const catches = () => play(`pega${count.current++ % 3}`);
+  const fly = (o: Choice['option'], from: From | null) => { catches(); setFlight({ n: count.current, from, key: optionKey(o) }); };
+  /** O top 3 está completo: som, vibração e o aviso embaixo treme de novo */
+  const refuse = () => { play('pula'); try { navigator.vibrate?.(40); } catch { /* sem vibração */ } };
   /** `photo`: a foto tocada, de onde o pôster sai voando */
   const pick = (c: Choice, photo: Element) => {
     if (busy.current) return;
     if (c.on) play('tira');
-    else if (c.seen) fly(where(photo));
+    else if (v.blocked(c.option)) refuse();
+    else if (c.seen) fly(c.option, where(photo));
     else asked.current = where(photo);
     v.pick(c.option);
   };
@@ -135,18 +143,19 @@ export function useCenas(start?: 'lista') {
     /** Quantos papéis aparecem dentro do envelope */
     papers: Math.min(6, others + (scene === 'g3' ? 1 : 0)),
     next, pick, send,
+    first: (p: OuroVote) => { if (busy.current) return; catches(); setFlight(STILL); v.first(p); },
     enter: going ? null : v.enter === v.next ? next : v.enter && (() => void send()),
     back: () => { if (!busy.current) v.back(); },
     open: (i: number) => { play('pula'); v.open(i); },
     restart: () => { play('pula'); v.restart(); },
     review: () => { music(); v.review(); },
-    ask: v.ask && { ...v.ask, yes: () => { fly(asked.current); v.ask!.yes(); } },
+    ask: v.ask && { ...v.ask, yes: () => { fly(v.ask!, asked.current); v.ask!.yes(); } },
     search: {
       ...v.search,
-      start: () => { if (busy.current) return; play('pula'); v.search.start(); },
+      start: () => { if (busy.current) return; if (v.blocked()) refuse(); else play('pula'); v.search.start(); },
       pick(c: { option: Choice['option']; on: boolean; seen: boolean }) {
         asked.current = null;
-        if (!c.on && c.seen) fly(null);
+        if (!c.on && c.seen) fly(c.option, null);
         v.search.pick(c.option);
       },
     },

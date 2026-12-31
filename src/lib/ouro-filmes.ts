@@ -180,6 +180,13 @@ export function madeBy(cat: OuroCat, f: OuroFilm): string {
   return area && f.heads[area[0]].length ? area[1] + joinNames(f.heads[area[0]]) : '';
 }
 
+/** A foto redondinha de quem fez, nas categorias técnicas. Sem foto no TMDB, nada: o nome já aparece embaixo. */
+export function makerOf(cat: OuroCat, f: OuroFilm): { name: string; photo: string; photo2?: string } | undefined {
+  const area = AREA[cat];
+  const [a, b] = area ? f.heads[area[0]].filter((p) => p.photo) : [];
+  return a && { name: b ? `${a.name} e ${b.name}` : a.name, photo: a.photo, ...(b ? { photo2: b.photo } : {}) };
+}
+
 /** Busca filmes que valem. Resultado que não deu para conferir fica de fora; se nenhum deu, é erro. */
 async function searchFilms(q: string): Promise<OuroFilm[]> {
   const { results } = await searchPage(q, 1);

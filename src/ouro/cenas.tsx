@@ -4,10 +4,11 @@ import { useEffect, useRef } from 'react';
 import { useWide } from '../components/hooks';
 import { Poster } from '../components/Poster';
 import { fmt } from '../lib/format';
-import { OURO_CATS, OURO_INFO, OURO_MIN_SEEN } from '../lib/ouro';
+import { OURO_CATS, OURO_INFO, OURO_MIN_SEEN, OURO_POINTS } from '../lib/ouro';
 import type { OuroOption } from '../lib/ouro-filmes';
 import { nav } from '../nav';
-import { BackIcon, Faces, FindIcon, Flight, GoIcon, Photo, SoundButton } from './pecas';
+import { BackIcon, Faces, FindIcon, GoIcon, SoundButtons } from './pecas';
+import { Podium } from './podio';
 import { sealing, type Votacao } from './useCenas';
 import { END, LIST, type Choice } from './useVotar';
 
@@ -55,10 +56,24 @@ export function Intro({ v }: { v: Votacao }) {
   );
 }
 
-const label = (o: OuroOption, seen: boolean) => (o.person ? `${o.person.name}, ${o.film.t}` : o.film.t + (o.s ? `, sua nota ${fmt(o.s)}` : '')) + (seen ? '' : ', você ainda não marcou como visto');
-/** Nome comprido encolhe para não descer em cima da lista. */
-const size = (t: string) => (t.length > 34 ? 'xs' : t.length > 24 ? 's' : undefined);
+/** Antes da primeira categoria: o que a pessoa vai fazer e quanto vale cada lugar. */
+export function Rules({ v }: { v: Votacao }) {
+  return (
+    <div className="vtrules" data-out={v.scene === 'i1' || undefined}>
+      <div className="vtbar"><Back v={v} /></div>
+      <h1>Como funciona</h1>
+      <p>Em cada categoria, monte o seu top 3 com o que você viu. Se quiser, escolha só o 1º.</p>
+      <ul>{[2, 1, 3].map((n) => <li key={n} className={`p${n}`}><b>{n}º</b><span><strong>{OURO_POINTS[n - 1]}</strong>{OURO_POINTS[n - 1] === 1 ? 'ponto' : 'pontos'}</span></li>)}</ul>
+      <dl>
+        <dt>Quem ganha?</dt><dd>Quem somar mais pontos, levando em conta quantos votantes viram o filme. Assim, filme pouco visto também tem chance.</dd>
+        <dt>E a Maior decepção?</dt><dd>É só sua. Não vale pontos e ninguém mais vê.</dd>
+      </dl>
+      <footer><button className="vtgo" onClick={v.next}>Entendi, vamos lá</button></footer>
+    </div>
+  );
+}
 
+const label = (o: OuroOption, seen: boolean) => (o.person ? `${o.person.name}, ${o.film.t}` : o.film.t + (o.s ? `, sua nota ${fmt(o.s)}` : '')) + (seen ? '' : ', você ainda não marcou como visto');
 export function Voting({ v }: { v: Votacao }) {
   const { name, hint } = OURO_INFO[v.cat];
   const wide = useWide(); // no computador as fotos são maiores: pede arquivos maiores
@@ -74,16 +89,17 @@ export function Voting({ v }: { v: Votacao }) {
   const mine = v.choices.filter((c) => !c.option.listed), rest = v.choices.filter((c) => c.option.listed);
   const card = (c: Choice) => {
     const { key, option: o, on, seen } = c;
+    const badge = c.place > 0 && v.max > 1 && <i className="vtbadge">{c.place}º</i>;
     return (
-      <button key={key} aria-label={label(o, seen)} aria-pressed={on} onClick={(e) => v.pick(c, e.currentTarget.querySelector('.vtf, .f') ?? e.currentTarget)}>
+      <button key={key} aria-label={label(o, seen) + (c.place && v.max > 1 ? `, seu ${c.place}º` : '')} aria-pressed={on} onClick={(e) => v.pick(c, e.currentTarget.querySelector('.vtf, .f') ?? e.currentTarget)}>
         {o.person ? (
           <>
-            <span className="vtp"><span className="f"><Faces who={o.person} /></span><span className="m"><Poster img={o.film.img} title={o.film.t} size={wide ? 'w185' : 'w92'} /></span></span>
+            <span className="vtp"><span className="f"><Faces who={o.person} /></span><span className="m"><Poster img={o.film.img} title={o.film.t} size={wide ? 'w185' : 'w92'} /></span>{badge}</span>
             <b>{o.person.name}</b><small>{o.film.t}</small>
           </>
         ) : (
           <>
-            <span className="vtf"><Poster img={o.film.img} title={o.film.t} size={wide ? 'w342' : 'w185'} /></span>
+            <span className="vtw"><span className="vtf"><Poster img={o.film.img} title={o.film.t} size={wide ? 'w342' : 'w185'} /></span>{badge}</span>
             <small>{o.film.t}</small>{o.s ? <b><i>★</i> {fmt(o.s)}</b> : null}
           </>
         )}
@@ -96,7 +112,10 @@ export function Voting({ v }: { v: Votacao }) {
       {v.person ? <><span><FindIcon /></span>Outra pessoa</> : <span><FindIcon />Vi outro</span>}
     </button>
   );
-  const who = v.choices.find((c) => c.on)?.option.person ?? v.vote?.person; // na lista vem a dupla de direção completa
+  // Uma frase só, que muda conforme o momento
+  const guide = v.max === 1 ? ''
+    : !v.picks.length ? 'Escolha até 3, em ordem. O 1º vale mais.'
+      : v.picks.length === 1 ? 'Quer um 2º e um 3º? É opcional.' : `${wide ? 'Clique' : 'Toque'} no ${v.picks.length > 2 ? '2º ou no 3º' : '2º'} para ele virar o 1º.`;
   return (
     <div className="vtvote">
       <div className="vtbar">
@@ -105,34 +124,14 @@ export function Voting({ v }: { v: Votacao }) {
           {OURO_CATS.map((c, i) => <i key={c} className={i < v.step ? 'on' : ''} />)}
         </div>
         <span className="vtcount" aria-hidden="true">{v.step} de {OURO_CATS.length}</span>
-        <SoundButton />
+        <SoundButtons />
       </div>
       <div className="vtmain" data-scene={v.scene ?? undefined} data-out={v.out || undefined}>
         <header><h1 className={name.length > 22 ? 'long' : ''}>{name}</h1><p>{hint}</p></header>
         <div className="vtstage" aria-live="polite">
-          {!v.vote ? <div className="vtempty">{invite}</div> : (
-            <Flight key={v.flight.n} {...v.flight}>
-              {v.vote.person ? (
-                <>
-                  <i className="vtwave round" />
-                  <div className="vtface"><Photo key={v.vote.person.id} small={<Faces who={who!} />} big={<Faces who={who!} big />} /></div>
-                  <div className="vtmini"><Poster key={v.vote.film.id} img={v.vote.film.img} title={v.vote.film.t} size={wide ? 'w342' : 'w185'} /></div>
-                </>
-              ) : (
-                <>
-                  <i className="vtwave" />
-                  <div className="vtposter"><Photo key={v.vote.film.id} small={<Poster img={v.vote.film.img} title={v.vote.film.t} size={wide ? 'w342' : 'w185'} />}
-                    big={<Poster img={v.vote.film.img} title={v.vote.film.t} size={wide ? 'w780' : 'w500'} fallback={false} />} /></div>
-                </>
-              )}
-              <div className="vtname">
-                <b data-size={size(v.vote.person?.name ?? v.vote.film.t)}>{v.vote.person?.name ?? v.vote.film.t}</b>
-                <small>{v.vote.person ? v.vote.film.t : v.madeBy}</small>
-              </div>
-            </Flight>
-          )}
+          <Podium v={v} invite={invite} />
         </div>
-        <div className={`vtgrid${v.person ? ' people' : ''}${v.vote ? ' chosen' : ''}`} ref={grid} role="group" aria-label={v.person ? 'Pessoas' : 'Filmes'}>
+        <div className={`vtgrid${v.person ? ' people' : ''}${v.picks.length >= v.max ? ' chosen' : ''}`} ref={grid} role="group" aria-label={v.person ? 'Pessoas' : 'Filmes'}>
           {v.loading && !v.choices.length && Array.from({ length: v.person ? 6 : 8 }, (_, i) => <span key={i} className="vtwait" aria-hidden="true" />)}
           {mine.length > 0 && <h2>{v.person ? 'Dos filmes que você viu' : 'Você viu'}</h2>}
           {mine.map(card)}
@@ -142,7 +141,16 @@ export function Voting({ v }: { v: Votacao }) {
           {v.noList && <p className="vtmiss">Não consegui carregar a lista de filmes de 2026. <button onClick={v.reload}>Tentar de novo</button></p>}
           {v.missing > 0 && <p className="vtmiss">Não consegui conferir {v.missing === 1 ? '1 filme' : `${v.missing} filmes`}. <button onClick={v.reload}>Tentar de novo</button></p>}
         </div>
-        <footer><button className={`vtgo${v.vote || v.editing ? '' : ' skip'}`} onClick={v.next}>{v.editing ? 'Pronto' : !v.vote ? 'Pular esta categoria' : last ? 'Conferir meus votos' : 'Próxima'}</button></footer>
+        <footer>
+          {guide && (
+            <div className="vtguide">
+              <p role="status">{guide}</p>
+              {/* a chave muda a cada tentativa: o aviso treme de novo */}
+              {v.full > 0 && <p className="vtfull" key={v.full} role="alert"><b>Você já escolheu 3</b>Para trocar, toque em um deles na lista e ele sai.</p>}
+            </div>
+          )}
+          <button className={`vtgo${v.vote || v.editing ? '' : ' skip'}`} onClick={v.next}>{v.editing ? 'Pronto' : !v.vote ? 'Pular esta categoria' : last ? 'Conferir meus votos' : 'Próxima'}</button>
+        </footer>
       </div>
     </div>
   );
@@ -202,16 +210,16 @@ export function List({ v }: { v: Votacao }) {
   const { changed, sent } = text.current;
   return (
     <div className="vtlist" data-out={v.scene === 'f0' || undefined}>
-      <div className="vtbar"><Back v={v} /><SoundButton /></div>
+      <div className="vtbar"><Back v={v} /><SoundButtons /></div>
       <h1>Seus votos</h1>
       <p>{changed ? 'Você ainda não enviou as mudanças. Até lá, valem os votos de antes.' : <>{sent && 'Já enviados. '}<span className="cel">Toque</span><span className="pc">Clique</span> em um para mudar.</>}</p>
       <div className="vtrows">
         {OURO_CATS.map((c, i) => {
-          const x = v.votes.find((y) => y.cat === c);
+          const [x, ...more] = v.votes.filter((y) => y.cat === c);
           return (
             <button key={c} style={{ animationDelay: `${i * 0.035}s` }} onClick={() => v.open(i)}>
               <span className="vtthumb">{x && <Poster img={x.film.img} title={x.film.t} size="w92" />}</span>
-              <span><small>{OURO_INFO[c].name}{c === 'decepcao' ? ', só você vê' : ''}</small><b className={x ? '' : 'no'}>{x ? x.person?.name ?? x.film.t : 'Sem voto'}</b></span>
+              <span><small>{OURO_INFO[c].name}{c === 'decepcao' ? ', só você vê' : ''}</small><b className={x ? '' : 'no'}>{x ? x.person?.name ?? x.film.t : 'Sem voto'}</b>{more.length > 0 && <em>{more.map((m, n) => `${n + 2}º ${m.person?.name ?? m.film.t}`).join(', ')}</em>}</span>
               <GoIcon />
             </button>
           );

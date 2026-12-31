@@ -180,33 +180,8 @@
     width: 860px;
     height: 600px;
   }
-  .vtempty,
-  .vtposter,
-  .vtwave {
-    left: 308px;
-    top: 34px;
-    width: 244px;
-    height: 366px;
-  }
-  .vtempty {
-    padding: 0 36px;
-    font-size: 18px;
-  }
-  .vtface,
-  .vtwave.round {
-    left: 258px;
-    top: 36px;
-    width: 320px;
-    height: 320px;
-  }
   .vtface .vtini {
     font-size: 110px;
-  }
-  .vtmini {
-    left: 498px;
-    top: 206px;
-    width: 128px;
-    height: 192px;
   }
   .vtname {
     top: 434px;
@@ -310,6 +285,204 @@
     top: 784px;
     width: 472px;
     padding: 0;
+  }
+
+  .vtrules h1 {
+    margin-top: calc(66px + var(--dy));
+    font-size: 84px;
+  }
+  .vtrules > p {
+    margin-top: 16px;
+    font-size: 20px;
+  }
+  .vtrules ul {
+    gap: 18px;
+    margin-top: 40px;
+  }
+  .vtrules li {
+    width: 170px;
+  }
+  .vtrules li span {
+    height: 126px;
+    font-size: 17px;
+  }
+  .vtrules li.p1 span {
+    height: 172px;
+  }
+  .vtrules li.p3 span {
+    height: 104px;
+  }
+  .vtrules strong {
+    font-size: 60px;
+  }
+  .vtrules li.p1 strong {
+    font-size: 92px;
+  }
+  .vtrules dl {
+    flex: none;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto auto;
+    grid-auto-flow: column;
+    column-gap: 60px;
+    width: 900px;
+    margin: 44px auto 0;
+  }
+  .vtrules dt, .vtrules dd {
+    font-size: 17px;
+  }
+  .vtrules footer {
+    width: 300px;
+    margin: 26px auto 0;
+    padding: 0;
+  }
+  .vtslot.p1 {
+    left: 308px;
+    top: 34px;
+    width: 244px;
+    height: 366px;
+  }
+  .vt .vtslot:is(.p2, .p3) {
+    top: 96px;
+    width: 148px;
+    height: 222px;
+  }
+  .vtslot.p2 {
+    left: 92px;
+  }
+  .vtslot.p3 {
+    left: 620px;
+  }
+  .vtempty {
+    padding: 0 36px;
+    font-size: 18px;
+  }
+  button.vtslot {
+    transition: transform 0.25s cubic-bezier(0.2, 0.9, 0.3, 1);
+  }
+  button.vtslot:hover {
+    transform: translateY(-6px);
+  }
+  .vtplace {
+    top: -18px;
+    width: 50px;
+    height: 36px;
+    margin-left: -25px;
+    font-size: 19px;
+  }
+  .vtslot:is(.p2, .p3) .vtplace {
+    top: -15px;
+    width: 42px;
+    height: 30px;
+    margin-left: -21px;
+    font-size: 16px;
+  }
+  .vthole {
+    font-size: 22px;
+    border-radius: 12px;
+  }
+  .vtunder {
+    left: -30px;
+    right: -30px;
+    top: calc(100% + 16px);
+    font-size: 17px;
+  }
+  .vtcorner.maker {
+    right: -46px;
+    bottom: -16px;
+    width: 122px;
+    height: 122px;
+    box-shadow: 0 0 0 6px #1d1812;
+  }
+  .vtslot:is(.p2, .p3) .maker {
+    right: -18px;
+    bottom: -12px;
+    width: 66px;
+    height: 66px;
+    box-shadow: 0 0 0 4px #241317;
+  }
+  .faces .vtslot.p1:not(.free) {
+    left: 280px;
+    top: 44px;
+    width: 290px;
+    height: 290px;
+  }
+  .vt .faces .vtslot:is(.p2, .p3) {
+    top: 120px;
+    width: 144px;
+    height: 144px;
+  }
+  .faces .vtslot.p2 {
+    left: 76px;
+  }
+  .faces .vtslot.p3 {
+    left: 640px;
+  }
+  .faces .vthole {
+    border-radius: 50%;
+  }
+  .vtcorner.film {
+    right: -26px;
+    bottom: -40px;
+    width: 108px;
+    height: 162px;
+    border-radius: 10px;
+    box-shadow: 0 0 0 6px #1d1812;
+  }
+  .vtslot:is(.p2, .p3) .film {
+    right: -12px;
+    bottom: -16px;
+    width: 52px;
+    height: 78px;
+    border-radius: 6px;
+  }
+  .faces .vtunder {
+    top: calc(100% + 26px);
+  }
+  .vtslot .vtname {
+    left: -308px;
+    width: 860px;
+    top: 412px;
+  }
+  .faces .vtslot .vtname {
+    left: -280px;
+    top: 402px;
+  }
+  .vtbadge {
+    top: -12px;
+    width: 36px;
+    height: 26px;
+    margin-left: -18px;
+    font-size: 14px;
+  }
+  .vtp .vtbadge {
+    left: 58px;
+  }
+  .vtslot:is(.p2, .p3) .vtunder {
+    left: -30px;
+    right: -30px;
+  }
+  .vtgrid {
+    height: 628px;
+  }
+  .vtvote footer {
+    top: 742px;
+  }
+  .vtguide {
+    margin: 0 0 14px;
+    font-size: var(--s15);
+    line-height: 24px;
+  }
+  .vtfull {
+    left: 0;
+    right: 0;
+  }
+  .vtfull b {
+    font-size: 18px;
+  }
+  .vtrows em {
+    font-size: var(--s14);
+    line-height: 19px;
   }
 
   /* ---------- Busca: uma janela por cima da cena */

@@ -8,7 +8,7 @@ import { pastDate, pname, POSTER_PATH, UUID } from './format';
 import type { CineTag, Film, FilmInfo, FriendRating, Friends, Profile, RatedFilm, Rec, TagStatus, TopItem } from './types';
 import { queryClient } from './query';
 import { newsAt, type MyLikes, type SeenMap } from './avisos';
-import { OURO_MIN_SEEN, rowToVote, voteToRow, type OuroDates, type OuroVote } from './ouro';
+import { OURO_MIN_SEEN, rowToVote, votesToRows, type OuroDates, type OuroVote } from './ouro';
 
 export type SyncState = 'off' | 'busy' | 'ok' | 'err';
 export interface CloudUser { id: string; email: string }
@@ -798,9 +798,9 @@ export const cloud = {
   /** Os seus votos já enviados. Dá erro se não conseguiu ler: [] quer dizer que você ainda não votou. */
   async myOuro(edition: string): Promise<OuroVote[]> {
     if (!sb || !user) return [];
-    const { data, error } = await sb.from('ouro_votes').select('category,film_id,person_id,info').eq('user_id', user.id).eq('edition', edition);
+    const { data, error } = await sb.from('ouro_votes').select('category,place,film_id,person_id,info').eq('user_id', user.id).eq('edition', edition);
     if (error) throw error;
-    return (data || []).map(rowToVote).filter((v): v is OuroVote => !!v);
+    return [...(data || [])].sort((a, b) => (a.place ?? 1) - (b.place ?? 1)).map(rowToVote).filter((v): v is OuroVote => !!v);
   },
   /** Envia os votos, no lugar dos que já existiam: ou troca todos, ou nenhum. Devolve '' quando deu certo. */
   async sendOuro(edition: string, votes: OuroVote[]): Promise<string> {
@@ -808,7 +808,7 @@ export const cloud = {
     // O banco só aceita voto em filme visto: os filmes que acabaram de ser marcados sobem antes
     if (!(await pushAll())) return 'Não consegui enviar seus votos. Confira a internet e tente de novo.';
     try {
-      const { error } = await sb.rpc('ouro_send', { ed: edition, votes: votes.map(voteToRow) });
+      const { error } = await sb.rpc('ouro_send', { ed: edition, votes: votesToRows(votes) });
       if (!error) return '';
       if (error.message.includes('votacao_fechada')) return 'A votação não está aberta agora.';
       if (error.message.includes('sem_voto')) return 'Escolha pelo menos um.';
