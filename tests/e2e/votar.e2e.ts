@@ -380,6 +380,74 @@ test('o envio salva primeiro: se falhar, avisa e o envelope não sai', async ({ 
   await expect(tela(page).getByRole('button', { name: 'Ver meus favoritos' })).toBeVisible();
 });
 
+test('mudou o voto em outro aparelho: abrir a votação traz o de agora, e salvar não volta o antigo', async ({ app, page, context }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await tmdb(page);
+  await app.abrir(VISTOS);
+  // Grava direto no banco de mentira, como se fosse o outro aparelho
+  const outroAparelho = (film: number, t: string) => page.evaluate(([film_id, t]) => {
+    const d = JSON.parse(localStorage.getItem('__db')!);
+    d.ouro = [{ user_id: d.session.user.id, edition: '2026', category: 'foto', place: 1, film_id, person_id: null, info: { t, y: '2026', img: '' } }];
+    localStorage.setItem('__db', JSON.stringify(d));
+  }, [film, t] as const);
+  await outroAparelho(1, 'Maré Baixa');
+  await page.reload();
+  await app.aba('home');
+  const abrir = page.getByRole('button', { name: 'Ver ou mudar meus votos' });
+  await expect(abrir).toBeVisible();
+  await outroAparelho(3, 'Linha 9');
+  await abrir.click();
+  await expect(tela(page).getByRole('button', { name: /Melhor fotografia/ })).toContainText('Linha 9');
+  await tela(page).getByRole('button', { name: /Melhor roteiro/ }).click();
+  await tela(page).getByRole('button', { name: /^Maré Baixa/ }).click();
+  await tela(page).getByRole('button', { name: 'Pronto' }).click();
+  await tela(page).getByRole('button', { name: 'Salvar mudanças' }).click();
+  await expect(tela(page).getByRole('heading', { name: /você votou/ })).toBeVisible();
+  expect((await guardados(page)).map((v) => [v.category, v.film_id])).toEqual([['foto', 3], ['roteiro', 1]]);
+
+  // Sem internet, não mostra votos que podem ser antigos: avisa. Quando ela volta, segue sozinho
+  await tela(page).getByRole('button', { name: 'Voltar ao início' }).click();
+  await context.setOffline(true);
+  await abrir.click();
+  await expect(tela(page).getByText('Não consegui carregar seus votos')).toBeVisible();
+  await context.setOffline(false);
+  await expect(tela(page).getByRole('heading', { name: 'Seus votos' })).toBeVisible();
+});
+
+test('aparelho novo: espera os filmes da conta chegarem antes de dizer quantos faltam', async ({ app, page }) => {
+  await tmdb(page);
+  await app.abrir(VISTOS);
+  await page.evaluate(() => {
+    const d = JSON.parse(localStorage.getItem('__db')!), filmes = JSON.parse(localStorage.getItem('notaFilmeV2')!) as { id: number }[];
+    d.films = filmes.map((f) => ({ user_id: d.session.user.id, key: `m${f.id}`, data: f }));
+    localStorage.clear();
+    localStorage.setItem('__db', JSON.stringify(d));
+  });
+  // Os filmes demoram a vir da nuvem
+  await page.addInitScript(() => {
+    type Q = { then: (a: unknown, b: unknown) => Promise<unknown> };
+    const c = (window as unknown as { __LANTERNINHA_TEST_CLIENT__: { from: (t: string) => Q } }).__LANTERNINHA_TEST_CLIENT__, from = c.from;
+    c.from = (t) => {
+      const q = from(t), then = q.then;
+      if (t === 'films') q.then = (a, b) => new Promise((ok) => { setTimeout(ok, 3000); }).then(() => then(a, b));
+      return q;
+    };
+  });
+  await page.reload();
+  await page.getByRole('button', { name: 'Votar', exact: true }).click();
+  await expect(tela(page)).toBeVisible();
+  await expect(tela(page).getByText(/Falta/)).toHaveCount(0);
+  await expect(tela(page).getByRole('button', { name: 'Votar', exact: true })).toBeVisible();
+});
+
+test('a cena não rola: nada corta o alto da tela', async ({ app, page }) => {
+  await tmdb(page);
+  await app.abrir(VISTOS);
+  await app.aba('home');
+  await entrar(page);
+  expect(await page.evaluate(() => { const el = document.querySelector('.vt')!; el.scrollTop = 200; return el.scrollTop; })).toBe(0);
+});
+
 test('com "reduzir movimento", vota sem nenhuma cena', async ({ app, page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await tmdb(page);

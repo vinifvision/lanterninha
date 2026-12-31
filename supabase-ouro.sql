@@ -14,7 +14,7 @@ create table if not exists public.ouro_editions (
 
 -- O -03:00 é o horário de Recife. "teste" fica sempre aberta e guarda os votos de teste separados.
 insert into public.ouro_editions (id, opens_at, closes_at, result_at) values
-  ('2026',  '2027-01-08 00:00-03:00', '2027-01-16 00:00-03:00', '2027-01-16 19:00-03:00'),
+  ('2026',  '2027-01-01 00:00-03:00', '2027-01-16 00:00-03:00', '2027-01-16 19:00-03:00'),
   ('teste', '2026-12-01 00:00-03:00', '2027-03-01 00:00-03:00', '2026-12-01 00:00-03:00')
 on conflict (id) do nothing;
 

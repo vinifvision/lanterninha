@@ -30,8 +30,10 @@ export function useVotar(start?: 'lista', busy?: RefObject<boolean>) {
   const uid = account.user?.id ?? '';
   const all = useFilms();
 
-  // O que já foi enviado. Sem conseguir ler, não dá para seguir: enviar trocaria os votos antigos sem a pessoa saber
-  const sentQuery = useQuery({ queryKey: keys.myOuro(edition, uid), queryFn: () => cloud.myOuro(edition), enabled: !!uid, staleTime: Infinity });
+  // O que já foi enviado. Sem conseguir ler, não dá para seguir: enviar trocaria os votos antigos sem a pessoa saber.
+  // Lê de novo toda vez que a votação abre: ela pode ter mudado o voto em outro aparelho
+  const sentQuery = useQuery({ queryKey: keys.myOuro(edition, uid), queryFn: () => cloud.myOuro(edition), enabled: !!uid, staleTime: Infinity, refetchOnMount: 'always' });
+  const sentReady = sentQuery.isSuccess && sentQuery.isFetchedAfterMount;
   const sentVotes = sentQuery.data ?? [];
   const sent = sentVotes.length > 0;
 
@@ -125,10 +127,12 @@ export function useVotar(start?: 'lista', busy?: RefObject<boolean>) {
   const finish = () => { setSending(false); setDraft(null); go(END); };
 
   const toGo = Math.max(0, OURO_MIN_SEEN - seen);
+  /** Aparelho novo: os filmes da conta ainda estão chegando, então não dá para dizer que faltam filmes */
+  const arriving = toGo > 0 && (account.sync === 'off' || account.sync === 'busy');
   const canSave = canSend(votes) && !sending && !(sent && sameVotes(votes, sentVotes));
   const next = () => step === 0 && !rules ? setRules(true) : go(editing ? LIST : step + 1);
   /** O que o Enter faz: o botão principal da tela. Sem escolha feita, nada, para ninguém pular uma categoria sem querer */
-  const enter = !uid || !sentQuery.isSuccess || toGo ? null
+  const enter = !uid || !sentReady || toGo ? null
     : step === 0 ? next : step === LIST ? (canSave ? send : null) : step >= END ? null : vote || editing ? next : null;
 
   return {
@@ -139,9 +143,10 @@ export function useVotar(start?: 'lista', busy?: RefObject<boolean>) {
     makerOf: (p: OuroVote) => { const f = loaded.find((x) => x.film.id === p.film.id); return f && makerOf(cat, f); },
     editing, sending, error, sent,
     loggedIn: !!uid,
-    /** Já se sabe quem está na conta e o que ela enviou */
-    ready: account.checked && (!uid || sentQuery.isSuccess),
-    failed: sentQuery.isError, retry: () => void sentQuery.refetch(),
+    /** Já se sabe quem está na conta, o que ela viu e o que enviou */
+    ready: account.checked && (!uid || (sentReady && !arriving)),
+    /** Deu erro ou está sem internet ("paused": a leitura espera ela voltar) */
+    failed: sentQuery.isError || (!sentReady && sentQuery.fetchStatus === 'paused'), retry: () => void sentQuery.refetch(),
     /** Quantos filmes vistos ainda faltam para poder votar */
     toGo,
     /** Mudou algo depois de enviar e ainda não salvou */

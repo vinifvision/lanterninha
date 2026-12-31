@@ -78,11 +78,12 @@ describe('Lanterninha de Ouro', () => {
     expect(screen.getByRole('button', { name: 'Votar' })).toBeTruthy();
   });
 
-  it('vale a data do banco: dá para adiantar a abertura sem publicar versão nova', async () => {
+  it('vale a data do banco: dá para adiar a abertura sem publicar versão nova', async () => {
     em('2027-01-05T12:00:00-03:00');
-    m.datas = () => Promise.resolve({ opens: Date.parse('2027-01-04T00:00-03:00'), closes: Date.parse('2027-01-16T00:00-03:00'), result: Date.parse('2027-01-16T19:00-03:00') });
+    m.datas = () => Promise.resolve({ opens: Date.parse('2027-01-08T00:00-03:00'), closes: Date.parse('2027-01-16T00:00-03:00'), result: Date.parse('2027-01-16T19:00-03:00') });
     abrir();
-    expect(await screen.findByRole('button', { name: 'Votar' })).toBeTruthy();
+    expect(await screen.findByText(/Vem aí/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Votar' })).toBeNull();
   });
 
   it('no dia 16 anuncia o resultado, e às 19h sai (a tela do resultado ainda não existe)', () => {
