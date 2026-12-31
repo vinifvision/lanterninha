@@ -462,20 +462,12 @@
     left: -30px;
     right: -30px;
   }
-  .vtgrid {
-    height: 628px;
-  }
-  .vtvote footer {
-    top: 742px;
-  }
-  .vtguide {
-    margin: 0 0 14px;
-    font-size: var(--s15);
-    line-height: 24px;
-  }
   .vtfull {
     left: 0;
     right: 0;
+    bottom: calc(100% + 12px);
+    font-size: var(--s15);
+    line-height: 24px;
   }
   .vtfull b {
     font-size: 18px;
