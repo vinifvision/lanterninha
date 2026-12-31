@@ -2,6 +2,15 @@
 
 Mudanças de cada versão do Lanterninha, da mais nova para a mais antiga.
 
+## 2.7.0 (dezembro de 2026)
+
+- Lanterninha de Ouro 2026: votação dos melhores filmes do ano, no celular e no computador. Abre em 01/01/2027, à 0h, e vai até 15/01. O resultado sai em 16/01, às 19h.
+- São 14 categorias, com top 3 em cada uma: 5, 3 e 1 pontos. A "Maior decepção" tem uma escolha só e não vale pontos.
+- Só vale votar em filme marcado como visto, e é preciso ter pelo menos 5. Dá para mudar os votos até o fim do prazo.
+- Votação com animações, música e efeitos. A música e os efeitos desligam separados.
+- "Seus favoritos": os votos viram uma imagem para compartilhar, em três estilos.
+- Política de privacidade com os votos, que também entram no backup.
+
 ## 2.6.2 (dezembro de 2026)
 
 - O app e o site agora abrem no Início, e não mais no Avaliar. O voltar também termina no Início.
