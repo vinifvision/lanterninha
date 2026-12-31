@@ -1,0 +1,194 @@
+/* "Seus favoritos", a imagem para compartilhar. Mesmas medidas da votação: 390 de largura no celular, 1440x900 no computador */
+.vtcurtain[data-favs]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 420px 420px at 50% 42%, #2a1810 0, #0d090a 70%, #070609 100%);
+  animation: fade 0.4s both;
+}
+.vtfav {
+  --cardw: calc(var(--cardh) * 0.5625);
+  --cardh: clamp(300px, calc(var(--h) - 336px), 560px); /* o que sobra depois do título e dos botões */
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+}
+.vtfav .vtbar {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+.vtfav h1 {
+  flex: none;
+  margin: 14px 0 0;
+  font-size: 32px;
+  line-height: 44px;
+  text-align: center;
+}
+.vtfavrow {
+  position: relative;
+  flex: none;
+  display: flex;
+  gap: 18px;
+  margin: 10px calc((390px - var(--w)) / 2) 0; /* vai até as bordas da tela, mesmo quando ela é mais larga que o desenho */
+  padding: 0 calc((var(--w) - var(--cardw)) / 2);
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.vtfavrow::-webkit-scrollbar {
+  display: none;
+}
+.vtfavcard {
+  flex: none;
+  width: var(--cardw);
+  height: var(--cardh);
+  border-radius: 18px;
+  overflow: hidden;
+  background: #1a1518;
+  scroll-snap-align: center;
+  opacity: 0.4;
+  transform: scale(0.92);
+  transition: transform 0.45s cubic-bezier(0.2, 1.05, 0.3, 1), opacity 0.35s;
+}
+.vtfavcard[data-on] {
+  opacity: 1;
+  transform: none;
+}
+.vtfavcard img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  animation: fade 0.35s both;
+}
+.vtfavctl {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 14px 28px 18px;
+}
+.vtfavst {
+  display: flex;
+  flex: none;
+  padding: 4px;
+  border-radius: 22px;
+  background: #1e1a1d;
+}
+.vt .vtfavst button {
+  flex: 1;
+  height: 36px;
+  border-radius: 18px;
+  color: #d3cabb;
+  font-size: 14px;
+  font-weight: 600;
+  transition: background 0.3s, color 0.3s;
+}
+.vt .vtfavst button[aria-checked="true"] {
+  background: #3a3136;
+  color: #fff;
+}
+.vt .vtfavbad {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 44px;
+  margin-top: 4px;
+  padding: 0 4px;
+  font-size: 15px;
+}
+.vtfavbad i {
+  width: 46px;
+  height: 28px;
+  border-radius: 14px;
+  background: #3a3136;
+  transition: background 0.25s;
+}
+.vtfavbad i::after {
+  content: "";
+  display: block;
+  width: 22px;
+  height: 22px;
+  margin: 3px;
+  border-radius: 50%;
+  background: #f4eee3;
+  transition: transform 0.3s cubic-bezier(0.2, 1.2, 0.3, 1), background 0.25s;
+}
+.vtfavbad[aria-checked="true"] i {
+  background: #f2c97f;
+}
+.vtfavbad[aria-checked="true"] i::after {
+  background: #1b1307;
+  transform: translateX(18px);
+}
+.vt .vtfavctl p {
+  min-height: 20px;
+  margin: auto 0 6px;
+  text-align: center;
+  font-size: 13px;
+  color: #c9bfae;
+}
+.vt .vtfavctl p button {
+  margin-left: 6px;
+  text-decoration: underline;
+}
+.vtfavctl .vtgo {
+  height: 52px;
+}
+.vtfavctl .vtgo + .vtgo {
+  margin-top: 8px;
+}
+
+@media (min-width: 900px) {
+  .vtcurtain[data-favs]::after {
+    background: radial-gradient(ellipse 760px 620px at 34% 50%, #2a1f14 0, #0f0c0d 62%, #0b0a0d 100%);
+  }
+  .vtfav {
+    --cardh: 800px;
+    display: block;
+  }
+  .vtfavrow {
+    position: absolute;
+    left: 254px;
+    top: calc(50px + var(--dy));
+    width: 490px;
+    margin: 0;
+    padding: 0 20px;
+    gap: 40px;
+    overflow: hidden;
+    box-sizing: border-box;
+  }
+  .vtfavcard {
+    border-radius: 22px;
+    opacity: 0;
+  }
+  .vtfav h1 {
+    position: absolute;
+    left: 830px;
+    top: calc(210px + var(--dy));
+    width: 460px;
+    margin: 0;
+    font-size: 84px;
+    line-height: 0.94;
+    text-align: left;
+  }
+  .vtfavctl {
+    position: absolute;
+    left: 830px;
+    top: calc(400px + var(--dy));
+    width: 340px;
+    padding: 0;
+  }
+  .vt .vtfavctl p {
+    margin: 14px 0 10px;
+    text-align: left;
+    font-size: var(--s14);
+  }
+  .vtfavctl .vtgo {
+    height: 56px;
+  }
+  .vt .vtfavst button:hover {
+    color: #fff;
+  }
+}

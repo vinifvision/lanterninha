@@ -1,5 +1,5 @@
 // A moldura do app: barra de cima, a tela atual, as abas e o que estiver aberto por cima.
-import { useEffect, useLayoutEffect, useState } from "react";
+import { lazy, useEffect, useLayoutEffect, useState } from "react";
 import { GearIcon, TabIcon } from "./components/icons";
 import { SOUND_ENABLED, sfx, useSound } from "./lib/sfx";
 import { pname } from "./lib/format";
@@ -61,6 +61,10 @@ import { PullRefresh } from "./components/PullRefresh";
 import { SeenToast } from "./components/SeenToast";
 import { Bell, NoticesDot } from "./components/Bell";
 import { useWide } from "./components/hooks";
+import { LazyPart } from "./components/LazyPart";
+
+// Baixada só quando a pessoa abre a votação: quem só quer dar uma nota não carrega o peso dela
+const Votar = lazy(() => import("./ouro/Votar"));
 
 // Ordem da barra flutuante.
 const TABS: [Tab, string][] = [
@@ -198,6 +202,8 @@ function overlayView(o: OverlayState, i: number) {
       return <Recommend key={i} info={o.info} />;
     case "guess":
       return <GuessGame key={i} friend={o.friend} films={o.films} />;
+    case "votar":
+      return <LazyPart key={i}><Votar start={o.start} /></LazyPart>;
   }
 }
 

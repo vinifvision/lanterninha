@@ -9,7 +9,10 @@ window.supabase={createClient(){
   const isFriend=(d,a,b)=>d.friendships.some(f=>f.status==='accepted'&&((f.requester===a&&f.addressee===b)||(f.requester===b&&f.addressee===a)));
   const hasLink=(d,a,b)=>d.friendships.some(f=>(f.requester===a&&f.addressee===b)||(f.requester===b&&f.addressee===a));
   const q=(table)=>{ const st={op:'select',f:[],single:false};
-    const run=async()=>{ const d=db(), me=d.session&&d.session.user.id; if(!me) return {data:st.single?null:[],error:{message:'no session'}};
+    const run=async()=>{ const d=db(), me=d.session&&d.session.user.id;
+      // Datas da votação (aberta): são públicas, valem também sem conta
+      if(table==='ouro_editions') return {data:{opens_at:'2020-01-01T00:00:00Z',closes_at:'2099-01-01T00:00:00Z',result_at:'2099-01-01T19:00:00Z'},error:null};
+      if(!me) return {data:st.single?null:[],error:{message:'no session'}};
       const val=(r,k)=>k.includes('->>')?String((r[k.split('->>')[0]]||{})[k.split('->>')[1]]??''):r[k]; const match=r=>st.f.every(([t,k,v])=>t==='eq'?val(r,k)===v:t==='neq'?r[k]!==v:t==='in'?v.includes(r[k]):true);
       if(table==='profiles'){
         if(st.op==='update'){ const u=Object.values(d.users).find(x=>x.id===me); u.prof=Object.assign(u.prof||{},st.patch); save(d); return {error:null}; }
@@ -35,6 +38,8 @@ window.supabase={createClient(){
         if(st.op==='select') return {data:d.guesses.filter(r=>r.guesser===me||r.target===me||isFriend(d,me,r.guesser)).filter(match),error:null};
         if(st.op==='insert'){ const r=Object.assign({guesser:me},st.row); if(!isFriend(d,me,r.target)) return {error:{message:'rls'}}; if(d.guesses.some(x=>x.guesser===me&&x.target===r.target&&x.film_key===r.film_key)) return {error:{message:'duplicate'}};
           const f=d.films.find(x=>x.user_id===r.target&&x.key===r.film_key&&!x.data.st); if(!f) return {error:{message:'nao avaliou'}}; const df=Math.abs(f.data.s-r.guess); r.actual=f.data.s; r.pts=df===0?3:df<=.5?2:df<=1?1:0; d.guesses.push(r); save(d); return {error:null}; } }
+      // Lanterninha de Ouro: os votos da pessoa
+      if(table==='ouro_votes') return {data:(d.ouro||[]).filter(r=>r.user_id===me).filter(match),error:null};
       // Curtidas, vistos e metas: aqui só precisam existir (vazias) e aceitar gravação
       if(['review_likes','likes_seen','friend_seen','goals'].includes(table)) return st.op==='select'?{data:st.single?null:[],error:null}:{error:null};
       return {error:{message:'unsupported'}}; };
@@ -49,6 +54,10 @@ window.supabase={createClient(){
       if(n==='find_user'){ const u=Object.values(d.users).find(u=>u.username===arg.name&&u.id!==me); return {data:u?[{id:u.id,username:u.username,display_name:(u.prof||{}).display_name||null,avatar:(u.prof||{}).avatar||null}]:[],error:null}; }
       if(n==='accept_friend'){ const r=d.friendships.find(f=>f.requester===arg.other&&f.addressee===me&&f.status==='pending'); if(r){ r.status='accepted'; save(d); } return {data:null,error:null}; }
       if(n==='answer_cine_tag'){ const r=(d.tags||[]).find(t=>t.id===arg.tag_id&&t.to_id===me&&t.status==='pending'); if(r){ r.status=arg.ok?'accepted':'declined'; save(d); } return {data:null,error:null}; }
+      if(n==='ouro_send'){ const viu=id=>d.films.some(f=>f.user_id===me&&f.key==='m'+id&&f.data.st!=='want');
+        if(d.films.filter(f=>f.user_id===me&&f.data.st!=='want').length<5) return {error:{message:'poucos_filmes'}};
+        if(arg.votes.some(v=>!viu(v.film_id))) return {error:{message:'filme_nao_visto'}};
+        d.ouro=[...(d.ouro||[]).filter(r=>!(r.user_id===me&&r.edition===arg.ed)),...arg.votes.map(v=>({...v,user_id:me,edition:arg.ed}))]; save(d); return {data:null,error:null}; }
       if(n==='friend_count') return {data:d.friendships.filter(f=>f.status==='accepted'&&(f.requester===arg.who||f.addressee===arg.who)).length,error:null};
       return {error:{message:'no rpc'}}; },
     auth:{ onAuthStateChange(f){cb=f; setTimeout(fire,0); return {data:{subscription:{unsubscribe(){}}}}},

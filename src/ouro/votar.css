@@ -1,0 +1,1628 @@
+/* Votação do Lanterninha de Ouro. Medidas, cores e curvas do desenho (Main.dc.html), em 390 de largura:
+   a cena inteira é aumentada por --k (Votar.tsx). --w e --h são o tamanho da tela nas medidas do desenho. */
+.vt {
+  --folds: repeating-linear-gradient(90deg, #4d0b11 0, #8f1a22 12px, #c7323a 21px, #96202a 31px, #4d0b11 43px);
+  position: fixed;
+  inset: 0;
+  z-index: 7;
+  box-sizing: border-box;
+  padding: var(--sat) 0 var(--sab);
+  overflow: hidden;
+  overflow: clip; /* com hidden, o navegador ainda podia rolar a cena sozinho e cortar o alto dela */
+  background: #0b0a0d;
+  color: #f4eee3;
+  font: 400 15px/1.4 var(--sans);
+  animation: fade 0.25s both;
+  outline: 0;
+}
+.vt .pc {
+  display: none;
+}
+.vtbox {
+  position: relative;
+  height: 100%;
+}
+.vtscene {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--w);
+  height: var(--h);
+  transform: scale(var(--k));
+  transform-origin: 0 0;
+}
+.vtcol {
+  position: absolute;
+  left: calc(50% - 195px);
+  top: 0;
+  width: 390px;
+  height: 100%;
+  isolation: isolate; /* as camadas da cena não passam por cima da busca nem do "Você já viu?" */
+}
+.vt button {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.vt button:focus-visible {
+  outline: 2px solid #fbf3e2;
+  outline-offset: 3px;
+}
+.vt h1,
+.vtname b,
+.vtfound b,
+.vtrows b {
+  margin: 0;
+  font-family: var(--serif);
+  font-weight: 400;
+}
+.vt p {
+  margin: 0;
+}
+.vt .vtgo {
+  flex: none;
+  width: 100%;
+  height: 56px;
+  border-radius: 28px;
+  background: #f2c97f;
+  color: #1b1307;
+  font-weight: 600;
+  font-size: 16px;
+  transition: background 0.3s, transform 0.15s;
+}
+.vt .vtgo:active {
+  transform: scale(0.98);
+}
+.vt .vtgo.skip {
+  background: #2a252e;
+  color: #f4eee3;
+}
+.vt .vtgo:disabled {
+  background: #1e1b21;
+  color: #a8a094;
+  cursor: default;
+}
+.vt .vtalt {
+  height: 44px;
+  margin-top: 6px;
+  padding: 0 16px;
+  color: #d3cabb;
+  font-weight: 500;
+}
+.vt .vtback {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+}
+
+/* ---------- Cortina e luz. Passam da área segura, até as bordas do celular */
+.vtcurtain {
+  --over: calc(var(--sat) / var(--k));
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(-1 * var(--over));
+  bottom: calc(-1 * var(--sab) / var(--k));
+  overflow: hidden;
+  background: #070609;
+}
+.vtcurtain i {
+  position: absolute;
+}
+.vtc {
+  top: 0;
+  bottom: 0;
+  width: calc(50% + 6px);
+  transition: transform 0.9s cubic-bezier(0.3, 0, 0.2, 1);
+}
+/* O pano respira numa camada só dele: a de fora é a que abre a fresta no envio */
+.vtc::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--folds);
+  transform-origin: inherit;
+  animation: vtbreathe 9s ease-in-out infinite alternate;
+}
+.vtc.l {
+  left: -6px;
+  transform-origin: 0 0;
+}
+.vtc.r {
+  right: -6px;
+  transform-origin: 100% 0;
+}
+.vtc.r::before {
+  animation-duration: 11s;
+}
+.vtcurtain:is([data-scene="f5"], [data-scene="f6"]) .vtc {
+  transform: scaleX(var(--open, 0.8));
+}
+.vtcurtain:is([data-scene="f7"], [data-end]) .vtc {
+  transition: transform 0.5s cubic-bezier(0.5, 0, 0.4, 1);
+}
+/* A luz atrás da cortina e o clarão que passa pela fresta */
+.vtslit {
+  left: 34.5%;
+  top: 0;
+  bottom: 0;
+  width: 31%;
+  background: linear-gradient(180deg, #8a5a20 0, #ffdf9c 26%, #fff6e0 42%, #ffdf9c 60%, #a06a26 100%);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.vtcurtain:is([data-scene="f5"], [data-scene="f6"], [data-scene="f7"]) .vtslit {
+  opacity: 1;
+}
+.vtglare {
+  left: calc(50% - 255px);
+  top: 0;
+  bottom: 0;
+  width: 510px;
+  background: radial-gradient(ellipse 34px 430px at 50% 44%, rgba(255, 244, 214, 0.95) 0, rgba(255, 222, 150, 0.75) 55%, rgba(255, 200, 110, 0) 100%), radial-gradient(ellipse 210px 430px at 50% 44%, rgba(255, 190, 96, 0.55) 0, rgba(255, 170, 80, 0) 100%);
+  mix-blend-mode: screen;
+  opacity: 0;
+  transform: scaleX(0.12);
+  transition: opacity 0.5s, transform 0.8s cubic-bezier(0.3, 0, 0.2, 1);
+}
+.vtcurtain:is([data-scene="f5"], [data-scene="f6"]) .vtglare {
+  opacity: 1;
+  transform: none;
+}
+.vtgap {
+  left: calc(50% - 1px);
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: linear-gradient(180deg, rgba(255, 226, 170, 0), rgba(255, 226, 170, 0.9) 45%, rgba(255, 226, 170, 0));
+  filter: blur(1px);
+  opacity: 0;
+  transition: opacity 1.2s;
+  animation: vtpulse 3.4s ease-in-out infinite;
+}
+.vtcurtain[data-end] .vtgap {
+  opacity: 0.8;
+}
+.vtshade,
+.vtshade2 {
+  inset: 0;
+  transition: opacity 0.8s;
+}
+.vtshade {
+  background: linear-gradient(180deg, rgba(7, 4, 6, 0.52) 0, rgba(7, 4, 6, 0.62) 44%, rgba(9, 7, 9, 0.95) 64%, #0b0a0d 100%);
+}
+.vtshade2 {
+  background: radial-gradient(circle 430px at 50% 38%, rgba(7, 4, 6, 0.14) 0, rgba(7, 4, 6, 0.72) 100%);
+  opacity: 0;
+}
+.vtcurtain[data-front] .vtshade {
+  opacity: 0.35;
+}
+.vtcurtain[data-front] .vtshade2 {
+  opacity: 1;
+}
+.vtseek,
+.vtlight {
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 196, 120, 0.62) 0, rgba(255, 178, 96, 0.46) 34%, rgba(255, 160, 80, 0.16) 58%, rgba(255, 150, 70, 0) 71%);
+  mix-blend-mode: color-dodge;
+  opacity: 0;
+}
+.vtseek {
+  left: calc(50% - 150px);
+  top: calc(100px + var(--over));
+  width: 300px;
+  height: 300px;
+  transition: opacity 0.5s;
+}
+.vtlight {
+  left: calc(50% - 235px);
+  top: calc(15px + var(--over));
+  width: 470px;
+  height: 470px;
+  transform: scale(0.7);
+  transition: opacity 0.35s, transform 0.6s cubic-bezier(0.2, 1.3, 0.4, 1);
+}
+.vtcurtain[data-light="seek"] .vtseek {
+  opacity: 1;
+  animation: vtseek 9s ease-in-out infinite;
+}
+.vtcurtain:is([data-light="on"], [data-light="dim"], [data-light="wide"]) .vtlight {
+  opacity: 1;
+  transform: none;
+}
+.vtcurtain[data-light="wide"] .vtlight {
+  opacity: 0.95;
+}
+.vtcurtain[data-light="dim"] .vtlight {
+  opacity: 0.4;
+}
+.vtcurtain[data-end] .vtlight {
+  opacity: 0.5;
+  transform: translateY(90px) scale(1.1);
+}
+.vtcurtain[data-scene="f4"] .vtlight {
+  transform: scale(1.15); /* o lacre bate e a luz cresce junto */
+}
+.vtcurtain:is([data-scene="f5"], [data-scene="f6"], [data-scene="f7"]) .vtlight {
+  opacity: 0.35;
+}
+.vttop {
+  left: -10px;
+  right: -10px;
+  top: -4px;
+  height: calc(58px + var(--over));
+  background: var(--folds);
+  border-radius: 0 0 50% 50% / 0 0 22px 22px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
+}
+
+/* ---------- Abertura */
+.vtenv {
+  position: absolute;
+  left: 45px;
+  top: 0;
+  width: 300px;
+  height: 204px;
+  transform: translateY(calc(var(--h) + 16px)) scale(0.8);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 0.46s cubic-bezier(0.3, 0.9, 0.3, 1), opacity 0.1s;
+}
+.vtenv[data-place="intro"] {
+  transform: translateY(226px) scale(0.9);
+  opacity: 1;
+}
+.vtenv[data-place="up"] {
+  transform: translateY(430px) scale(0.8);
+  opacity: 1;
+}
+.vtenv[data-scene="g3"] {
+  transform: translateY(452px) scale(0.8); /* o ingresso caiu: o envelope sente o peso */
+  transition: transform 0.16s ease-out;
+}
+/* O envio: chega ao centro, é lacrado e some pela fresta */
+.vtenv[data-place="center"] {
+  transform: translateY(214px) scale(0.98);
+  opacity: 1;
+  transition-duration: 0.55s, 0.1s;
+  transition-timing-function: cubic-bezier(0.2, 1.1, 0.3, 1), ease;
+}
+.vtenv[data-place="gone"] {
+  transform: translateY(150px) scale(0.12);
+  transition: none;
+}
+.vtenv[data-scene="f6"] {
+  transition: transform 0.95s cubic-bezier(0.55, 0, 0.75, 0.35), opacity 0.2s 0.75s;
+}
+.vtenv[data-scene="f4"] > div {
+  animation: vtshake 0.4s 0.2s;
+}
+.vtenv[data-scene="i1"] {
+  opacity: 1;
+}
+.vtenv:is([data-scene="g4"], [data-scene="i1"]) {
+  transition-delay: 0s, 0.4s; /* some só depois de descer */
+}
+.vtenv > div {
+  position: absolute;
+  inset: 0;
+}
+.vtenv[data-place="intro"] > div {
+  animation: vtfloat 3.2s ease-in-out infinite alternate;
+}
+.vtenv .vtfrente {
+  z-index: 3;
+}
+.vtaba {
+  z-index: 1;
+}
+/* Os votos que já estão dentro */
+.vtpaper {
+  position: absolute;
+  z-index: 2;
+  left: 42px;
+  width: 216px;
+  height: 116px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #fffaf0, #ead7b0);
+  box-shadow: 0 -1px 0 #c9973f, 0 -4px 10px rgba(0, 0, 0, 0.25);
+  transition: top 0.4s cubic-bezier(0.5, 0, 0.6, 1);
+}
+/* O voto virando ingresso */
+.vtslip {
+  position: absolute;
+  z-index: 2;
+  left: 42px;
+  top: 34px;
+  filter: drop-shadow(0 14px 22px rgba(0, 0, 0, 0.45));
+  transition: transform 0.34s cubic-bezier(0.2, 1.2, 0.3, 1), opacity 0.12s;
+}
+[data-scene="g0"] .vtslip {
+  opacity: 0;
+  transform: translateY(var(--lift, -262px)) scale(0.8, 0.5);
+}
+[data-scene="g1"] .vtslip {
+  transform: translateY(var(--lift, -262px)) scale(1.12) rotate(-4deg);
+}
+[data-scene="g2"] .vtslip {
+  transform: translateY(0) rotate(-2deg);
+  transition: transform 0.34s cubic-bezier(0.6, 0, 0.85, 0.5);
+}
+.vtslip > div {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 216px;
+  height: 116px;
+  padding: 0 24px;
+  border-radius: 10px;
+  background: linear-gradient(160deg, #fffaf0, #f3e4c4);
+  color: #1b1307;
+  text-align: center;
+  --cut: radial-gradient(circle 9px at 0 50%, transparent 98%, #000) left / 51% 100% no-repeat, radial-gradient(circle 9px at 100% 50%, transparent 98%, #000) right / 51% 100% no-repeat;
+  -webkit-mask: var(--cut);
+  mask: var(--cut);
+}
+.vtslip > div::before {
+  content: "";
+  position: absolute;
+  inset: 7px 16px;
+  border: solid #c9973f;
+  border-width: 1.5px 0;
+}
+.vtslip small {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: #a3222a;
+}
+.vtslip b {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  margin-top: 4px;
+  font: 400 27px/0.98 var(--serif);
+  text-wrap: balance;
+}
+.vtslip b[data-size="s"] {
+  font-size: 22px;
+}
+.vtslip b[data-size="xs"] {
+  font-size: 18px;
+}
+.vtenv svg {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: visible;
+}
+.vtaba {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 300px;
+  height: 140px;
+  transform: scaleY(-1);
+  transform-origin: 50% 7px;
+  transition: transform 0.55s cubic-bezier(0.5, 0, 0.3, 1);
+}
+.vtlining {
+  transition: opacity 0.12s 0.2s;
+}
+[data-shut] .vtaba {
+  z-index: 5;
+  transform: none;
+}
+[data-shut] .vtlining {
+  opacity: 0;
+}
+.vtseal {
+  position: absolute;
+  z-index: 6;
+  left: 106px;
+  top: 78px;
+  width: 88px;
+  height: 88px;
+}
+.vtseal i {
+  position: absolute;
+  inset: 0;
+  border: 3px solid #ffe6b0;
+  border-radius: 50%;
+  animation: vtring 0.7s 0.02s ease-out both;
+}
+.vtseal svg {
+  animation: vtstamp 0.26s cubic-bezier(0.6, 0, 0.9, 0.6) both;
+}
+.vtintro {
+  position: absolute;
+  inset: 470px 0 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 28px 28px;
+  text-align: center;
+  animation: vtfade 0.4s backwards;
+  transition: opacity 0.3s, transform 0.4s;
+}
+.vtintro[data-out] {
+  opacity: 0;
+  transform: translateY(24px);
+}
+.vtintro > b {
+  font-weight: 600;
+  line-height: 18px;
+  color: #f2c97f;
+}
+.vtintro h1 {
+  margin-top: 8px;
+  font-size: 50px;
+  line-height: 0.98;
+}
+.vtintro p {
+  margin-top: 14px;
+  font-size: 16px;
+  line-height: 1.5;
+  text-wrap: balance;
+  color: #d3cabb;
+}
+.vtintro span,
+.vtend span {
+  flex: 1;
+}
+.vtintro .vtgo {
+  font-size: 17px;
+}
+/* Dois botões embaixo ou texto mais longo: o conjunto sobe para caber em tela baixa */
+.vtintro:has(.vtalt, .tall) {
+  top: 446px;
+}
+.vtintro:has(.vtalt) {
+  padding-bottom: 8px;
+}
+.vtintro.vtload {
+  inset: 0;
+  justify-content: center;
+  gap: 14px;
+}
+
+/* ---------- Categorias */
+.vtbar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 2px 10px 0;
+}
+.vtsteps {
+  flex: 1;
+  display: flex;
+  gap: 4px;
+}
+.vtsounds {
+  flex: none;
+  display: flex;
+  margin-left: auto;
+}
+.vt .vtsound {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 44px;
+  color: #fff3df;
+}
+.vtsound[data-off] svg {
+  opacity: 0.6;
+}
+.vtsound > span {
+  position: absolute;
+  z-index: 3;
+  right: 4px;
+  top: 44px;
+  padding: 7px 12px;
+  border-radius: 99px;
+  background: #1b181e;
+  box-shadow: 0 0 0 1px rgba(255, 230, 180, 0.2), 0 8px 20px rgba(0, 0, 0, 0.5);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: vtsaid 1.8s both;
+}
+.vtcount {
+  flex: none;
+  font-size: 12px;
+  font-weight: 600;
+  color: #fff3df;
+  font-variant-numeric: tabular-nums;
+}
+.vtsteps i {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(20, 4, 6, 0.55);
+  transition: background 0.4s;
+}
+.vtsteps i.on {
+  background: #f2c97f;
+}
+.vtvote,
+.vtmain {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.vtvote {
+  height: 100%;
+}
+.vtmain {
+  flex: 1;
+}
+/* A troca de categoria: tudo sai quando o voto vai embora, e a próxima entra já escondida (data-out) e sobe */
+.vtmain header {
+  transition: opacity 0.28s, transform 0.4s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+.vtstage {
+  transition: opacity 0.16s, transform 0.2s;
+}
+.vtmain .vtgrid {
+  transition: opacity 0.28s, transform 0.42s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+.vtmain footer {
+  transition: opacity 0.25s;
+}
+.vtmain[data-scene]:not([data-scene="g4"]) {
+  pointer-events: none;
+}
+.vtmain:is([data-scene="g1"], [data-scene="g2"], [data-scene="g3"], [data-scene="p1"], [data-scene="p2"]) header,
+.vtmain:is([data-scene="g1"], [data-scene="g2"], [data-scene="g3"], [data-scene="p2"]) .vtstage,
+.vtmain[data-scene]:not([data-scene="g4"]) :is(.vtgrid, footer) {
+  opacity: 0;
+}
+.vtmain:is([data-scene="g1"], [data-scene="g2"], [data-scene="g3"]) .vtstage {
+  transform: scale(0.72);
+}
+.vtmain[data-scene="p2"] .vtstage {
+  transform: translateY(var(--fall, 420px)) scale(0.5) rotate(8deg);
+  transition: transform 0.4s cubic-bezier(0.6, 0, 0.9, 0.5), opacity 0.3s 0.14s;
+}
+.vtmain[data-scene]:not([data-scene="g4"]) .vtgrid {
+  transform: translateY(40px);
+}
+.vtmain[data-out] :is(header, .vtstage, .vtgrid, footer) {
+  opacity: 0;
+  transition: none;
+}
+/* Nada da categoria anterior (o anel dourado, a cor do botão) aparece mudando na nova */
+.vt .vtmain[data-out] * {
+  transition: none;
+}
+.vtmain[data-out] header {
+  transform: translateY(16px);
+}
+.vtmain[data-out] .vtgrid {
+  transform: translateY(26px);
+}
+.vtstage:has([data-fly]) {
+  z-index: 1; /* passa por cima da lista */
+}
+.vtwave {
+  position: absolute;
+  inset: 0;
+  border-radius: 12px;
+  box-shadow: 0 0 0 3px #ffe6b0;
+  opacity: 0;
+  animation: vtwave 0.6s 0.34s ease-out;
+}
+.faces .vtwave {
+  border-radius: 50%;
+}
+[data-fly] .vtname {
+  animation: vtname 0.5s both; /* o nome só aparece na chegada, para não passar por cima da lista */
+}
+.vtphoto {
+  position: relative;
+}
+.vtphoto > span {
+  position: absolute;
+  inset: 0;
+}
+.vtphoto > span > * {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.vtvote header {
+  padding: 18px 24px 0;
+  text-align: center;
+}
+.vtvote h1 {
+  font-size: 38px;
+  line-height: 40px;
+  white-space: nowrap;
+}
+.vtvote h1.long {
+  font-size: 34px;
+}
+.vtvote header p {
+  height: 20px; /* frase comprida desce para a segunda linha sem empurrar o palco */
+  max-width: 260px;
+  margin: 4px auto 0;
+  text-wrap: balance;
+  font-size: 14px;
+  color: #d3cabb;
+}
+.vtstage {
+  position: relative;
+  flex: none;
+  height: 320px;
+}
+.vtempty {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 16px;
+  border: 1.5px dashed rgba(242, 201, 127, 0.6);
+  text-align: center;
+  font-size: 14px;
+  color: #d9d0c1;
+}
+.vt :is(.vtposter, .vtface, .vtmini, .vtf, .f, .m, .vtthumb) > * {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.vt :is(.vtface, .f, .who) img {
+  object-position: 50% 20%;
+}
+/* Pôster de reserva (sem imagem): o título cabe em qualquer tamanho */
+.vt .pfb {
+  box-sizing: border-box;
+  padding: 6%;
+  overflow: hidden;
+}
+.vt :is(.m, .vtthumb, .vtmini) .pfb em {
+  display: none;
+}
+.vt .vtini {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #2b2229;
+  color: #f2c97f;
+  font: 400 28px/1 var(--serif);
+}
+/* Direção em dupla: meia foto de cada um, com um fio escuro no meio */
+.vt :is(.vtface, .f, .who) .vtduo {
+  display: flex;
+  gap: 2px;
+}
+.vtduo > * {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  object-fit: cover;
+}
+.vtface .vtini {
+  font-size: 64px;
+}
+.vtname {
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  top: 269px;
+  text-align: center;
+}
+.vtname b {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  overflow: hidden;
+  font-size: 27px;
+  line-height: 1.1;
+}
+.vtname b[data-size="s"] {
+  font-size: 22px;
+  line-height: 29px;
+}
+.vtname b[data-size="xs"] {
+  -webkit-line-clamp: 2;
+  font-size: 19px;
+  line-height: 1;
+}
+.vtname small {
+  display: block;
+  margin-top: 2px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 13px;
+  line-height: 18px;
+  color: #d3cabb;
+}
+.vtgrid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  align-content: start;
+  align-items: start; /* foto na mesma altura, tenha o nome uma ou duas linhas */
+  margin-top: 12px;
+  padding: 10px 24px 16px;
+  overflow-y: auto;
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 10px, #000 88%, transparent);
+  mask-image: linear-gradient(180deg, transparent 0, #000 10px, #000 88%, transparent);
+}
+.vtgrid.people {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px 10px;
+}
+.vtgrid h2 {
+  grid-column: 1 / -1;
+  margin: 0;
+  font: 600 14px/18px var(--sans, inherit);
+  color: #f2c97f;
+}
+.vtgrid > * ~ h2 {
+  margin-top: 10px;
+}
+.vtgrid:not(.people) small {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  margin-top: 6px;
+  font-size: 12px;
+  line-height: 1.2;
+  color: #d3cabb;
+}
+.vtgrid > button {
+  display: block;
+  min-width: 0;
+  text-align: center;
+  transition: opacity 0.3s;
+}
+.vtgrid.chosen > button[aria-pressed="false"] {
+  opacity: 0.62;
+}
+.vtf,
+.f {
+  display: block;
+  overflow: hidden;
+  background: #1e1b21;
+  box-shadow: 0 0 0 0 rgba(242, 201, 127, 0);
+  transition: box-shadow 0.3s;
+}
+.vtf {
+  height: 120px;
+  border-radius: 9px;
+}
+[aria-pressed="true"] :is(.vtf, .f) {
+  box-shadow: 0 0 0 3px #f2c97f;
+}
+.vtgrid b {
+  display: block;
+  margin-top: 3px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.vtgrid b i {
+  color: #f2c97f;
+  font-style: normal;
+}
+.vtp {
+  position: relative;
+  display: block;
+  width: 92px;
+  height: 84px;
+  margin: 0 auto;
+}
+.f {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+}
+.m {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 32px;
+  height: 48px;
+  border-radius: 5px;
+  overflow: hidden;
+  background: #1e1b21;
+  box-shadow: 0 0 0 3px #0b0a0d;
+}
+.people b,
+.people small {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.people b {
+  margin-top: 8px;
+  font-size: 13px;
+}
+.people small {
+  margin-top: 3px;
+  font-size: 12px;
+  line-height: 1.2;
+  color: #a8a094;
+}
+.vt .vtother {
+  color: #d3cabb;
+  font-size: 12px;
+}
+.vtother > span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 120px;
+  border-radius: 9px;
+  background: #1e1b21;
+}
+.people .vtother {
+  font-size: 13px;
+}
+.people .vtother > span {
+  width: 80px;
+  height: 80px;
+  margin: 0 auto 12px;
+  border-radius: 50%;
+}
+.vtwait {
+  height: 120px;
+  border-radius: 9px;
+  background: #1e1b21;
+  animation: vtwait 1.2s ease-in-out infinite alternate;
+}
+.people .vtwait {
+  width: 80px;
+  height: 80px;
+  margin: 0 auto;
+  border-radius: 50%;
+}
+.vtmiss {
+  grid-column: 1 / -1;
+  font-size: 13px;
+  color: #a8a094;
+}
+.vt .vtmiss button {
+  color: #f2c97f;
+}
+.vtvote footer,
+.vtlist footer {
+  padding: 8px 24px 24px;
+}
+
+/* ---------- Como funciona */
+.vtrules {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  text-align: center;
+  animation: vtfade 0.4s backwards;
+  transition: opacity 0.3s;
+}
+.vtrules[data-out] {
+  opacity: 0;
+}
+.vtrules h1 {
+  margin-top: 34px;
+  font-size: 46px;
+  line-height: 1;
+}
+.vtrules > p {
+  margin: 12px 34px 0;
+  font-size: 16px;
+  line-height: 1.45;
+  color: #eadfcb;
+  text-wrap: balance;
+}
+.vtrules ul {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 10px;
+  margin: 30px 24px 0;
+  padding: 0;
+  list-style: none;
+}
+.vtrules li {
+  width: 100px;
+}
+.vtrules li > b {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  z-index: 1;
+  width: 40px;
+  height: 28px;
+  margin-bottom: -14px;
+  border-radius: 99px;
+  background: #fbf3e2;
+  color: #1b1307;
+  font-size: 14px;
+  box-shadow: 0 0 0 3px #2a0d11;
+}
+.vtrules li.p1 > b {
+  background: #f2c97f;
+}
+.vtrules li span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 96px;
+  border-radius: 14px;
+  background: rgba(20, 8, 11, 0.78);
+  box-shadow: inset 0 0 0 1.5px rgba(242, 201, 127, 0.4);
+  font-size: 14px;
+  color: #d3cabb;
+}
+.vtrules li.p1 span {
+  height: 132px;
+  box-shadow: inset 0 0 0 2.5px #f2c97f;
+}
+.vtrules li.p3 span {
+  height: 80px;
+}
+.vtrules strong {
+  font: 400 44px/1 var(--serif);
+  color: #f4eee3;
+}
+.vtrules li.p1 strong {
+  font-size: 66px;
+  color: #f2c97f;
+}
+.vtrules dl {
+  flex: 1;
+  margin: 28px 34px 0;
+}
+.vtrules dt {
+  font-weight: 600;
+  color: #f2c97f;
+}
+.vtrules dd {
+  margin: 3px 0 16px;
+  font-size: 15px;
+  line-height: 1.4;
+  color: #d3cabb;
+  text-wrap: balance;
+}
+.vtrules footer {
+  padding: 8px 24px 24px;
+}
+
+/* ---------- Os três lugares */
+.vtpodium {
+  position: absolute;
+  inset: 0;
+}
+.vt .vtslot {
+  position: absolute;
+}
+.vtpic {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.vtslot.p1 {
+  z-index: 1; /* na troca de lugar, passa por cima */
+  left: 129px;
+  top: 40px;
+  width: 132px;
+  height: 198px;
+}
+.vt .vtslot:is(.p2, .p3) {
+  top: 78px;
+  width: 78px;
+  height: 117px;
+}
+.vtslot.p2 {
+  left: 20px;
+}
+.vtslot.p3 {
+  left: 292px;
+}
+.vtposter {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #1e1b21;
+  box-shadow: 0 0 0 3px #f2c97f, 0 18px 40px rgba(0, 0, 0, 0.6);
+}
+.vtslot:is(.p2, .p3) .vtposter {
+  border-radius: 8px;
+  box-shadow: 0 0 0 1.5px rgba(242, 201, 127, 0.75), 0 10px 24px rgba(0, 0, 0, 0.55);
+}
+.vt :is(.vtposter, .vtface, .vtcorner) > * {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.vtplace, .vtbadge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 99px;
+  background: #f2c97f;
+  color: #1b1307;
+  font: 700 14px/1 var(--sans);
+  font-style: normal;
+}
+.vtplace {
+  position: absolute;
+  left: 50%;
+  top: -14px;
+  width: 36px;
+  height: 26px;
+  margin-left: -18px;
+  box-shadow: 0 0 0 3px #3a1116;
+}
+.vtslot:is(.p2, .p3) .vtplace {
+  top: -11px;
+  width: 30px;
+  height: 22px;
+  margin-left: -15px;
+  font-size: 12px;
+  background: #fbf3e2;
+}
+.vthole {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  border: 1.5px dashed rgba(242, 201, 127, 0.42);
+  border-radius: 8px;
+  color: #d9d0c1;
+  font: 600 15px/1 var(--sans);
+}
+.vtunder {
+  position: absolute;
+  left: -14px;
+  right: -14px;
+  top: calc(100% + 9px);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.2;
+  color: #eadfcb;
+  text-align: center;
+}
+.vtcorner {
+  position: absolute;
+  overflow: hidden;
+  background: #1e1b21;
+}
+.vtcorner.maker {
+  right: -24px;
+  bottom: -10px;
+  width: 66px;
+  height: 66px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 4px #1d1812;
+}
+.vtslot:is(.p2, .p3) .maker {
+  right: -9px;
+  bottom: -7px;
+  width: 36px;
+  height: 36px;
+  box-shadow: 0 0 0 3px #241317;
+}
+.vt .vtcorner.maker img, .vt .vtface img {
+  object-position: 50% 20%;
+}
+.vt :is(.vtcorner.maker, .vtface) .vtduo {
+  display: flex;
+  gap: 2px;
+}
+.vtslot .vtface {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #1e1b21;
+  box-shadow: 0 0 0 3px #f2c97f, 0 18px 40px rgba(0, 0, 0, 0.6);
+}
+.vtslot:is(.p2, .p3) .vtface {
+  box-shadow: 0 0 0 1.5px rgba(242, 201, 127, 0.75);
+}
+.faces .vtslot.p1:not(.free) {
+  left: 112px;
+  top: 50px;
+  width: 160px;
+  height: 160px;
+}
+.vt .faces .vtslot:is(.p2, .p3) {
+  top: 92px;
+  width: 74px;
+  height: 74px;
+}
+.faces .vtslot.p2 {
+  left: 20px;
+}
+.faces .vtslot.p3 {
+  left: 296px;
+}
+.faces .vthole {
+  border-radius: 50%;
+}
+.vtcorner.film {
+  right: -14px;
+  bottom: -22px;
+  width: 58px;
+  height: 87px;
+  border-radius: 7px;
+  box-shadow: 0 0 0 4px #1d1812;
+}
+.vtslot:is(.p2, .p3) .film {
+  right: -7px;
+  bottom: -8px;
+  width: 28px;
+  height: 42px;
+  border-radius: 4px;
+  box-shadow: 0 0 0 3px #241317;
+}
+.faces .vtunder {
+  top: calc(100% + 15px);
+}
+.vtslot .vtname {
+  left: calc(24px - 129px);
+  right: auto;
+  width: 342px;
+  top: 229px;
+}
+.faces .vtslot .vtname {
+  left: calc(24px - 112px);
+  top: 219px;
+}
+.vtw {
+  position: relative;
+  display: block;
+}
+.vtbadge {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  top: -8px;
+  width: 28px;
+  height: 20px;
+  margin-left: -14px;
+  font-size: 12px;
+  box-shadow: 0 0 0 2.5px #14090c;
+}
+.vtp .vtbadge {
+  left: 40px;
+}
+.vtslot.p2 .vtunder {
+  left: -16px;
+  right: -4px;
+}
+.vtslot.p3 .vtunder {
+  left: 0;
+  right: -16px;
+}
+.vtvote footer {
+  position: relative;
+}
+/* O aviso do top 3 completo: cresce para cima, na frente do fim da lista, e treme a cada tentativa */
+.vtfull {
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  bottom: calc(100% + 2px);
+  padding: 11px 12px 12px;
+  text-align: center;
+  font-size: 13px;
+  line-height: 20px;
+  border-radius: 16px;
+  background: #2b1a12;
+  box-shadow: 0 0 0 1.5px #f2c97f, 0 -10px 30px rgba(0, 0, 0, 0.6);
+  color: #f4eee3;
+  animation: vtnudge 0.5s ease-out;
+}
+.vtfull b {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+  color: #f2c97f;
+}
+.vtrows em, .vtslip em {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-style: normal;
+  font-size: 13px;
+  line-height: 17px;
+  color: #c9bfae;
+}
+.vtslip b + em {
+  margin-top: 4px;
+}
+.vtslip em {
+  max-width: 100%;
+  font-size: 11px;
+  line-height: 14px;
+  color: #6b5a3c;
+}
+
+/* ---------- Busca */
+.vtsearch {
+  position: absolute;
+  inset: 0;
+  background: #0b0a0d;
+  animation: fade 0.22s both;
+}
+.vtsbox {
+  display: flex;
+  flex-direction: column;
+  width: 390px;
+  height: 100%;
+  margin: 0 auto;
+}
+.vtshead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 20px 20px 0 10px;
+}
+.vtshead label {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 48px;
+  padding: 0 16px;
+  border-radius: 24px;
+  background: #1e1b21;
+  color: #d3cabb;
+}
+.vtshead label svg {
+  flex: none;
+}
+.vtshead input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: #f4eee3;
+  font: inherit;
+  font-size: 16px;
+}
+.vtshead label:focus-within {
+  box-shadow: inset 0 0 0 1.5px rgba(242, 201, 127, 0.6);
+}
+.vtsbox > p {
+  padding: 14px 20px 0;
+  font-size: 14px;
+  color: #a8a094;
+}
+.vtfound {
+  flex: 1;
+  min-height: 0;
+  padding: 8px 20px 24px;
+  overflow-y: auto;
+}
+.vtfound button {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 9px 0;
+  text-align: left;
+}
+.vtthumb {
+  flex: none;
+  width: 48px;
+  height: 72px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #1e1b21;
+}
+.vtthumb.who {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+}
+.vtthumb.who .vtini {
+  font-size: 22px;
+}
+.vtfound b,
+.vtfound small {
+  display: block;
+}
+.vtfound b {
+  font-size: 23px;
+  line-height: 1.1;
+}
+.vtfound small {
+  margin-top: 3px;
+  font-size: 13px;
+  color: #a8a094;
+}
+
+/* ---------- Já viu? */
+.vtask {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(6, 5, 7, 0.76);
+  animation: fade 0.2s both;
+}
+.vtask > div {
+  width: 100%;
+  max-width: 320px;
+  padding: 24px 22px 12px;
+  border-radius: 26px;
+  background: #1b181e;
+  box-shadow: 0 0 0 1px rgba(255, 230, 180, 0.1), 0 30px 70px rgba(0, 0, 0, 0.7);
+  text-align: center;
+  animation: vtask 0.34s cubic-bezier(0.2, 1.2, 0.35, 1) both;
+}
+.vtask .vtthumb {
+  display: block;
+  width: 88px;
+  height: 132px;
+  margin: 0 auto;
+  border-radius: 9px;
+}
+.vtask h2 {
+  margin: 18px 0 0;
+  font: 400 27px/1.1 var(--serif);
+}
+.vtask p {
+  margin: 8px 0 18px;
+  font-size: 14px;
+  line-height: 1.4;
+  color: #b9b0a4;
+}
+.vtask p b {
+  color: #f4eee3;
+  font-weight: 600;
+}
+@keyframes vtask {
+  from { opacity: 0; transform: translateY(18px) scale(0.96); }
+}
+
+/* ---------- Seus votos */
+.vtlist {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  transition: opacity 0.35s, transform 0.45s cubic-bezier(0.5, 0, 0.8, 0.4);
+}
+.vtlist[data-out] {
+  opacity: 0;
+  transform: translateY(60px) scale(0.92);
+  pointer-events: none;
+}
+.vtlist h1 {
+  margin: 22px 24px 0;
+  font-size: 44px;
+  line-height: 1;
+}
+.vtlist > p {
+  margin: 6px 24px 0;
+  font-size: 14px;
+  color: #c9bfae;
+}
+.vtrows {
+  flex: 1;
+  min-height: 0;
+  margin-top: 12px;
+  padding: 0 24px 16px;
+  overflow-y: auto;
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(180deg, #000 90%, transparent);
+  mask-image: linear-gradient(180deg, #000 90%, transparent);
+}
+.vtrows button {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 8px 0;
+  border-bottom: 1px solid rgba(255, 230, 180, 0.1);
+  text-align: left;
+  animation: vtenter 0.4s cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+}
+.vtrows .vtthumb {
+  width: 36px;
+  height: 54px;
+  border-radius: 5px;
+}
+.vtrows button > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+.vtrows small {
+  display: block;
+  font-size: 13px;
+  color: #a8a094;
+}
+.vtrows b {
+  display: block;
+  margin-top: 2px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 23px;
+  line-height: 1.1;
+}
+.vtrows b.no {
+  color: #8d8579;
+}
+.vtrows button > svg {
+  flex: none;
+  color: #6f675f;
+}
+.vtlist footer .vtalt {
+  display: block;
+  margin: 6px auto -12px;
+}
+.vtlist footer p {
+  margin-bottom: 10px;
+  text-align: center;
+  font-size: 14px;
+  color: #ffb4ae;
+}
+
+/* ---------- Pronto */
+.vtend {
+  position: absolute;
+  inset: 270px 0 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 28px 20px;
+  text-align: center;
+}
+.vtend h1 {
+  font-size: 56px;
+  line-height: 0.96;
+  text-shadow: 0 2px 26px rgba(0, 0, 0, 0.8);
+  animation: vtenter 0.7s cubic-bezier(0.2, 0.9, 0.2, 1) backwards;
+}
+.vtend p {
+  margin-top: 18px;
+  font-size: 16px;
+  line-height: 1.5;
+  color: #eadfcb;
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.9);
+  animation: vtenter 0.7s 0.25s cubic-bezier(0.2, 0.9, 0.2, 1) backwards;
+}
+.vtend .vtgo {
+  font-size: 17px;
+}
+.vtend button {
+  animation: vtenter 0.6s 0.6s backwards;
+}
+.vtend .vtalt {
+  animation-delay: 0.7s;
+}
+.vtend .vtalt.last {
+  margin-top: 0;
+  animation-delay: 0.8s;
+}
+
+@keyframes vtring {
+  0%, 30% { opacity: 0; transform: none; }
+  34% { opacity: 1; }
+  100% { opacity: 0; transform: scale(2.3); }
+}
+@keyframes vtstamp {
+  from { opacity: 0; transform: scale(2.6) rotate(-24deg); }
+}
+@keyframes vtshake {
+  0%, 100% { transform: none; }
+  20% { transform: translateY(7px) scale(0.985); }
+  55% { transform: translateY(-3px); }
+}
+@keyframes vtsaid {
+  0% { opacity: 0; transform: translateY(-6px); }
+  12%, 75% { opacity: 1; transform: none; }
+  100% { opacity: 0; }
+}
+@keyframes vtnudge {
+  0% { transform: scale(0.96); }
+  20% { transform: translateX(-9px); }
+  40% { transform: translateX(8px); }
+  60% { transform: translateX(-5px); }
+  80% { transform: translateX(3px); }
+}
+@keyframes vtname {
+  from, 40% { opacity: 0; }
+}
+@keyframes vtwave {
+  from { opacity: 0.9; transform: none; }
+  to { opacity: 0; transform: scale(1.32); }
+}
+@keyframes vtenter {
+  from { opacity: 0.2; transform: translateY(14px); }
+}
+@keyframes vtfade {
+  from { opacity: 0; transform: translateY(14px); }
+}
+@keyframes vtbreathe {
+  to { transform: scaleX(1.035); }
+}
+@keyframes vtpulse {
+  0%, 100% { filter: blur(1px) brightness(0.7); }
+  50% { filter: blur(1.5px) brightness(1.3); }
+}
+@keyframes vtseek {
+  0%, 100% { transform: translate(-92px, -40px) scale(0.9); }
+  28% { transform: translate(84px, 30px) scale(1.05); }
+  52% { transform: translate(20px, -70px) scale(0.92); }
+  76% { transform: translate(-70px, 56px) scale(1.08); }
+}
+@keyframes vtfloat {
+  from { transform: translateY(-5px) rotate(-1.2deg); }
+  to { transform: translateY(7px) rotate(1.2deg); }
+}
+@keyframes vtwait {
+  from { opacity: 0.55; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vt,
+  .vt * {
+    animation: none !important;
+    transition: none !important;
+  }
+  .vtsound > span {
+    display: none;
+  }
+}

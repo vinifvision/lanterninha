@@ -1,0 +1,102 @@
+// Peças da votação: ícones, foto da pessoa e o envelope. Medidas e desenhos do Main.dc.html.
+import { useId, useState, type ReactNode } from 'react';
+import { posterUrl } from '../lib/api';
+import { usePlayerOn, type Player } from '../lib/player';
+import { OURO_INFO } from '../lib/ouro';
+import { musica, som } from './som';
+import { END } from './useVotar';
+import { sealing, type Votacao } from './useCenas';
+
+const LINE = { fill: 'none', stroke: 'currentColor', strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true } as const;
+export const BackIcon = () => <svg width="20" height="20" viewBox="0 0 24 24" strokeWidth="2.2" {...LINE}><path d="M15 5l-7 7 7 7" /></svg>;
+export const GoIcon = () => <svg width="16" height="16" viewBox="0 0 24 24" strokeWidth="2.2" {...LINE}><path d="M9 5l7 7-7 7" /></svg>;
+export const FindIcon = () => <svg width="20" height="20" viewBox="0 0 24 24" strokeWidth="2" {...LINE}><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></svg>;
+
+/** Foto da pessoa no TMDB. Sem foto, as iniciais. */
+export function Face({ name, photo, big }: { name: string; photo: string; big?: boolean }) {
+  const [broken, setBroken] = useState(false);
+  if (photo && !broken) return <img src={posterUrl(photo, big ? 'h632' : 'w185')} alt="" loading="lazy" onError={() => setBroken(true)} />;
+  const parts = name.split(/\s+/).filter(Boolean);
+  return <span className="vtini" aria-hidden="true">{(parts[0]?.[0] ?? '') + (parts.length > 1 ? parts[parts.length - 1][0] : '')}</span>;
+}
+
+/** Quem está na opção. Dupla de direção: meia foto de cada. */
+export function Faces({ who, big }: { who: { name: string; photo: string; photo2?: string }; big?: boolean }) {
+  if (who.photo2 === undefined) return <Face name={who.name} photo={who.photo} big={big} />;
+  const [first, second] = who.name.split(/, | e /);
+  return <span className="vtduo"><Face name={first} photo={who.photo} big={big} /><Face name={second} photo={who.photo2} big={big} /></span>;
+}
+
+/** Liga e desliga um dos dois: a música (nota) ou os efeitos (alto-falante). O aparelho lembra da escolha. */
+function SoundButton({ player, name, off, icon }: { player: Player; name: string; off: string; icon: ReactNode }) {
+  const on = usePlayerOn(player);
+  const [said, setSaid] = useState(0); // depois do toque, diz por um instante o que mudou
+  return (
+    <button className="vtsound" data-off={!on || undefined} aria-label={`${on ? 'Desligar' : 'Ligar'} ${name}`} title={`${on ? 'Desligar' : 'Ligar'} ${name}`} onClick={() => { player.toggle(); setSaid((n) => n + 1); }}>
+      <svg width="19" height="19" viewBox="0 0 24 24" strokeWidth="2" {...LINE}>{icon}{!on && <path d="M4 4l16 16" />}</svg>
+      {said > 0 && <span key={said} aria-hidden="true">{on ? off.replace('desligad', 'ligad') : off}</span>}
+    </button>
+  );
+}
+export const SoundButtons = () => (
+  <div className="vtsounds">
+    <SoundButton player={musica} name="a música" off="Música desligada" icon={<><path d="M9 17.5V5.5l10-2v12" /><circle cx="6.5" cy="17.5" r="2.5" /><circle cx="16.5" cy="15.5" r="2.5" /></>} />
+    <SoundButton player={som} name="os efeitos" off="Efeitos desligados" icon={<><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5Z" /><path d="M15.5 9a4.2 4.2 0 0 1 0 6 M18 6.5a7.8 7.8 0 0 1 0 11" /></>} />
+  </div>
+);
+
+/** Foto grande por cima da pequena. A pequena já está na tela, na lista: assim nada voa vazio enquanto a grande baixa. */
+export const Photo = ({ small, big }: { small: ReactNode; big: ReactNode }) => <span className="vtphoto"><span aria-hidden="true">{small}</span><span>{big}</span></span>;
+
+const TILT = [-2.2, 1.6, -0.8, 2.4, -1.6, 0.6];
+
+/** O envelope aberto da votação: espera na abertura, sobe para receber cada voto, desce com ele e, no envio, é lacrado e some pela cortina. (O fechado, do Início, é o components/Envelope.) */
+export function VoteEnvelope({ v, intro }: { v: Votacao; intro: boolean }) {
+  const id = useId().replace(/:/g, '');
+  const s = v.scene, f = sealing(s);
+  const place = intro && s !== 'i1' ? 'intro' : s === 'g1' || s === 'g2' || s === 'g3' ? 'up' : f >= 1 && f < 6 ? 'center' : f >= 6 || v.step >= END ? 'gone' : 'down';
+  const name = v.vote ? v.vote.person?.name ?? v.vote.film.t : '';
+  return (
+    <div className="vtenv" data-place={place} data-scene={s ?? undefined} data-side={v.voting || undefined} data-shut={f >= 3 || undefined} aria-hidden="true"><div>
+      <svg viewBox="0 0 300 204" width="300" height="204"><rect width="300" height="204" rx="16" fill="#4a0a10" /></svg>
+      <div className="vtaba">
+        <svg viewBox="0 0 300 140" width="300" height="140">
+          <path d="M0 14 Q0 0 14 0 H286 Q300 0 300 14 L164 122 Q150 133 136 122Z" fill={`url(#${id}a)`} />
+          <path d="M10 13 L141 116 Q150 123 159 116 L290 13" fill="none" stroke="#f2c97f" strokeWidth="1.4" />
+          <path className="vtlining" d="M14 9 L141 108 Q150 115 159 108 L286 9Z" fill="#f2c97f" />
+        </svg>
+      </div>
+      {Array.from({ length: v.papers }, (_, i) => <i key={i} className="vtpaper" style={{ top: f >= 2 ? 48 : 16 - 7 * (v.papers - i), transform: `rotate(${TILT[i]}deg)` }} />)}
+      {(s === 'g0' || s === 'g1' || s === 'g2') && (
+        <div className="vtslip"><div>
+          <small>{OURO_INFO[v.cat].name}</small>
+          <b data-size={name.length > 40 ? 'xs' : name.length > 26 ? 's' : undefined}>{name}</b>
+          {v.picks.slice(1).map((p, n) => <em key={n}>{n + 2}º {p.person?.name ?? p.film.t}</em>)}
+        </div></div>
+      )}
+      <svg className="vtfrente" viewBox="0 0 300 204" width="300" height="204">
+        <defs>
+          <linearGradient id={`${id}f`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#b8272f" /><stop offset="1" stopColor="#8a1820" /></linearGradient>
+          <linearGradient id={`${id}a`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#dc3f46" /><stop offset="1" stopColor="#b8272f" /></linearGradient>
+        </defs>
+        <path d="M0 12 L150 120 L300 12 V188 Q300 204 284 204 H16 Q0 204 0 188Z" fill={`url(#${id}f)`} />
+        <path d="M6 198 L122 100 M294 198 L178 100" stroke="#6d1118" strokeWidth="1.5" />
+        <path d="M8 24 V184 Q8 196 20 196 H280 Q292 196 292 184 V24" fill="none" stroke="#f2c97f" strokeOpacity=".55" strokeWidth="1.2" />
+      </svg>
+      {f >= 4 && (
+        <div className="vtseal">
+          <i />
+          <svg viewBox="-44 -44 88 88" width="88" height="88">
+            <circle r="34" fill="#f2c97f" />
+            <circle r="30" fill="#131116" />
+            <path d="M-13 13 L2 -20 L12 -13Z" fill="#e8494f" />
+            <path d="M-13 13 L13 -11 L20 0Z" fill="#f2c97f" />
+            <path d="M-13 13 L21 2 L23 13Z" fill="#fbf3e2" />
+            <circle cx="-13" cy="13" r="6.5" fill="#fbf3e2" />
+            <circle cx="-13" cy="13" r="2.7" fill="#131116" />
+          </svg>
+        </div>
+      )}
+    </div></div>
+  );
+}

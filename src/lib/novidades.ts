@@ -39,30 +39,30 @@ export const NOVIDADES: {
   botao: string;
   itens: Novidade[];
 } = {
-  id: "2.6.0", // só um nome para saber quem já viu; não aparece na tela
-  titulo: "Agora na tela grande",
-  subtitulo: "O Lanterninha no computador, de cara nova",
+  id: "2.7.0", // só um nome para saber quem já viu; não aparece na tela
+  titulo: "Lanterninha de Ouro 2026",
+  subtitulo: "Vote nos melhores filmes do ano",
   botao: "Bora",
   itens: [
     {
-      icone: "visual",
-      titulo: "Feito para o computador",
-      texto: "Entre em lanterninha.com pelo navegador: todas as telas ganharam espaço.",
-    },
-    {
       icone: "estrela",
-      titulo: "Tudo no pôster",
-      texto: "Passe o mouse num filme para avaliar, guardar no Quero ver ou marcar que já viu.",
+      titulo: "Abre em 01/01, à 0h",
+      texto: "Você pode votar e mudar os votos até o dia 15/01.",
     },
     {
       icone: "baralho",
-      titulo: "Quero ver lado a lado",
-      texto: "O próximo filme na frente e a sua fila inteira ao lado.",
+      titulo: "Seu top 3 em cada categoria",
+      texto: "São 14, da melhor fotografia até o filme do ano.",
     },
     {
-      icone: "tempo",
-      titulo: "O destaque passa sozinho",
-      texto: "No celular também: os filmes que seus amigos amaram vão se revezando no Início.",
+      icone: "javi",
+      titulo: "Só vale o que você viu",
+      texto: "Para votar, você precisa ter pelo menos 5 filmes marcados como vistos.",
+    },
+    {
+      icone: "visual",
+      titulo: "Seus favoritos para mostrar",
+      texto: "Depois de votar, eles viram uma imagem. Escolha um dos três estilos e compartilhe onde quiser.",
     },
   ],
 };

@@ -16,6 +16,8 @@ export const keys = {
   guessPicks: ['inicio', 'palpite'] as const,
   /** Detalhes do filme no TMDB (sinopse, duração, onde assistir...). */
   details: (id: number | null | undefined) => ['tmdb', 'filme', id ?? null] as const,
+  /** Cenas do filme, sem texto por cima. */
+  scenes: (id: number | null | undefined) => ['tmdb', 'cenas', id ?? null] as const,
   /** Os 4 primeiros do elenco, para o cartão da página do filme. */
   cast: (id: number | null | undefined) => ['tmdb', 'elenco', id ?? null] as const,
   /** Notas de fora (IMDb e Rotten Tomatoes). */
@@ -40,4 +42,12 @@ export const keys = {
   friendSeen: (userId: string) => ['amigos', 'vistos', userId] as const,
   /** As curtidas nas suas reviews e até quando você já viu (o aviso no Início). */
   myLikes: (userId: string) => ['amigos', 'curtidas', userId] as const,
+  /** As datas de uma edição do Lanterninha de Ouro. */
+  ouroDates: (edition: string) => ['ouro', edition, 'datas'] as const,
+  /** Os seus filmes que valem para votar. Muda quando você marca ou tira um filme, ou muda uma nota. */
+  ouroFilms: (films: string) => ['ouro', 'filmes', films] as const,
+  /** "Vi outro" e "Outra pessoa", na votação. */
+  ouroSearch: (cat: string, q: string) => ['ouro', 'busca', cat, q] as const,
+  /** Os votos que você já enviou no Lanterninha de Ouro. */
+  myOuro: (edition: string, userId: string) => ['ouro', edition, 'votos', userId] as const,
 };

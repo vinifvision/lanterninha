@@ -47,7 +47,9 @@ export type Overlay =
   | { k: 'filmEdit'; key: string; no?: number }
   | { k: 'tonight'; start?: 'queue' | 'taste' }
   | { k: 'recommend'; info: FilmInfo }
-  | { k: 'guess'; friend: Profile; films: RatedFilm[] };
+  | { k: 'guess'; friend: Profile; films: RatedFilm[] }
+  /** Votação do Lanterninha de Ouro. Com `start`, abre direto em "Seus votos" */
+  | { k: 'votar'; start?: 'lista' };
 
 export interface NavState {
   tab: Tab;

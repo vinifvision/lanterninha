@@ -12,7 +12,8 @@ import { Home } from './Home';
 const amigo = (n: number, nome: string) => ({ id: `00000000-0000-4000-8000-00000000000${n}`, username: nome.toLowerCase(), display_name: nome });
 const TETEUS = amigo(2, 'Teteus'), VANESSA = amigo(3, 'Vanessa');
 const m = vi.hoisted(() => ({
-  conta: { user: { id: 'eu' }, friends: { list: [] as unknown[] }, recs: [] },
+  conta: { user: { id: 'eu' } as { id: string } | null, friends: { list: [] as unknown[] }, recs: [] },
+  datas: () => Promise.reject(new Error('rede')) as Promise<unknown>, votos: [] as unknown[],
   diario: [] as unknown[], chutes: {} as Record<string, string[]>,
 }));
 vi.mock('../lib/api', () => ({ posterUrl: () => '' }));
@@ -21,6 +22,7 @@ vi.mock('../components/DiscoverRow', () => ({ DiscoverRow: () => null }));
 vi.mock('./FullList', () => ({ DiscoverGrid: () => null }));
 vi.mock('../lib/cloud', () => ({
   cloud: {
+    ouroDates: () => m.datas(), myOuro: () => Promise.resolve(m.votos),
     friendsActivity: () => Promise.resolve(m.diario), friendSeen: () => Promise.resolve({}), friendWatched: () => Promise.resolve([]),
     guessedKeys: (id: string) => Promise.resolve(new Set(m.chutes[id] || [])),
     sendGuess: (id: string, key: string) => { m.chutes[id] = [key]; return Promise.resolve(true); },
@@ -35,7 +37,8 @@ const estrelas = () => fireEvent.keyDown(screen.getByRole('slider', { name: 'Sua
 
 beforeEach(() => {
   queryClient.clear(); films.replaceAll([]); nav.tab('home');
-  Object.assign(m, { diario: [], chutes: {} });
+  Object.assign(m, { diario: [], chutes: {}, votos: [], datas: () => Promise.reject(new Error('rede')) });
+  m.conta.user = { id: 'eu' };
   m.conta.friends.list = [TETEUS, VANESSA];
 });
 afterEach(() => { cleanup(); nav.home(); vi.restoreAllMocks(); });
@@ -52,8 +55,43 @@ describe('Lanterninha de Ouro', () => {
     expect(cartao()).toBeNull();
   });
 
-  it('depois do prazo da votação, o cartão some', () => {
+  it('com a votação aberta, o botão abre a votação', async () => {
+    em('2027-01-10T12:00:00-03:00');
+    abrir();
+    fireEvent.click(await screen.findByRole('button', { name: 'Votar' }));
+    expect(nav.state.overlays).toEqual([{ k: 'votar' }]);
+  });
+
+  it('quem já votou abre direto nos votos', async () => {
+    em('2027-01-10T12:00:00-03:00');
+    m.votos = [{ cat: 'ano', film: { id: 1, t: 'Bacurau' } }];
+    abrir();
+    await screen.findByText('Você já votou');
+    fireEvent.click(screen.getByRole('button', { name: 'Ver ou mudar meus votos' }));
+    expect(nav.state.overlays).toEqual([{ k: 'votar', start: 'lista' }]);
+  });
+
+  it('sem conta, o cartão de votar também aparece', () => {
+    em('2027-01-10T12:00:00-03:00');
+    m.conta.user = null;
+    abrir();
+    expect(screen.getByRole('button', { name: 'Votar' })).toBeTruthy();
+  });
+
+  it('vale a data do banco: dá para adiar a abertura sem publicar versão nova', async () => {
+    em('2027-01-05T12:00:00-03:00');
+    m.datas = () => Promise.resolve({ opens: Date.parse('2027-01-08T00:00-03:00'), closes: Date.parse('2027-01-16T00:00-03:00'), result: Date.parse('2027-01-16T19:00-03:00') });
+    abrir();
+    expect(await screen.findByText(/Vem aí/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Votar' })).toBeNull();
+  });
+
+  it('no dia 16 anuncia o resultado, e às 19h sai (a tela do resultado ainda não existe)', () => {
     em('2027-01-16T12:00:00-03:00');
+    abrir();
+    expect(screen.getByText(/É hoje/)).toBeTruthy();
+    cleanup();
+    em('2027-01-16T19:00:00-03:00');
     abrir();
     expect(cartao()).toBeNull();
   });
