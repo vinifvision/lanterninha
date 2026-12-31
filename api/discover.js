@@ -1,6 +1,7 @@
 // Função do servidor (Vercel). Listas de filmes para a tela Início e a aba Buscar.
 // ?list=now (em cartaz no Brasil) | trending (em alta na semana) | classics (clássicos bem avaliados) | similar&id=123 (parecidos com um filme)
 // | mood&m=chorar|rir|br|curto (Explorar por clima, na aba Buscar: por gênero, país e duração)
+// | ouro (Lanterninha de Ouro: o que estreou no Brasil em 2026, do mais votado no TMDB ao menos; &m=br deixa só os brasileiros)
 // &page=N (opcional, 1 a 500): a página do TMDB. A ordem é fixa, então a página 2 continua a 1 sem repetir.
 const MOODS = {
   chorar: '/discover/movie?with_genres=18&without_genres=35&sort_by=vote_count.desc&vote_average.gte=7.5&vote_count.gte=1500',
@@ -8,12 +9,16 @@ const MOODS = {
   br: '/discover/movie?with_origin_country=BR&with_original_language=pt&sort_by=vote_count.desc&vote_count.gte=80',
   curto: '/discover/movie?with_runtime.gte=60&with_runtime.lte=100&sort_by=vote_count.desc&vote_average.gte=7.3&vote_count.gte=2000',
 };
+// A janela é a da estreia no Brasil, sem contar pré-estreia (tipo 1). O ano mundial mínimo tira clássico que só voltou aos cinemas.
+const OURO = '/discover/movie?region=BR&release_date.gte=2026-01-01&release_date.lte=2026-12-31&with_release_type=2%7C3%7C4%7C5%7C6'
+  + '&primary_release_date.gte=2024-01-01&sort_by=vote_count.desc';
 const LISTS = {
   now: () => '/movie/now_playing?region=BR',
   trending: () => '/trending/movie/week',
   classics: () => '/discover/movie?sort_by=vote_count.desc&vote_average.gte=7.8&vote_count.gte=3000&primary_release_date.lte=1989-12-31',
   similar: (id) => '/movie/' + id + '/recommendations',
   mood: (_, m) => MOODS[m],
+  ouro: (_, m) => OURO + (m === 'br' ? '&with_origin_country=BR' : ''),
 };
 // O TMDB não entrega além da página 500
 const MAX_PAGE = 500;

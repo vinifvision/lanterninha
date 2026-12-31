@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
-// Voltar sempre retorna para onde você estava: telas, overlays guardados embaixo e a casa (aba Avaliar).
+// Voltar sempre retorna para onde você estava: telas, overlays guardados embaixo e a casa (aba Início).
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { nav } from './nav';
 
 const FILME = { id: 1, t: 'Bacurau' };
 const OUTRO = { id: 2, t: 'Aquarius' };
 const topo = () => nav.state.stack[nav.state.stack.length - 1];
-beforeEach(() => { nav.home(); nav.tab('rate'); });
+beforeEach(() => { nav.home(); nav.tab('home'); });
 
 describe('overlays guardados embaixo', () => {
   it('Reviews: abrir o filme e voltar retorna para as Reviews', () => {
@@ -25,16 +25,16 @@ describe('overlays guardados embaixo', () => {
   });
 
   it('Sorteio: filme, voltar, fechar e voltar até a casa', () => {
-    nav.tab('home');
+    nav.tab('lib');
     nav.open({ k: 'tonight' });
     nav.openFilm(FILME);
     expect(nav.back()).toBe(true);
     expect(nav.state.overlays[0]).toMatchObject({ k: 'tonight' });
     expect(nav.back()).toBe(true); // fecha o Sorteio
     expect(nav.state.overlays).toEqual([]);
-    expect(nav.state.tab).toBe('home');
+    expect(nav.state.tab).toBe('lib');
     expect(nav.back()).toBe(true); // vai para a casa
-    expect(nav.state.tab).toBe('rate');
+    expect(nav.state.tab).toBe('home');
     expect(nav.back()).toBe(false); // na casa: sai
   });
 
@@ -83,12 +83,19 @@ describe('overlays guardados embaixo', () => {
 });
 
 describe('casa', () => {
-  it('na aba Avaliar sem nada aberto não há para onde voltar', () => {
+  it('no Início sem nada aberto não há para onde voltar', () => {
     expect(nav.canGoBack()).toBe(false);
     nav.tab('prof');
     expect(nav.canGoBack()).toBe(true);
     nav.back();
-    expect(nav.state.tab).toBe('rate');
+    expect(nav.state.tab).toBe('home');
+  });
+
+  it('do Avaliar, o voltar leva ao Início', () => {
+    nav.tab('rate');
+    expect(nav.back()).toBe(true);
+    expect(nav.state.tab).toBe('home');
+    expect(nav.back()).toBe(false);
   });
 
   it('atalho do Início volta para o Início', () => {

@@ -6,7 +6,7 @@
 // Por que nunca recolocar marcação dentro do popstate: o Chrome ignora marcações criadas sem um toque da pessoa
 // (proteção contra sites que prendem você no voltar). Por isso só criamos marcação quando algo muda por um toque.
 import { isNativeApp } from './lib/config';
-import { nav, type NavState } from './nav';
+import { HOME_TAB, nav, type NavState } from './nav';
 
 type Hist = Pick<History, 'state' | 'pushState' | 'go'>;
 
@@ -18,7 +18,7 @@ const posOf = (s: unknown) => {
 
 /** Quantos "voltar" cabem no app agora: telas da pilha, overlays (também os guardados) e o caminho até a casa. */
 export function backSteps(s: NavState = nav.state): number {
-  const root = s.from ? (s.from === 'rate' ? 1 : 2) : s.tab !== 'rate' ? 1 : 0;
+  const root = s.from ? (s.from === HOME_TAB ? 1 : 2) : s.tab !== HOME_TAB ? 1 : 0;
   return s.stack.length + s.overlays.length + s.parked.reduce((n, g) => n + g.list.length, 0) + root;
 }
 
