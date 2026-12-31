@@ -1,5 +1,5 @@
 // Navegação do app: aba atual, pilha de telas abertas por cima dela e telas sobrepostas (overlays).
-// Regra do voltar: retorna sempre para onde você estava. A "casa" é a aba Avaliar (onde o app abre):
+// Regra do voltar: retorna sempre para onde você estava. A "casa" é a aba Início (onde o app abre):
 // de outra aba, o voltar leva até ela; nela, sem nada aberto, o voltar sai do app (ou do site).
 import { useState, useSyncExternalStore } from 'react';
 import type { Film, FilmInfo, FriendRating, Profile, RatedFilm } from './lib/types';
@@ -7,6 +7,8 @@ import type { DiscoverList, PersonKind } from './lib/api';
 import { fkey } from './lib/films';
 
 export type Tab = 'rate' | 'search' | 'home' | 'lib' | 'prof';
+/** A casa: a aba em que o app abre e onde o voltar termina. O histórico do navegador (history.ts) usa a mesma. */
+export const HOME_TAB: Tab = 'home';
 
 export type Screen =
   | { k: 'film'; info: FilmInfo }
@@ -63,7 +65,7 @@ export interface NavState {
   parked: { at: number; list: Overlay[] }[];
 }
 
-let state: NavState = { tab: 'rate', stack: [], overlays: [], progress: null, parked: [] };
+let state: NavState = { tab: HOME_TAB, stack: [], overlays: [], progress: null, parked: [] };
 const listeners = new Set<() => void>();
 /** Uma tela pode tratar o "voltar" por conta própria (ex.: voltar uma pergunta). Devolve true se tratou. */
 let backHandler: (() => boolean) | null = null;
@@ -164,11 +166,11 @@ export const nav = {
       return true;
     }
     if (state.from) { nav.tab(state.from); return true; }
-    if (state.tab !== 'rate') { nav.tab('rate'); return true; }
+    if (state.tab !== HOME_TAB) { nav.tab(HOME_TAB); return true; }
     return false;
   },
   /** Tem para onde voltar dentro do app? */
-  canGoBack() { return !!(state.overlays.length || state.stack.length || state.from || state.tab !== 'rate'); },
+  canGoBack() { return !!(state.overlays.length || state.stack.length || state.from || state.tab !== HOME_TAB); },
   /** Fecha tudo que está aberto por cima da aba. */
   home() { scrolls = []; forget(1); parkedBack.clear(); set({ stack: [], overlays: [], progress: null, parked: [] }); },
   /** Número fixo do overlay (chave do React). */

@@ -2,6 +2,10 @@
 
 Mudanças de cada versão do Lanterninha, da mais nova para a mais antiga.
 
+## 2.6.2 (dezembro de 2026)
+
+- O app e o site agora abrem no Início, e não mais no Avaliar. O voltar também termina no Início.
+
 ## 2.6.1 (dezembro de 2026)
 
 - Correção: quem fez o design de produção agora aparece nos destaques da equipe, com o cargo em português, e na página da pessoa.
