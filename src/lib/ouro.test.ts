@@ -19,8 +19,8 @@ describe('fases', () => {
   });
 
   it('troca na hora exata de cada data', () => {
-    expect(fase('2027-01-07T23:59:59-03:00')).toBe('vemai');
-    expect(fase('2027-01-08T00:00:00-03:00')).toBe('votar');
+    expect(fase('2026-12-31T23:59:59-03:00')).toBe('vemai');
+    expect(fase('2027-01-01T00:00:00-03:00')).toBe('votar');
     expect(fase('2027-01-15T23:59:59-03:00')).toBe('votar');
     expect(fase('2027-01-16T00:00:00-03:00')).toBe('hoje');
     expect(fase('2027-01-16T18:59:59-03:00')).toBe('hoje');

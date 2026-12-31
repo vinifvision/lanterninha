@@ -8,6 +8,7 @@
   box-sizing: border-box;
   padding: var(--sat) 0 var(--sab);
   overflow: hidden;
+  overflow: clip; /* com hidden, o navegador ainda podia rolar a cena sozinho e cortar o alto dela */
   background: #0b0a0d;
   color: #f4eee3;
   font: 400 15px/1.4 var(--sans);

@@ -105,7 +105,7 @@ export interface OuroDates { opens: number; closes: number; result: number }
 /** As datas de 2026, iguais às do supabase-ouro.sql (o ouro.test.ts confere). Servem até as do banco chegarem.
  *  O -03:00 é o horário de Recife e vale para qualquer fuso de celular. */
 export const OURO_DATES: OuroDates = {
-  opens: Date.parse('2027-01-08T00:00-03:00'), closes: Date.parse('2027-01-16T00:00-03:00'), result: Date.parse('2027-01-16T19:00-03:00'),
+  opens: Date.parse('2027-01-01T00:00-03:00'), closes: Date.parse('2027-01-16T00:00-03:00'), result: Date.parse('2027-01-16T19:00-03:00'),
 };
 export type OuroPhase = 'vemai' | 'votar' | 'votou' | 'hoje' | 'resultado';
 
