@@ -85,6 +85,7 @@ test('vota, sai no meio sem perder, envia e muda depois', async ({ app, page }) 
   expect(await guardados(page)).toHaveLength(0); // nada vale antes de enviar
   await tela(page).getByRole('button', { name: 'Enviar meus votos' }).click();
   await expect(tela(page).getByRole('heading', { name: /você votou/ })).toBeVisible();
+  await expect(tela(page).getByText('Dá para mudar seus votos até 15/01.')).toBeVisible();
   expect((await guardados(page)).map((v) => [v.category, v.film_id, v.person_id])).toEqual([['foto', 1, null], ['roteiro', 8, null], ['atriz', 2, 20]]);
 
   // As cenas já passaram inteiras uma vez: daqui em diante, sem movimento, para o teste não demorar
@@ -186,6 +187,8 @@ test('top 3: a ordem dos toques é a ordem dos lugares, a quarta escolha avisa, 
   await expect(tela(page).locator('.vtslot.p2')).toContainText('Maré Baixa');
   await expect(tela(page).locator('.vtslot.p3')).toContainText('Noite em Kiruna');
 
+  // Em cima do botão, nenhuma frase: só o aviso, quando tenta um quarto
+  await expect(tela(page).locator('.vtvote footer')).toHaveText('Próxima');
   await lista.getByRole('button', { name: /^Farol Aceso/ }).click();
   const aviso = tela(page).getByRole('alert');
   await expect(aviso).toContainText('Você já escolheu 3');

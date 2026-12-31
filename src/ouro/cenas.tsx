@@ -112,10 +112,6 @@ export function Voting({ v }: { v: Votacao }) {
       {v.person ? <><span><FindIcon /></span>Outra pessoa</> : <span><FindIcon />Vi outro</span>}
     </button>
   );
-  // Uma frase só, que muda conforme o momento
-  const guide = v.max === 1 ? ''
-    : !v.picks.length ? 'Escolha até 3, em ordem. O 1º vale mais.'
-      : v.picks.length === 1 ? 'Quer um 2º e um 3º? É opcional.' : `${wide ? 'Clique' : 'Toque'} no ${v.picks.length > 2 ? '2º ou no 3º' : '2º'} para ele virar o 1º.`;
   return (
     <div className="vtvote">
       <div className="vtbar">
@@ -142,13 +138,8 @@ export function Voting({ v }: { v: Votacao }) {
           {v.missing > 0 && <p className="vtmiss">Não consegui conferir {v.missing === 1 ? '1 filme' : `${v.missing} filmes`}. <button onClick={v.reload}>Tentar de novo</button></p>}
         </div>
         <footer>
-          {guide && (
-            <div className="vtguide">
-              <p role="status">{guide}</p>
-              {/* a chave muda a cada tentativa: o aviso treme de novo */}
-              {v.full > 0 && <p className="vtfull" key={v.full} role="alert"><b>Você já escolheu 3</b>Para trocar, toque em um deles na lista e ele sai.</p>}
-            </div>
-          )}
+          {/* a chave muda a cada tentativa: o aviso treme de novo */}
+          {v.full > 0 && <p className="vtfull" key={v.full} role="alert"><b>Você já escolheu 3</b>Para trocar, toque em um deles na lista e ele sai.</p>}
           <button className={`vtgo${v.vote || v.editing ? '' : ' skip'}`} onClick={v.next}>{v.editing ? 'Pronto' : !v.vote ? 'Pular esta categoria' : last ? 'Conferir meus votos' : 'Próxima'}</button>
         </footer>
       </div>
@@ -245,7 +236,7 @@ export function End({ v }: { v: Votacao }) {
   return (
     <div className="vtend">
       <h1>Pronto, <br />você votou!</h1>
-      <p>A cortina abre no dia 16, às 19h.<br />Dá para mudar seus votos até o dia 15.</p>
+      <p>A cortina abre em 16/01, às 19h.<br />Dá para mudar seus votos até 15/01.</p>
       <span />
       <button className="vtgo" onClick={v.showFavs}>Ver meus favoritos</button>
       <button className="vtalt" onClick={v.review}>Mudar meus votos</button>

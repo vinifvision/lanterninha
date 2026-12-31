@@ -10,7 +10,7 @@ import { Envelope } from './Envelope';
 const CARD: Record<OuroPhase, { title: string; text: string; light?: 'mid' | 'full' }> = {
   vemai: { title: 'Vem aí o Lanterninha de\u00a0Ouro', text: 'A votação dos melhores de 2026 começa em janeiro.' },
   votar: { title: 'Qual foi o melhor filme de\u00a02026?', text: 'Vote até 15 de janeiro.', light: 'mid' },
-  votou: { title: 'Você já votou', text: 'O resultado sai no dia 16, às 19h. Até o dia 15, dá para mudar.' },
+  votou: { title: 'Você já votou', text: 'O resultado sai em 16/01, às 19h. Até 15/01, dá para mudar.' },
   hoje: { title: 'É hoje, às\u00a019h', text: 'Os vencedores do Lanterninha de Ouro.', light: 'mid' },
   resultado: { title: 'Saiu o resultado!', text: 'Venha ver quem ganhou.', light: 'full' },
 };

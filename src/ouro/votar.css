@@ -1247,22 +1247,19 @@
   left: 0;
   right: -16px;
 }
-.vtguide {
+.vtvote footer {
   position: relative;
-  min-height: 20px;
-  margin: 0 -14px 10px;
-  text-align: center;
-  font-size: 13px;
-  line-height: 20px;
-  color: #d3cabb;
 }
 /* O aviso do top 3 completo: cresce para cima, na frente do fim da lista, e treme a cada tentativa */
 .vtfull {
   position: absolute;
-  left: 14px;
-  right: 14px;
-  bottom: -2px;
+  left: 24px;
+  right: 24px;
+  bottom: calc(100% + 2px);
   padding: 11px 12px 12px;
+  text-align: center;
+  font-size: 13px;
+  line-height: 20px;
   border-radius: 16px;
   background: #2b1a12;
   box-shadow: 0 0 0 1.5px #f2c97f, 0 -10px 30px rgba(0, 0, 0, 0.6);
