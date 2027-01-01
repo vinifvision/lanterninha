@@ -2,6 +2,10 @@
 
 Mudanças de cada versão do Lanterninha, da mais nova para a mais antiga.
 
+## 2.7.2 (janeiro de 2027)
+
+- Correção: na bandinha, um pedaço repetido aparecia na frente da barra do estandarte.
+
 ## 2.7.1 (janeiro de 2027)
 
 - O primeiro filme do ano virou festa: uma bandinha feita de coisas de cinema entra tocando "Ó Abre Alas", de Chiquinha Gonzaga, com o pôster do filme, e reage à sua nota. Volta sozinha todo ano.
