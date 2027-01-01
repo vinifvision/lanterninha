@@ -49,7 +49,9 @@ export type Overlay =
   | { k: 'recommend'; info: FilmInfo }
   | { k: 'guess'; friend: Profile; films: RatedFilm[] }
   /** Votação do Lanterninha de Ouro. Com `start`, abre direto em "Seus votos" */
-  | { k: 'votar'; start?: 'lista' };
+  | { k: 'votar'; start?: 'lista' }
+  /** A festa do primeiro filme do ano (src/bandinha). Sem `nota`, o filme foi só marcado como visto */
+  | { k: 'bandinha'; info: FilmInfo; nota?: number; year: string };
 
 export interface NavState {
   tab: Tab;

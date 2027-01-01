@@ -20,7 +20,7 @@ import { Result } from './Result';
 const m = vi.hoisted(() => ({ back: vi.fn(), replace: vi.fn(), close: vi.fn(), open: vi.fn(), voltar: null as (() => boolean) | null, voltarTela: null as (() => boolean) | null }));
 vi.mock('../lib/api', () => ({ movieDetails: () => Promise.resolve({ director: '', release: '2019-08-29' }), posterUrl: () => '' }));
 vi.mock('../lib/cloud', () => ({
-  cloud: { setPaused: vi.fn(), syncTags: vi.fn(), dropInvites: vi.fn() },
+  cloud: { accountData: () => ({}), setPaused: vi.fn(), syncTags: vi.fn(), dropInvites: vi.fn() },
   useCloud: () => ({ friends: { list: [] }, sent: {}, withMe: {} }),
 }));
 vi.mock('../lib/share', () => ({ preloadCard: vi.fn() }));

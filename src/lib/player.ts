@@ -118,6 +118,28 @@ export function createPlayer(files: Record<string, string>, key: string) {
       source.start(audio.currentTime + 0.25);
       return performance.now() + 250 + Math.min(0.25, audio.outputLatency || audio.baseLatency || 0) * 1000;
     },
+    /** Toca vários sons com hora marcada, todos no mesmo relógio: é o que mantém uma cena longa sincronizada.
+     *  `at` é o segundo da cena em que cada um entra. `from` diz em que segundo a cena já está (0 é o começo): quem liga o som
+     *  no meio ouve a música do ponto certo. Devolve o instante (performance.now) do segundo 0 e um jeito de parar tudo.
+     *  Sem som, ou se ele demorar mais que `wait` segundos, a cena roda igual, muda. */
+    async score(parts: { name: string; at: number }[], from: () => number = () => 0, wait = 4): Promise<{ zero: number; stop: () => void }> {
+      const audio = wake();
+      const buffers = audio && await Promise.race([Promise.all(parts.map((p) => sound(p.name, audio))), new Promise<null>((r) => { setTimeout(() => r(null), wait * 1000); })]);
+      if (!audio || !buffers || !out) return { zero: performance.now() + 60 - from() * 1000, stop: () => { /* nada tocando */ } };
+      const delay = Math.min(0.25, audio.outputLatency || audio.baseLatency || 0);
+      const now = audio.currentTime, already = from();
+      const t0 = already > 0 ? now - already - delay : now + 0.12; // no meio da cena, o som já entra adiantado para compensar o fone
+      const sources = parts.flatMap(({ at }, i) => {
+        const buffer = buffers[i], when = t0 + at, late = Math.max(0, now - when);
+        if (!buffer || late >= buffer.duration) return [];
+        const source = audio.createBufferSource();
+        source.buffer = buffer;
+        source.connect(out!);
+        source.start(Math.max(when, now), late);
+        return [source];
+      });
+      return { zero: performance.now() + (t0 - now + delay) * 1000, stop: () => { for (const source of sources) { try { source.stop(); } catch { /* já parou */ } } } };
+    },
     /** Música em camadas, repetindo do segundo `from` ao `to`. Começa em silêncio: quem dá o volume é o `mix`. */
     music(names: string[], from: number, to: number) {
       if (loop) { wake(); return; } // já pedida: só acorda o áudio, se o navegador ainda esperava um toque

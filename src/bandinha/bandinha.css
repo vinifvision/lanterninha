@@ -1,0 +1,274 @@
+/* A bandinha do cinema. As medidas são as do desenho (390x844 no celular, 1440x900 no computador) e a caixa inteira
+   é aumentada por --k (Bandinha.tsx). Os botões ficam fora dela, para nunca saírem da tela. */
+.bd {
+  --w: 390px;
+  --h: 844px;
+  position: fixed;
+  inset: 0;
+  z-index: 7;
+  overflow: hidden;
+  overflow: clip;
+  background: #0b0a0d;
+  color: #f4eee3;
+  font: 400 15px/1.4 var(--sans);
+  animation: fade 0.25s both;
+}
+.bd.pc {
+  --w: 1440px;
+  --h: 900px;
+}
+.bd button {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.bdcaixa {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--w);
+  height: var(--h);
+  margin: calc(var(--h) / -2) 0 0 calc(var(--w) / -2);
+  transform: scale(var(--k, 1));
+}
+/* Tela mais larga que a caixa: as bordas somem no escuro, sem corte seco */
+.bd.sobra .bdcaixa::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(90deg, #0b0a0d, transparent 9%, transparent 91%, #0b0a0d);
+}
+.bdpalco {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 52%;
+  will-change: transform;
+}
+.bd.sobra .bdcaixa {
+  overflow: hidden;
+}
+.bdfundo,
+.bdpalco canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.bdluz {
+  opacity: 0.04;
+  will-change: opacity;
+}
+.bdpalco canvas {
+  pointer-events: none;
+}
+.bdporta {
+  position: absolute;
+  left: 72.6px;
+  top: 265px;
+  width: 244.8px;
+  height: 328.4px;
+  perspective: 900px;
+}
+.pc .bdporta {
+  left: 577.9px;
+  top: 268px;
+  width: 284.2px;
+  height: 381px;
+}
+.bdporta > div {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 50%;
+  height: 100%;
+  perspective: 900px;
+  transform: scaleX(-1);
+}
+.bdfolha {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 50%;
+  height: 100%;
+  transform-origin: 0 50%;
+  filter: brightness(0.62);
+}
+.bdporta > div .bdfolha {
+  width: 100%;
+}
+.bdcartaz {
+  position: absolute;
+  left: 174px;
+  top: 223px;
+  width: 177px;
+  height: 266px;
+  object-fit: cover;
+  opacity: 0.3;
+}
+.bdcartaz + .bdcartaz {
+  left: 1089px;
+}
+.bdano {
+  position: absolute;
+  left: 56px;
+  top: 106px;
+  width: 278px;
+  height: 98px;
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  font: 400 108px/1 var(--serif);
+  color: #31251c;
+}
+.pc .bdano {
+  left: 560px;
+  top: 84px;
+  width: 320px;
+  height: 112px;
+  font-size: 124px;
+}
+.bdano span {
+  display: block;
+  transform: translateY(-4%);
+}
+/* Cada músico que entra acende um número do letreiro */
+.bdano .on {
+  color: #ffe3a6;
+  text-shadow: 0 0 12px rgba(255, 190, 84, 0.8), 0 0 3px rgba(255, 214, 138, 0.9);
+  animation: bdacende 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes bdacende {
+  from {
+    transform: translateY(-4%) scale(1.22);
+  }
+}
+.bdtit {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50px;
+  margin: 0;
+  text-align: center;
+  font-size: 34px;
+  line-height: 1;
+  letter-spacing: 0;
+  color: #fbf3e2;
+  text-shadow: 0 2px 14px rgba(11, 10, 13, 0.9);
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity 0.5s, transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.pc .bdtit {
+  top: 16px;
+  font-size: 40px;
+}
+.bdtit.on {
+  opacity: 1;
+  transform: none;
+}
+.bdbata {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 640px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+.pc .bdbata {
+  top: 690px;
+}
+.bdbata b {
+  font-size: 34px;
+  font-weight: 400;
+  line-height: 1;
+  color: #fbf3e2;
+  text-shadow: 0 2px 12px #0b0a0d;
+}
+.pc .bdbata b {
+  font-size: 40px;
+}
+.bdbata span {
+  display: flex;
+  gap: 10px;
+}
+.bdbata i {
+  width: 10px;
+  height: 10px;
+  border-radius: 5px;
+  background: rgba(251, 243, 226, 0.28);
+  transition: background 0.15s;
+}
+.bdbata .on {
+  background: var(--gold);
+}
+.bdbater,
+.bdsolo {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.bdbater {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.bdsolo {
+  z-index: 1;
+  border-radius: 20px;
+}
+.bdbater:focus-visible {
+  outline: 2px solid #fbf3e2;
+  outline-offset: -6px;
+}
+.bdsom,
+.bdpular {
+  position: absolute;
+  top: calc(12px + var(--sat));
+  min-height: 44px;
+  border: 0;
+  border-radius: 22px;
+  background: rgba(11, 10, 13, 0.62);
+  color: #f4eee3;
+}
+.bdsom {
+  left: 12px;
+  width: 44px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+}
+.bdsom svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.bdpular {
+  right: 12px;
+  padding: 0 16px;
+  font: 500 14px var(--sans);
+}
+.bdseguir {
+  position: absolute;
+  left: 22px;
+  right: 22px;
+  bottom: calc(20px + var(--sab));
+  z-index: 2;
+  max-width: 346px;
+  margin: 0 auto;
+  animation: fade 0.4s both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bdano .on {
+    animation: none;
+  }
+  .bdtit {
+    transition: none;
+  }
+}

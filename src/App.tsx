@@ -1,5 +1,5 @@
 // A moldura do app: barra de cima, a tela atual, as abas e o que estiver aberto por cima.
-import { lazy, useEffect, useLayoutEffect, useState } from "react";
+import { lazy, useEffect, useLayoutEffect, useState, type ComponentType } from "react";
 import { GearIcon, TabIcon } from "./components/icons";
 import { SOUND_ENABLED, sfx, useSound } from "./lib/sfx";
 import { pname } from "./lib/format";
@@ -55,16 +55,25 @@ import { Result } from "./screens/Result";
 import { Details } from "./screens/Details";
 import { cloud, useCloud } from "./lib/cloud";
 import { fkey } from "./lib/films";
+import type { FilmInfo } from "./lib/types";
 import { Analytics } from "@vercel/analytics/react";
 import { UpdateSheet } from "./components/UpdateSheet";
 import { PullRefresh } from "./components/PullRefresh";
 import { SeenToast } from "./components/SeenToast";
+import { YearOpener } from "./components/YearOpener";
 import { Bell, NoticesDot } from "./components/Bell";
 import { useWide } from "./components/hooks";
 import { LazyPart } from "./components/LazyPart";
 
 // Baixada só quando a pessoa abre a votação: quem só quer dar uma nota não carrega o peso dela
 const Votar = lazy(() => import("./ouro/Votar"));
+/** A festa não baixou (sem internet): fecha sem reclamar, e a pessoa segue de onde estava. */
+function SemFesta() {
+  useEffect(() => nav.close(), []);
+  return null;
+}
+// A bandinha do primeiro filme do ano: aparece uma vez por ano, então só é baixada nessa hora
+const Bandinha = lazy<ComponentType<{ info: FilmInfo; nota?: number; year: string }>>(() => import("./bandinha/Bandinha").catch(() => ({ default: SemFesta })));
 
 // Ordem da barra flutuante.
 const TABS: [Tab, string][] = [
@@ -204,6 +213,8 @@ function overlayView(o: OverlayState, i: number) {
       return <GuessGame key={i} friend={o.friend} films={o.films} />;
     case "votar":
       return <LazyPart key={i}><Votar start={o.start} /></LazyPart>;
+    case "bandinha":
+      return <LazyPart key={i}><Bandinha info={o.info} nota={o.nota} year={o.year} /></LazyPart>;
   }
 }
 
@@ -456,6 +467,7 @@ export function App() {
       <OverlayLayer render={(o) => overlayView(o, 0)} />
       <SeenToast />
       <UpdateSheet />
+      <YearOpener />
       <Analytics />
     </>
   );

@@ -605,6 +605,24 @@
 .ptk::after {
   bottom: -10px;
 }
+.ptk.first {
+  margin-top: 138px;
+}
+/* Primeiro filme do ano: a bandinha fica de pé em cima do ingresso */
+.ptkband {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: calc(100% - 12px);
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+}
+.ptkband img {
+  width: 28%;
+  max-width: 104px;
+  margin-right: -4%;
+}
 .ptkp {
   flex: none;
   width: 133px;
