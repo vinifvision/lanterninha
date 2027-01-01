@@ -60,6 +60,7 @@ import { Analytics } from "@vercel/analytics/react";
 import { UpdateSheet } from "./components/UpdateSheet";
 import { PullRefresh } from "./components/PullRefresh";
 import { SeenToast } from "./components/SeenToast";
+import { YearOpener } from "./components/YearOpener";
 import { Bell, NoticesDot } from "./components/Bell";
 import { useWide } from "./components/hooks";
 import { LazyPart } from "./components/LazyPart";
@@ -466,6 +467,7 @@ export function App() {
       <OverlayLayer render={(o) => overlayView(o, 0)} />
       <SeenToast />
       <UpdateSheet />
+      <YearOpener />
       <Analytics />
     </>
   );

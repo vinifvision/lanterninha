@@ -48,8 +48,9 @@ async function semInternet(page: Page) {
 
 interface App {
   /** Abre o app já com a conta e estes filmes. `vistas`: a última versão das Novidades que a conta viu.
-   *  `amigos`: nome de cada amigo e os filmes dele. */
-  abrir(filmes?: SavedFilm[], opts?: { vistas?: string; amigos?: Record<string, SavedFilm[]> }): Promise<void>;
+   *  `amigos`: nome de cada amigo e os filmes dele. `festa`: a conta ainda não viu a bandinha do primeiro filme do ano
+   *  (nos outros testes ela já viu, para a cena não abrir no meio). */
+  abrir(filmes?: SavedFilm[], opts?: { vistas?: string; amigos?: Record<string, SavedFilm[]>; festa?: boolean }): Promise<void>;
   /** Como o filme está guardado agora */
   salvo(titulo: string): Promise<SavedFilm | undefined>;
   aba(nome: 'home' | 'search' | 'rate' | 'lib' | 'prof'): Promise<void>;
@@ -68,12 +69,13 @@ export const test = base.extend<{ app: App }>({
       (w as Record<string, unknown>).__LANTERNINHA_TEST_CLIENT__ = w.supabase.createClient();
     });
     await use({
-      async abrir(filmes = [], { vistas = ATUAL, amigos = {} } = {}) {
-        await page.addInitScript(([db, films]) => {
+      async abrir(filmes = [], { vistas = ATUAL, amigos = {}, festa = false } = {}) {
+        await page.addInitScript(([db, films, bandinha]) => {
           if (localStorage.getItem('__db')) return; // recarregou: continua de onde estava
           localStorage.setItem('__db', db);
           localStorage.setItem('notaFilmeV2', films);
-        }, [JSON.stringify(conta(vistas, amigos)), JSON.stringify(filmes.map((f, i) => ({ c: false, img: '/p.jpg', ts: 1000 + i, ...f })))] as const);
+          if (bandinha) localStorage.setItem('lantBandinha', bandinha);
+        }, [JSON.stringify(conta(vistas, amigos)), JSON.stringify(filmes.map((f, i) => ({ c: false, img: '/p.jpg', ts: 1000 + i, ...f }))), festa ? '' : String(new Date().getFullYear())] as const);
         await page.goto('/');
         await expect(page.locator('.tabs')).toBeVisible();
       },

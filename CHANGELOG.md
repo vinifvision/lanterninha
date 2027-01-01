@@ -2,6 +2,12 @@
 
 Mudanças de cada versão do Lanterninha, da mais nova para a mais antiga.
 
+## 2.7.1 (janeiro de 2027)
+
+- O primeiro filme do ano virou festa: uma bandinha feita de coisas de cinema entra tocando "Ó Abre Alas", de Chiquinha Gonzaga, com o pôster do filme, e reage à sua nota. Volta sozinha todo ano.
+- Aparece na Nota pronta. Quem já viu um filme no ano vê uma vez, ao entrar no app.
+- A Nota pronta do primeiro filme mostra "1ª sessão" do ano no ingresso.
+
 ## 2.7.0 (dezembro de 2026)
 
 - Lanterninha de Ouro 2026: votação dos melhores filmes do ano, no celular e no computador. Abre em 01/01/2027, à 0h, e vai até 15/01. O resultado sai em 16/01, às 19h.
