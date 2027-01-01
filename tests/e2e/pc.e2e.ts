@@ -2,7 +2,8 @@
 import { expect, test } from './app';
 
 const FILMES = [
-  { id: 77, t: 'Coraline', y: '2009', s: 4, d: '2026-01-10', note: 'Gostei muito.' },
+  // Sempre no ano de hoje: com data fixa, o cartão "Seu ano" some na virada do ano
+  { id: 77, t: 'Coraline', y: '2009', s: 4, d: `${new Date().getFullYear()}-01-01`, note: 'Gostei muito.' },
   { id: 1, t: 'Bacurau', y: '2019', st: 'want' as const },
 ];
 const LISTA = Array.from({ length: 20 }, (_, i) => ({ id: 500 + i, title: `Filme ${i + 1}`, original: '', year: '2020', poster: `/f${i}.jpg` }));
