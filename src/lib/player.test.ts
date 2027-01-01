@@ -88,6 +88,27 @@ describe('tocador de sons', () => {
     vi.restoreAllMocks();
   });
 
+  it('vários sons com hora marcada saem do mesmo relógio, e quem liga no meio ouve do ponto certo', async () => {
+    const p = await load();
+    vi.spyOn(performance, 'now').mockReturnValue(1000);
+    await p.play('a');
+    const mesa = FakeAudio.made[0];
+    Object.assign(mesa, { currentTime: 5 });
+    mesa.decodeAudioData = async () => ({ duration: 20 });
+    const s = await p.score([{ name: 'f1', at: 0 }, { name: 'f2', at: 30 }]);
+    expect(mesa.sources.slice(1).map((x) => x.start.mock.calls[0])).toEqual([[5.12, 0], [35.12, 0]]);
+    expect(Math.round(s.zero)).toBe(1120);
+    s.stop();
+    expect(mesa.sources[1].stop).toHaveBeenCalled();
+    // A cena já está no segundo 8: a música entra adiantada 8 segundos
+    await p.score([{ name: 'f1', at: 0 }, { name: 'f2', at: 30 }], () => 8);
+    expect(mesa.sources.slice(3).map((x) => x.start.mock.calls[0])).toEqual([[5, 8], [27, 0]]);
+    // Desligado: a cena começa quase na hora, sem som
+    p.toggle();
+    expect((await p.score([{ name: 'f1', at: 0 }])).zero).toBe(1060);
+    vi.restoreAllMocks();
+  });
+
   it('sair da tela para tudo, inclusive a música que ainda estava baixando', async () => {
     const p = await load();
     p.music(['f1'], 0, 1);

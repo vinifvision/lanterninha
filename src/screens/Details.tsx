@@ -10,6 +10,7 @@ import { TicketEditor } from '../components/TicketEditor';
 import { WatchedWith } from '../components/WatchedWith';
 import { WherePicker } from '../components/WherePicker';
 import { draftKey, fkey, isRated, useFilms } from '../lib/films';
+import { bandinha, opensYear } from '../lib/bandinha';
 import { saveSession, type SessionPatch } from '../lib/session';
 import type { Film, FilmInfo, RatedFilm } from '../lib/types';
 import { nav } from '../nav';
@@ -17,13 +18,20 @@ import { nav } from '../nav';
 interface Props { info: FilmInfo; filmKey: string; base: number; classic: boolean; rewatch: RatedFilm | null; replaced: Film | null; answers: number[] }
 
 export function Details({ info, filmKey, base, classic, rewatch, replaced, answers }: Props) {
-  const found = useFilms().find((h) => fkey(h) === filmKey);
+  const all = useFilms();
+  const found = all.find((h) => fkey(h) === filmKey);
   const film = isRated(found) ? found : null;
   // A review e o rascunho ficam na mesma peça do editor de review
   const review = useReview(draftKey(filmKey, film), film);
   /** Mudar a nota: volta para as estrelas, já na nota salva. */
   const change = () => { review.save(); nav.replace({ k: 'quiz', info, classic, rewatch: null, direct: true, undo: { replaced } }); };
 
+  // É o primeiro filme do ano? A bandinha já vai baixando, para a festa começar na hora
+  useEffect(() => {
+    if (!opensYear(all, filmKey) || !bandinha.due()) return;
+    void import('../bandinha/Bandinha').then((m) => m.prepara(m.deitada())).catch(() => { /* sem internet: fica sem festa */ });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   // Voltar (a seta e o botão do Android) leva de volta para as estrelas
   useEffect(() => {
     nav.setBackHandler(() => { change(); return true; });
