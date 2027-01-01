@@ -936,6 +936,58 @@ button.v2year:active {
   color: var(--muted);
 }
 
+/* O filme que abriu o ano: dois músicos da bandinha e o nome */
+.v2yfirst {
+  padding: 0;
+}
+.v2yfirst button {
+  width: 100%;
+  padding: 16px 18px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  cursor: pointer;
+}
+.v2yfirst span:first-child {
+  flex: none;
+  display: flex;
+  align-items: flex-end;
+  transform-origin: 50% 100%;
+  transition: transform 0.3s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.v2yfirst button:active span:first-child {
+  transform: scale(1.06, 0.92);
+}
+.v2yfirst img {
+  display: block;
+  width: 64px;
+}
+.v2yfirst img + img {
+  margin-left: -14px;
+}
+.v2yfirst span:last-child {
+  min-width: 0;
+  padding-bottom: 16px;
+}
+.v2yfirst b {
+  display: block;
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 24px;
+  line-height: 1.1;
+}
+.v2yfirst small {
+  display: block;
+  margin-top: 5px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
 /* Suas notas */
 .v2ynts h2 button {
   padding: 0;

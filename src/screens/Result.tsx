@@ -1,6 +1,7 @@
 // Nota pronta: o filme entrou no diário. O ingresso mostra a sessão, quem foi junto e a nota grande.
 // Embaixo do ingresso fica a sua review (tocar abre o editor); sem review, a linha "Escrever review".
-// O primeiro filme do ano abre a bandinha (src/bandinha) antes, uma vez por ano, e deixa quatro músicos em cima do ingresso.
+// O primeiro filme do ano abre a bandinha (src/bandinha) antes, uma vez por ano, e deixa quatro músicos em cima do ingresso:
+// tocar neles mostra a festa de novo.
 // Som só aqui (o rolo). "Pronto" vai para a página do filme (ou volta para ela, se a avaliação começou lá).
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import copo from '../bandinha/img/mini-copo.webp';
@@ -43,8 +44,7 @@ export function Result({ info, filmKey, rewatch }: Props) {
   // Antes de a tela aparecer, para a Nota pronta não piscar por baixo
   useLayoutEffect(() => {
     if (!film || !first || played.current || !bandinha.due(year)) return;
-    played.current = true;
-    bandinha.seen(year);
+    played.current = true; // quem marca como vista é a cena, quando a porta abre
     nav.open({ k: 'bandinha', info: toInfo(film), nota: film.s, year });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -86,7 +86,11 @@ export function Result({ info, filmKey, rewatch }: Props) {
       </div>
 
       <div className={`ptk${first ? ' first' : ''}`}>
-        {first && <div className="ptkband" aria-hidden="true">{[pipoca, ingresso, copo, rolo].map((src) => <img key={src} src={src} alt="" />)}</div>}
+        {first && (
+          <button type="button" className="ptkband" aria-label="Ver a bandinha de novo" onClick={() => nav.open({ k: 'bandinha', info: toInfo(film), nota: film.s, year })}>
+            {[pipoca, ingresso, copo, rolo].map((src) => <img key={src} src={src} alt="" />)}
+          </button>
+        )}
         <span className="ptkp"><Poster img={info.img} title={info.t} size="w342" /></span>
         <div className="ptkb">
           <small>{first ? `1ª sessão de ${year}` : film.w === 'cine' ? 'Ingresso — Sessão' : 'Diário — Sessão'}</small>

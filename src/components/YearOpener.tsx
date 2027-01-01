@@ -23,12 +23,11 @@ export function YearOpener() {
     if (!first || !ready || shown.current || guide.pending() || novidades.due() || !bandinha.due(year)) return;
     let alive = true;
     const t = setTimeout(() => {
-      // Baixa primeiro e marca como vista só se deu certo: sem internet, a festa fica para a próxima vez
+      // Baixa primeiro: sem internet, a festa fica para a próxima vez. Quem marca como vista é a própria cena
       void import('../bandinha/Bandinha').then((m) => {
         if (!alive || shown.current || nav.state.overlays.length || nav.state.stack.length || !bandinha.due(year)) return;
         m.prepara(m.deitada());
         shown.current = true;
-        bandinha.seen(year);
         nav.open({ k: 'bandinha', info: toInfo(first), nota: first.s, year });
       }).catch(() => { /* tenta de novo na próxima entrada */ });
     }, 900);

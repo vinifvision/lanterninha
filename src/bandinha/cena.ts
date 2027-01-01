@@ -30,7 +30,7 @@ export function prepara(pc: boolean) {
 
 interface Pipoca { x: number; y: number; vx: number; vy: number; a: number; va: number; r: number; g: number; chao: number; parada: boolean }
 export interface Pecas { palco: HTMLElement; luz: HTMLElement; folhas: HTMLElement[]; digitos: HTMLElement[]; titulo: HTMLElement; tela: HTMLCanvasElement; cartazes: HTMLElement[] }
-interface Opcoes { pc: boolean; nota?: number; poster?: string; filme: string; aoChegar: () => void; aoFalhar: () => void }
+interface Opcoes { pc: boolean; nota?: number; poster?: string; filme: string; /** A porta abriu: a festa começou de verdade */ aoAbrir: () => void; aoChegar: () => void; aoFalhar: () => void }
 
 export class Cena {
   private img: Partial<Record<string, HTMLImageElement>> = {};
@@ -113,6 +113,7 @@ export class Cena {
     const ok = await Promise.race([this.carrega(), new Promise<boolean>((r) => { window.setTimeout(() => r(false), 9000); })]);
     if (this.fora) return;
     if (!ok) { this.o.aoFalhar(); return; }
+    this.o.aoAbrir();
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) { this.chega(true); return; }
     await this.toca(() => 0);
     if (this.fora) return;

@@ -154,6 +154,15 @@ describe('Marcos', () => {
   });
 });
 
+describe('O filme que abriu o ano', () => {
+  it('mostra a bandinha com ele, mesmo com um filme só no ano', () => {
+    abrir([filme('Bacurau', '2026-01-02', 4.5), filme('Velho', '2025-12-31')]);
+    fireEvent.click(screen.getByRole('button', { name: 'Ver a bandinha de Bacurau, seu primeiro filme de 2026' }));
+    expect(nav.state.overlays).toMatchObject([{ k: 'bandinha', info: { t: 'Bacurau' }, nota: 4.5, year: '2026' }]);
+    nav.close();
+  });
+});
+
 describe('Suas notas', () => {
   const lista = [filme('A', '2026-01-01', 4), filme('B', '2026-01-02', 4), filme('C', '2026-01-03', 3.5)];
 
