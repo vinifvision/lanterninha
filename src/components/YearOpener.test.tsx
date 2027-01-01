@@ -2,6 +2,7 @@
 // A bandinha para quem já viu filme no ano: abre uma vez, com o primeiro filme, e nunca por cima de outra coisa.
 import { act, cleanup, render } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { bandinha } from '../lib/bandinha';
 import { films } from '../lib/films';
 import { YearOpener } from './YearOpener';
 
@@ -33,11 +34,12 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
-it('abre com o primeiro filme do ano, e só uma vez', async () => {
+it('abre com o primeiro filme do ano, e depois de vista não volta', async () => {
   await entra();
   expect(m.open).toHaveBeenCalledTimes(1);
   expect(m.open.mock.calls[0][0]).toMatchObject({ k: 'bandinha', info: { id: 1 }, nota: 3, year: String(ano) });
   cleanup();
+  bandinha.seen(String(ano)); // a cena marca quando a porta abre
   await entra();
   expect(m.open).toHaveBeenCalledTimes(1);
 });

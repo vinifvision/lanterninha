@@ -1,6 +1,8 @@
 // "2026 em filmes": as estatísticas do ano, no estilo das do Letterboxd. Abre pelo cartão "Seu 2026" no perfil.
 // Tudo é tocável: um mês, uma nota, um gênero ou uma década abrem os filmes; diretor e ator abrem a página da pessoa.
 import { useState, type CSSProperties, type ReactNode } from 'react';
+import copo from '../bandinha/img/mini-copo.webp';
+import pipoca from '../bandinha/img/mini-pipoca.webp';
 import { ChipMenu } from '../components/ChipMenu';
 import { ClockIcon, EyeIcon, FlameIcon, PenIcon, PeopleIcon, PinIcon, SofaIcon, TicketIcon } from '../components/icons';
 import { Poster } from '../components/Poster';
@@ -8,7 +10,7 @@ import { Reveal, useCount } from '../components/Reveal';
 import { Stars } from '../components/Stars';
 import { Avatar } from '../components/ui/Avatar';
 import { useCloud } from '../lib/cloud';
-import { isRated, useFilms } from '../lib/films';
+import { isRated, toInfo, useFilms } from '../lib/films';
 import { decadeName, fmt, MONTHS, STAR_PATH } from '../lib/format';
 import { diaryYears, entriesOfYear, filmsOfYear, goalPace, marks, NOTES, topFilms, useFacts, useGoal, yearRhythm, yearStats, type Rank, type Ranks } from '../lib/stats';
 import type { Film } from '../lib/types';
@@ -491,7 +493,25 @@ function Marks({ films, year, show }: { films: Film[]; year: string; show: Show 
           </div>
         </Reveal>
       )}
+
+      {m.first && <FirstFilm film={m.first} year={year} />}
     </>
+  );
+}
+
+/** O filme que abriu o ano. Tocar mostra a bandinha de novo, com ele no estandarte. */
+function FirstFilm({ film, year }: { film: Film; year: string }) {
+  return (
+    <Reveal className="v2yc v2yfirst">
+      <button type="button" aria-label={`Ver a bandinha de ${film.t}, seu primeiro filme de ${year}`}
+        onClick={() => nav.open({ k: 'bandinha', info: toInfo(film), nota: isRated(film) ? film.s : undefined, year })}>
+        <span><img src={pipoca} alt="" /><img src={copo} alt="" /></span>
+        <span>
+          <b>{film.t}</b>
+          <small>abriu o seu {year}. Ver a bandinha</small>
+        </span>
+      </button>
+    </Reveal>
   );
 }
 

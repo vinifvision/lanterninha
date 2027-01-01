@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '../components/ui/Button';
 import { posterUrl } from '../lib/api';
+import { bandinha, thisYear } from '../lib/bandinha';
 import { useFilms } from '../lib/films';
 import { fmt } from '../lib/format';
 import { usePlayerOn } from '../lib/player';
@@ -31,13 +32,17 @@ export default function Bandinha({ info, nota, year }: { info: FilmInfo; nota?: 
   // No computador, os cartazes da parede são filmes que a pessoa quer ver
   const quero = useMemo(() => (pc ? all.filter((f) => f.st === 'want' && f.img).slice(0, 2) : []), [all, pc]);
 
+  // Só conta como vista quando a porta abre (ou quando a pessoa pula): se algo falhar antes, a festa volta outro dia.
+  // Rever a de um ano que passou não mexe na deste ano.
+  const vista = () => { if (year === thisYear()) bandinha.seen(year); };
+
   const raiz = useRef<HTMLDivElement>(null), cena = useRef<Cena | null>(null);
   useEffect(() => {
     const el = raiz.current!, um = (s: string) => el.querySelector<HTMLElement>(s)!, todos = (s: string) => [...el.querySelectorAll<HTMLElement>(s)];
     prepara(pc);
     const c = new Cena(
       { palco: um('.bdpalco'), luz: um('.bdluz'), folhas: todos('.bdfolha'), digitos: todos('.bdano span'), titulo: um('.bdtit'), tela: el.querySelector('canvas')!, cartazes: todos('.bdcartaz') },
-      { pc, nota, filme: info.t, poster: info.img && posterUrl(info.img, pc ? 'w500' : 'w342'), aoChegar: () => setFase('fim'), aoFalhar: () => nav.close() },
+      { pc, nota, filme: info.t, poster: info.img && posterUrl(info.img, pc ? 'w500' : 'w342'), aoAbrir: vista, aoChegar: () => setFase('fim'), aoFalhar: () => nav.close() },
     );
     cena.current = c;
     // O desenho tem tamanho fixo: a caixa inteira cresce ou encolhe para caber na tela
@@ -97,7 +102,7 @@ export default function Bandinha({ info, nota, year }: { info: FilmInfo; nota?: 
           <path d={ligado ? 'M15.5 9.5a3.5 3.5 0 0 1 0 5M18 7a7 7 0 0 1 0 10' : 'M16 9.5l5 5M21 9.5l-5 5'} />
         </svg>
       </button>
-      {fase !== 'fim' && <button type="button" className="bdpular" onClick={() => (fase === 'porta' ? nav.close() : cena.current?.pular())}>Pular</button>}
+      {fase !== 'fim' && <button type="button" className="bdpular" onClick={() => { vista(); if (fase === 'porta') nav.close(); else cena.current?.pular(); }}>Pular</button>}
       {fase === 'fim' && <div className="bdseguir"><Button block onClick={() => nav.close()}>Continuar</Button></div>}
     </div>
   );

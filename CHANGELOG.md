@@ -2,6 +2,11 @@
 
 Mudanças de cada versão do Lanterninha, da mais nova para a mais antiga.
 
+## 2.7.3 (janeiro de 2027)
+
+- Dá para rever a bandinha: tocando nos músicos da Nota pronta do primeiro filme ou no cartão "abriu o seu ano", em Seu ano.
+- Correção: a bandinha só conta como vista quando a porta abre. Se a internet falhar antes, ela aparece na próxima vez.
+
 ## 2.7.2 (janeiro de 2027)
 
 - Correção: na bandinha, um pedaço repetido aparecia na frente da barra do estandarte.

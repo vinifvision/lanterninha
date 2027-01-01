@@ -608,20 +608,29 @@
 .ptk.first {
   margin-top: 138px;
 }
-/* Primeiro filme do ano: a bandinha fica de pé em cima do ingresso */
+/* Primeiro filme do ano: a bandinha fica de pé em cima do ingresso. Tocar nela mostra a festa de novo */
 .ptkband {
   position: absolute;
   left: 8px;
   right: 8px;
   bottom: calc(100% - 12px);
+  padding: 0;
+  border: 0;
+  background: none;
   display: flex;
   justify-content: space-between;
   align-items: flex-end;
+  transform-origin: 50% 100%;
+  transition: transform 0.3s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.ptkband:active {
+  transform: scale(1.04, 0.93);
 }
 .ptkband img {
   width: 28%;
   max-width: 104px;
   margin-right: -4%;
+  pointer-events: none;
 }
 .ptkp {
   flex: none;
