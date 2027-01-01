@@ -265,7 +265,8 @@ export class Cena {
       // O estandarte vem depois da lanterna: a haste que ela segura passa por trás do pôster
       if (g.k === 'lanterna') {
         const cai = this.humor === 'baixa' ? 0.08 * suave((depois - 1.4) / 1.1) : 0;
-        mastro = this.mastro(c, g.x + S * 0.207, y, S, t < CHEGADA ? -Math.sin((2 * Math.PI * q) / 12) * 0.05 : cai);
+        // Quando ela murcha, o pôster desce junto, para a haste não se soltar dele
+        mastro = this.mastro(c, g.x + S * 0.207, y + S * 0.74 * (1 - respira), S, t < CHEGADA ? -Math.sin((2 * Math.PI * q) / 12) * 0.05 : cai);
       }
       c.restore();
     }
@@ -282,8 +283,9 @@ export class Cena {
     if (!c) return null;
     c.scale(k, k);
     const x = m, y = m, meio = m + w / 2;
+    // Só a ponta de cima da haste: a de baixo já vem no desenho da lanterna
     c.lineCap = 'round';
-    for (const [cor, grosso, dx] of [['#c98a24', 7, 0], ['#ffdc8c', 2, -1.5]] as const) { c.strokeStyle = cor; c.lineWidth = grosso; c.beginPath(); c.moveTo(meio + dx, y + h + 30); c.lineTo(meio + dx, y - 12); c.stroke(); }
+    for (const [cor, grosso, dx] of [['#c98a24', 7, 0], ['#ffdc8c', 2, -1.5]] as const) { c.strokeStyle = cor; c.lineWidth = grosso; c.beginPath(); c.moveTo(meio + dx, y + h / 2); c.lineTo(meio + dx, y - 12); c.stroke(); }
     c.shadowColor = 'rgba(30,6,4,.55)'; c.shadowBlur = 24 * k; c.shadowOffsetY = 10 * k;
     c.fillStyle = '#f0b546'; caixa(c, x - 5, y - 5, w + 10, h + 10, 9); c.fill();
     c.shadowColor = 'transparent';
