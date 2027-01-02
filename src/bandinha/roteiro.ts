@@ -51,9 +51,9 @@ export function onde(k: Musico, t: number, pc: boolean) {
 }
 
 export interface Estrela { i: number; /** 1 inteira, 0,5 meia */ v: number; /** segundo em que acende */ t: number }
-/** Como a bandinha reage à nota: festa (4 ou mais, ou sem nota), mais ou menos (2,5 a 3,5) ou triste (até 2). */
+/** Como a bandinha reage à nota: festa (de "Bom", 3,5, para cima, ou sem nota), mais ou menos (2,5 e 3) ou triste (até 2). */
 export type Humor = 'alta' | 'media' | 'baixa';
-export const humor = (nota?: number): Humor => (!nota || nota >= 4 ? 'alta' : nota >= 2.5 ? 'media' : 'baixa');
+export const humor = (nota?: number): Humor => (!nota || nota >= 3.5 ? 'alta' : nota >= 2.5 ? 'media' : 'baixa');
 /** O som de cada reação e quantos segundos ela dura até aparecer o "Continuar". */
 export const REACAO: Record<Humor, { som: string; dura: number }> = {
   alta: { som: 'fim', dura: 2.4 }, media: { som: 'fim_media', dura: 2.5 }, baixa: { som: 'fim_baixa', dura: 3.3 },

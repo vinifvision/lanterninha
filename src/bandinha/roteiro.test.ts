@@ -25,11 +25,11 @@ describe('a nota na música', () => {
     const { estrelas, sons } = partitura(3.5);
     expect(estrelas.map((e) => e.v)).toEqual([1, 1, 1, 0.5]);
     expect(estrelas[1].t - estrelas[0].t).toBeCloseTo(TEMPO);
-    expect(sons.map((s) => s.name)).toEqual(['porta', 'banda', 'est0', 'est1', 'est2', 'meia', 'fim_media']);
+    expect(sons.map((s) => s.name)).toEqual(['porta', 'banda', 'est0', 'est1', 'est2', 'meia', 'fim']);
   });
 
-  it('a reação muda com a nota: triste até 2, mais ou menos até 3,5 e festa de 4 em diante', () => {
-    expect([0.5, 2, 2.5, 3.5, 4, 5].map(humor)).toEqual(['baixa', 'baixa', 'media', 'media', 'alta', 'alta']);
+  it('a reação muda com a nota: triste até 2, mais ou menos até 3 e festa de 3,5 em diante', () => {
+    expect([0.5, 2, 2.5, 3, 3.5, 5].map(humor)).toEqual(['baixa', 'baixa', 'media', 'media', 'alta', 'alta']);
     expect(humor()).toBe('alta'); // só "Já vi": festa, sem julgar o filme
     expect(partitura(1).sons.pop()?.name).toBe('fim_baixa');
     expect(partitura(5).sons.pop()?.name).toBe('fim');
